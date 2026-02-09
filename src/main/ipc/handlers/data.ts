@@ -12,6 +12,7 @@ let ExcelJS: typeof import('exceljs') | null = null;
 import type { Invoice, BillingSession, Patient } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { dbManager } from '../../services/data';
+import { auditService } from '../../services/audit/audit';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
@@ -63,6 +64,7 @@ export function registerDataHandlers(): void {
 
       // Write the data to file
       fs.writeFileSync(result.filePath, JSON.stringify(exportData, null, 2), 'utf-8');
+      auditService.log('export', 'system', undefined, 'Full data export');
       logger.info('Data export successful', { path: result.filePath });
       return { success: true, path: result.filePath };
     } catch (error) {
@@ -110,6 +112,7 @@ export function registerDataHandlers(): void {
       }
 
       dbManager.importData(importData);
+      auditService.log('import', 'system', undefined, 'Full data import');
       logger.info('Data import successful');
       return { success: true };
     } catch (error) {

@@ -8,6 +8,7 @@ import { dbManager } from '../../services/data';
 // Lazy load PDF services - they import heavy libraries
 let pdfServices: typeof import('../../services/pdf') | null = null;
 import { IPC_CHANNELS } from '../../config/constants';
+import { auditService } from '../../services/audit/audit';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 import type { BillingInfo } from '../../../shared/types/pdf';
@@ -49,7 +50,9 @@ export function registerQuoteHandlers(): void {
     async (_event, id: number, quote: UpdateQuoteInput) => {
       try {
         logger.info('Updating quote', { id });
-        return dbManager.updateQuote(id, quote);
+        const updated = dbManager.updateQuote(id, quote);
+        auditService.log('update', 'quote', id);
+        return updated;
       } catch (error) {
         logger.error('Failed to update quote', error, { id });
         throw error;
@@ -60,7 +63,9 @@ export function registerQuoteHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.QUOTES_DELETE, async (_event, id: number) => {
     try {
       logger.info('Deleting quote', { id });
-      return dbManager.deleteQuote(id);
+      const result = dbManager.deleteQuote(id);
+      auditService.log('delete', 'quote', id);
+      return result;
     } catch (error) {
       logger.error('Failed to delete quote', error, { id });
       throw error;

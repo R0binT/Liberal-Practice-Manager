@@ -6,7 +6,7 @@
   "main": ".vite/build/main.js",
   "scripts": {
     "start": "electron-forge start",
-    "dev": "cross-env NODE_ENV=development electron-forge start",
+    "dev": "cross-env NODE_ENV=development DEV_RESET_DB=true electron-forge start",
     "package": "electron-forge package",
     "make": "node scripts/increment-version.js patch && node scripts/run-make-with-wix.js",
     "make:win": "node scripts/increment-version.js patch && node scripts/check-wix.js && node scripts/patch-wix-template.js && node scripts/run-make-with-wix.js --platform=win32 --arch=x64",

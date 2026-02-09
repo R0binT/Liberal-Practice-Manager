@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Modal, FormInput, FormTextarea, Button, DatePicker } from './shared';
+import { Modal, FormInput, FormTextarea, Button, DatePicker, ConsentCheckbox } from './shared';
 
 interface PatientFormViewProps {
   patientId: number | null;
@@ -32,7 +32,9 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
     email: '',
     socialSecurityNumber: '',
     notes: '',
+    consentGivenAt: undefined,
   });
+  const [consentChecked, setConsentChecked] = useState(false);
 
   const loadPatient = async () => {
     if (!patientId) return;
@@ -50,7 +52,9 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
           email: patient.email || '',
           socialSecurityNumber: patient.socialSecurityNumber || '',
           notes: patient.notes || '',
+          consentGivenAt: patient.consentGivenAt,
         });
+        setConsentChecked(!!patient.consentGivenAt);
       }
     } catch (error) {
       console.error('Error loading patient:', error);
@@ -77,7 +81,9 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
           email: '',
           socialSecurityNumber: '',
           notes: '',
+          consentGivenAt: undefined,
         });
+        setConsentChecked(false);
       }
     }
   }, [isOpen, patientId]);
@@ -92,8 +98,24 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
     }));
   };
 
+  const handleConsentChange = (checked: boolean) => {
+    setConsentChecked(checked);
+    if (checked && !formData.consentGivenAt) {
+      setFormData(prev => ({ ...prev, consentGivenAt: new Date().toISOString() }));
+    } else if (!checked) {
+      setFormData(prev => ({ ...prev, consentGivenAt: undefined }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Require consent for new patients
+    if (!patientId && !consentChecked) {
+      showError(t('gdpr.consent.required'));
+      return;
+    }
+
     try {
       // Convert empty strings to undefined for optional fields (except firstName and lastName which are required)
       const dataToSave = {
@@ -106,6 +128,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
         email: formData.email || undefined,
         socialSecurityNumber: formData.socialSecurityNumber || undefined,
         notes: formData.notes || undefined,
+        consentGivenAt: consentChecked ? (formData.consentGivenAt || new Date().toISOString()) : undefined,
       };
 
       if (patientId) {
@@ -226,6 +249,11 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
           rows={4}
           value={formData.notes}
           onChange={handleChange}
+        />
+        <ConsentCheckbox
+          checked={consentChecked}
+          onChange={handleConsentChange}
+          consentDate={formData.consentGivenAt}
         />
       </form>
     </Modal>

@@ -10,3 +10,4 @@ export { SearchableSelect } from './SearchableSelect';
 export { DateTimePicker } from './DateTimePicker';
 export { DatePickerComponent as DatePicker } from './DatePicker';
 export { ConfirmDialog } from './ConfirmDialog';
+export { default as ConsentCheckbox } from './ConsentCheckbox';

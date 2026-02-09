@@ -29,6 +29,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
     isOpen: boolean;
     appointmentId: number;
   } | null>(null);
+  const [showGdprErasureConfirm, setShowGdprErasureConfirm] = useState(false);
 
   const loadPatient = async () => {
     if (!patientId) return;
@@ -93,6 +94,40 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
     } catch (error) {
       console.error('Error creating appointment:', error);
       showError(t('patients.appointmentAddError'));
+    }
+  };
+
+  const handleGdprExport = async () => {
+    if (!patientId) return;
+    try {
+      const result = await window.electronAPI.gdpr.exportPatientData(patientId);
+      if (result.cancelled) return;
+      if (result.success && result.path) {
+        showSuccess(t('gdpr.exportSuccess', { path: result.path }), result.path);
+      } else {
+        showError(t('gdpr.exportError'));
+      }
+    } catch (error) {
+      console.error('Error exporting patient data:', error);
+      showError(t('gdpr.exportError'));
+    }
+  };
+
+  const handleGdprErasure = async () => {
+    if (!patientId) return;
+    try {
+      const result = await window.electronAPI.gdpr.deletePatientData(patientId);
+      if (result.success) {
+        showSuccess(t('gdpr.erasureSuccess'));
+        onBack();
+      } else {
+        showError(result.error || t('gdpr.erasureError'));
+      }
+    } catch (error) {
+      console.error('Error performing GDPR erasure:', error);
+      showError(t('gdpr.erasureError'));
+    } finally {
+      setShowGdprErasureConfirm(false);
     }
   };
 
@@ -246,6 +281,27 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           defaultPatientId={patient.id}
           defaultPatientName={`${patient.firstName} ${patient.lastName}`}
         />
+        {/* GDPR Data Subject Rights */}
+        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
+          <h3 style={{ fontSize: '0.95rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}>
+            {t('gdpr.patientRights.title')}
+          </h3>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-secondary btn-small"
+              onClick={handleGdprExport}
+            >
+              {t('gdpr.patientRights.exportData')}
+            </button>
+            <button
+              className="btn btn-danger btn-small"
+              onClick={() => setShowGdprErasureConfirm(true)}
+            >
+              {t('gdpr.patientRights.eraseData')}
+            </button>
+          </div>
+        </div>
+
         <ConfirmDialog
           isOpen={confirmDelete !== null}
           title={t('appointments.deleteTitle')}
@@ -255,6 +311,16 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           variant="danger"
           onConfirm={confirmDeleteAppointment}
           onCancel={() => setConfirmDelete(null)}
+        />
+        <ConfirmDialog
+          isOpen={showGdprErasureConfirm}
+          title={t('gdpr.patientRights.erasureConfirmTitle')}
+          message={t('gdpr.patientRights.erasureConfirmMessage')}
+          confirmText={t('gdpr.patientRights.confirmErasure')}
+          cancelText={t('common.cancel')}
+          variant="danger"
+          onConfirm={handleGdprErasure}
+          onCancel={() => setShowGdprErasureConfirm(false)}
         />
       </div>
     </div>

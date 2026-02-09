@@ -34,6 +34,10 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
         label: t('navigation.group.settings'),
         views: [ViewName.PRACTITIONER, ViewName.SETTINGS],
       },
+      {
+        label: t('navigation.group.gdpr'),
+        views: [ViewName.GDPR],
+      },
     ],
     [t]
   );
@@ -63,6 +67,8 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
         return t('navigation.profile');
       case ViewName.SETTINGS:
         return t('navigation.settings');
+      case ViewName.GDPR:
+        return t('navigation.gdpr');
       default:
         return '';
     }

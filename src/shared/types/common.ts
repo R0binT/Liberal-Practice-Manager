@@ -18,6 +18,8 @@ export enum ViewName {
   APPOINTMENT_FORM = 'appointment-form',
   SETTINGS = 'settings',
   MONTHLY_REVENUE = 'monthly-revenue',
+  GDPR = 'gdpr',
+  LOCK_SCREEN = 'lock-screen',
 }
 
 /**
