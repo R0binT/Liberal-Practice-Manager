@@ -36,11 +36,13 @@
     "monthlyRevenue": "Revenus Mensuels",
     "profile": "Mon Profil",
     "settings": "Paramètres",
+    "gdpr": "RGPD",
     "group": {
       "patients": "Patients & Rendez-vous",
       "invoices": "Factures",
       "quotes": "Devis",
-      "settings": "Paramètres"
+      "settings": "Paramètres",
+      "gdpr": "Confidentialité"
     }
   },
   "practitioner": {
@@ -382,5 +384,144 @@
     "pastAppointmentsTotal": "Montant (rendez-vous passés)",
     "noMonthsSelected": "Veuillez sélectionner au moins un mois",
     "selectionHint": "Cochez les mois que vous souhaitez inclure dans l'export Excel"
+  },
+  "auth": {
+    "setupTitle": "Protégez vos données",
+    "setupDescription": "Configurez un mot de passe ou un code PIN pour protéger les données de vos patients. Ce mot de passe sert également à chiffrer les données sensibles.",
+    "loginTitle": "Application verrouillée",
+    "enterPassword": "Saisissez votre mot de passe pour déverrouiller l'application.",
+    "enterPin": "Saisissez votre code PIN pour déverrouiller l'application.",
+    "typePassword": "Mot de passe",
+    "typePin": "Code PIN",
+    "password": "Mot de passe",
+    "pin": "Code PIN",
+    "confirm": "Confirmer",
+    "confirmPlaceholder": "Confirmer le mot de passe / PIN",
+    "passwordPlaceholder": "Saisissez votre mot de passe",
+    "pinPlaceholder": "Saisissez votre code PIN",
+    "setupButton": "Configurer la protection",
+    "unlock": "Déverrouiller",
+    "forgotCredentials": "Mot de passe oublié ?",
+    "forgotInfo": "Le mot de passe est utilisé pour chiffrer les données sensibles de vos patients. Si vous l'avez oublié, les données chiffrées ne pourront pas être récupérées. Vous pouvez supprimer le fichier de base de données et recommencer.",
+    "setupWarning": "Important : ce mot de passe chiffre les données sensibles (N° SS, notes, coordonnées). En cas de perte, ces données ne pourront pas être récupérées.",
+    "invalidCredentials": "Identifiants incorrects",
+    "loginError": "Erreur de connexion",
+    "setupError": "Erreur lors de la configuration",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
+    "pinInvalid": "Le code PIN doit contenir entre 4 et 6 chiffres",
+    "credentialsMismatch": "Les mots de passe ne correspondent pas"
+  },
+  "gdpr": {
+    "title": "RGPD / Conformité",
+    "tabs": {
+      "privacy": "Politique de confidentialité",
+      "audit": "Journal d'audit",
+      "retention": "Conservation des données",
+      "dpia": "AIPD",
+      "ropa": "Registre des traitements"
+    },
+    "consent": {
+      "label": "Le patient consent au traitement de ses données personnelles à des fins de facturation et de gestion des rendez-vous.",
+      "required": "Le consentement du patient est requis pour créer un nouveau dossier.",
+      "givenOn": "Consentement donné le {{date}}"
+    },
+    "patientRights": {
+      "title": "Droits du patient (RGPD)",
+      "exportData": "Exporter les données du patient",
+      "eraseData": "Supprimer toutes les données (effacement RGPD)",
+      "erasureConfirmTitle": "Effacement RGPD",
+      "erasureConfirmMessage": "Cette action est irréversible. Toutes les données du patient seront supprimées. Les factures et devis seront anonymisés (obligation légale de conservation). Les fichiers PDF associés seront supprimés.",
+      "confirmErasure": "Confirmer l'effacement"
+    },
+    "exportSuccess": "Données exportées avec succès vers : {{path}}",
+    "exportError": "Erreur lors de l'export des données",
+    "erasureSuccess": "Données du patient supprimées avec succès",
+    "erasureError": "Erreur lors de la suppression des données",
+    "privacy": {
+      "dataCollected": {
+        "title": "Données collectées",
+        "description": "Cette application collecte et traite les données personnelles suivantes dans le cadre de la gestion de votre cabinet :",
+        "identity": "Données d'identité : nom, prénom, date de naissance",
+        "contact": "Coordonnées : adresse, téléphone, email",
+        "health": "Identifiants de santé : numéro de sécurité sociale, notes cliniques",
+        "billing": "Données de facturation : rendez-vous, factures, devis, moyens de paiement"
+      },
+      "purpose": {
+        "title": "Finalité du traitement",
+        "description": "Les données sont traitées exclusivement pour la gestion de votre activité libérale : suivi des patients, prise de rendez-vous, facturation et établissement de devis."
+      },
+      "legalBasis": {
+        "title": "Base légale",
+        "description": "Le traitement est fondé sur le consentement explicite du patient (Art. 6.1.a et Art. 9.2.a du RGPD) et sur l'obligation légale de conservation des factures (Art. 6.1.c)."
+      },
+      "retention": {
+        "title": "Durée de conservation",
+        "description": "Les dossiers patients sont conservés 20 ans conformément aux recommandations pour les professions de santé. Les factures sont conservées 10 ans conformément au Code de Commerce. Le journal d'audit est conservé 3 ans."
+      },
+      "rights": {
+        "title": "Droits des patients",
+        "description": "Conformément au RGPD, chaque patient dispose des droits suivants :",
+        "access": "Droit d'accès : obtenir une copie de toutes les données détenues",
+        "rectification": "Droit de rectification : corriger les données inexactes",
+        "erasure": "Droit à l'effacement : suppression des données (sauf obligations légales)",
+        "portability": "Droit à la portabilité : export des données dans un format structuré",
+        "restriction": "Droit à la limitation du traitement",
+        "objection": "Droit d'opposition au traitement"
+      },
+      "security": {
+        "title": "Mesures de sécurité",
+        "description": "Les données sensibles (N° de sécurité sociale, notes, coordonnées) sont chiffrées avec AES-256-GCM. L'accès à l'application est protégé par mot de passe ou code PIN. Toutes les opérations sont enregistrées dans un journal d'audit. Les données sont stockées localement sur votre ordinateur, jamais transmises à des serveurs externes."
+      },
+      "thirdParty": {
+        "title": "Services tiers",
+        "description": "Cette application utilise optionnellement l'API Adresse (api-adresse.data.gouv.fr) pour l'autocomplétion d'adresses. Seule la requête d'adresse est envoyée, aucune donnée personnelle de patient n'est transmise. Ce service est fourni par la Direction interministérielle du numérique (DINUM)."
+      }
+    },
+    "audit": {
+      "description": "{{count}} entrée(s) dans le journal d'audit.",
+      "timestamp": "Date",
+      "action": "Action",
+      "entityType": "Type",
+      "entityId": "ID",
+      "details": "Détails",
+      "empty": "Aucune entrée dans le journal d'audit"
+    },
+    "retention": {
+      "description": "Configurez les durées de conservation des données. Les données expirées peuvent être supprimées manuellement après vérification.",
+      "enabled": "Activer la politique de conservation",
+      "patientMonths": "Conservation patients (mois)",
+      "invoiceMonths": "Conservation factures (mois)",
+      "auditMonths": "Conservation journal d'audit (mois)",
+      "lastCleanup": "Dernier nettoyage : {{date}}",
+      "runCleanup": "Exécuter le nettoyage",
+      "saveSuccess": "Paramètres de conservation enregistrés",
+      "cleanupSuccess": "Nettoyage effectué : {{count}} entrées supprimées"
+    },
+    "dpia": {
+      "description": "Analyse d'Impact relative à la Protection des Données (AIPD). Remplissez ce formulaire pour documenter votre analyse d'impact conformément à l'Article 35 du RGPD.",
+      "lastUpdated": "Dernière mise à jour : {{date}}",
+      "saveSuccess": "AIPD enregistrée",
+      "controllerName": "Nom du responsable de traitement",
+      "controllerContact": "Contact du responsable",
+      "processingDescription": "Description du traitement",
+      "processingPurposes": "Finalités du traitement",
+      "legalBasis": "Base légale du traitement",
+      "dataCategories": "Catégories de données traitées",
+      "dataSubjects": "Personnes concernées",
+      "retentionPeriods": "Durées de conservation",
+      "securityMeasures": "Mesures de sécurité",
+      "riskAssessment": "Évaluation des risques",
+      "riskMitigation": "Mesures d'atténuation des risques"
+    },
+    "ropa": {
+      "description": "Registre des Activités de Traitement (Article 30 du RGPD). Documentez vos activités de traitement de données personnelles.",
+      "lastUpdated": "Dernière mise à jour : {{date}}",
+      "saveSuccess": "Registre enregistré",
+      "controllerName": "Nom du responsable de traitement",
+      "controllerAddress": "Adresse du responsable",
+      "controllerContact": "Contact du responsable",
+      "dpoName": "Nom du DPO (si applicable)",
+      "dpoContact": "Contact du DPO"
+    }
   }
 }

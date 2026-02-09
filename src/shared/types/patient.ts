@@ -15,6 +15,7 @@ export interface Patient {
   socialSecurityNumber?: string;
   doctolibId?: string; // Doctolib ID for matching on import
   notes?: string;
+  consentGivenAt?: string; // GDPR consent timestamp
   createdAt?: string;
   updatedAt?: string;
 }

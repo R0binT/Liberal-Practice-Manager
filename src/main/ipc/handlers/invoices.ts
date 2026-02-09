@@ -8,6 +8,7 @@ import { dbManager } from '../../services/data';
 // Lazy load PDF services - they import heavy libraries
 let pdfServices: typeof import('../../services/pdf') | null = null;
 import { IPC_CHANNELS } from '../../config/constants';
+import { auditService } from '../../services/audit/audit';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 import type { BillingInfo } from '../../../shared/types/pdf';
@@ -49,7 +50,9 @@ export function registerInvoiceHandlers(): void {
     async (_event, id: number, invoice: UpdateInvoiceInput) => {
       try {
         logger.info('Updating invoice', { id });
-        return dbManager.updateInvoice(id, invoice);
+        const updated = dbManager.updateInvoice(id, invoice);
+        auditService.log('update', 'invoice', id);
+        return updated;
       } catch (error) {
         logger.error('Failed to update invoice', error, { id });
         throw error;
@@ -60,7 +63,9 @@ export function registerInvoiceHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.INVOICES_DELETE, async (_event, id: number) => {
     try {
       logger.info('Deleting invoice', { id });
-      return dbManager.deleteInvoice(id);
+      const result = dbManager.deleteInvoice(id);
+      auditService.log('delete', 'invoice', id);
+      return result;
     } catch (error) {
       logger.error('Failed to delete invoice', error, { id });
       throw error;

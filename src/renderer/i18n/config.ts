@@ -9,8 +9,16 @@ const resources = {
   en: { translation: en },
 };
 
-// Get saved language from localStorage or default to English
-const savedLanguage = localStorage.getItem('app-language') || 'en';
+// Detect OS language and map to a supported locale
+const supportedLanguages = ['fr', 'en'];
+
+function getDefaultLanguage(): string {
+  const osLang = navigator.language?.split('-')[0]?.toLowerCase();
+  return supportedLanguages.includes(osLang) ? osLang : 'en';
+}
+
+// Get saved language from localStorage or fall back to OS language
+const savedLanguage = localStorage.getItem('app-language') || getDefaultLanguage();
 
 // Initialize i18n with optimized settings for faster startup
 i18n.use(initReactI18next).init({

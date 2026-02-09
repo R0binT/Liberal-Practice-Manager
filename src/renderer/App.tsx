@@ -1,9 +1,10 @@
-import React, { useState, useEffect, Suspense, lazy, Component, ErrorInfo, ReactNode } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy, Component, ErrorInfo, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ViewName } from '../shared/types';
 import type { Patient } from '../shared/types';
 
+import LockScreen from './components/LockScreen';
 import Navigation from './components/Navigation';
 import { NotificationContainer } from './components/Notification';
 import './styles/index.css';
@@ -85,14 +86,18 @@ const InvoiceHistoryView = lazyWithErrorHandling(() => import('./components/Invo
 const MonthlyRevenueView = lazyWithErrorHandling(() => import('./components/MonthlyRevenueView'));
 const AppointmentsView = lazyWithErrorHandling(() => import('./components/AppointmentsView'));
 const SettingsView = lazyWithErrorHandling(() => import('./components/SettingsView'));
+const GdprView = lazyWithErrorHandling(() => import('./components/GdprView'));
 
 // Loading fallback component
 const ViewLoadingFallback = () => (
   <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>
 );
 
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+
 function App() {
   const { t, i18n } = useTranslation();
+  const [isLocked, setIsLocked] = useState(true);
   const [currentView, setCurrentView] = useState<ViewName>(ViewName.PATIENTS);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [viewingPatientId, setViewingPatientId] = useState<number | null>(null);
@@ -101,8 +106,48 @@ function App() {
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
   const { notifications, removeNotification, showNotification, showSuccess, showError, showInfo } =
     useNotification();
+  const inactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load and apply user preferences on startup
+  // --- Inactivity auto-lock ---
+  const resetInactivityTimer = useCallback(() => {
+    if (inactivityTimerRef.current) {
+      clearTimeout(inactivityTimerRef.current);
+    }
+    if (!isLocked) {
+      inactivityTimerRef.current = setTimeout(() => {
+        window.electronAPI.auth.lock();
+        setIsLocked(true);
+      }, INACTIVITY_TIMEOUT_MS);
+    }
+  }, [isLocked]);
+
+  useEffect(() => {
+    const events = ['mousedown', 'keydown', 'mousemove', 'touchstart', 'scroll'];
+    const handler = () => resetInactivityTimer();
+    events.forEach(e => window.addEventListener(e, handler, { passive: true }));
+    resetInactivityTimer();
+    return () => {
+      events.forEach(e => window.removeEventListener(e, handler));
+      if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+    };
+  }, [resetInactivityTimer]);
+
+  // Listen for auth:lock event from main process
+  useEffect(() => {
+    const cleanup = window.electronAPI.onAuthLock(() => {
+      setIsLocked(true);
+    });
+    return cleanup;
+  }, []);
+
+  const handleUnlock = useCallback(() => {
+    setIsLocked(false);
+    // Load data after unlock
+    loadPatientsInner();
+    checkFirstTime();
+  }, []);
+
+  // Load and apply user preferences on startup (works even when locked)
   useEffect(() => {
     // Load dark mode preference
     const savedDarkMode = localStorage.getItem('dark-mode') === 'true';
@@ -119,28 +164,25 @@ function App() {
     }
   }, [i18n]);
 
-  // Check if it's the first time opening the app (practitioner not set up)
-  // Defer this check to not block initial render
-  useEffect(() => {
-    const checkFirstTime = async () => {
-      try {
-        const practitioner = await window.electronAPI.practitioner.get();
-        // If practitioner exists and has a name, it's not the first time - switch to patients view
-        if (practitioner && practitioner.name) {
-          setCurrentView(ViewName.PATIENTS);
-        }
-        // Otherwise, stay on practitioner view (first time setup)
-      } catch (error) {
-        console.error('Error checking practitioner:', error);
-        // On error, stay on practitioner view to be safe
+  const checkFirstTime = async () => {
+    try {
+      const practitioner = await window.electronAPI.practitioner.get();
+      if (practitioner && practitioner.name) {
+        setCurrentView(ViewName.PATIENTS);
       }
-    };
-    // Defer to next tick to allow UI to render first
-    const timeoutId = setTimeout(() => {
-      checkFirstTime();
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, []);
+    } catch (error) {
+      console.error('Error checking practitioner:', error);
+    }
+  };
+
+  const loadPatientsInner = async () => {
+    try {
+      const loadedPatients = await window.electronAPI.patients.getAll();
+      setPatients(loadedPatients);
+    } catch (error) {
+      console.error('Error loading patients:', error);
+    }
+  };
 
   const loadPatients = async () => {
     try {
@@ -152,26 +194,29 @@ function App() {
     }
   };
 
-  // Load patients on mount - defer to next tick to not block initial render
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      loadPatients();
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, []);
-
   // Re-load data when the database signals it's ready (e.g. after legacy JSON migration)
-  // This handles the race condition where the renderer fetches data before DB init completes
   useEffect(() => {
     const cleanup = window.electronAPI.onDbReady(() => {
-      loadPatients();
+      if (!isLocked) {
+        loadPatients();
+      }
     });
     return cleanup;
-  }, []);
+  }, [isLocked]);
 
   const showView = (viewName: ViewName) => {
     setCurrentView(viewName);
   };
+
+  // Show lock screen when locked
+  if (isLocked) {
+    return (
+      <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
+        <LockScreen onUnlock={handleUnlock} />
+        <NotificationContainer notifications={notifications} onClose={removeNotification} />
+      </NotificationContext.Provider>
+    );
+  }
 
   return (
     <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
@@ -252,6 +297,8 @@ function App() {
               )}
 
               {currentView === ViewName.PRACTITIONER && <PractitionerView />}
+
+              {currentView === ViewName.GDPR && <GdprView />}
 
               {currentView === ViewName.SETTINGS && (
                 <SettingsView onRefreshPatients={loadPatients} />

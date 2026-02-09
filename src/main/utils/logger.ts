@@ -8,10 +8,41 @@ interface LogContext {
   [key: string]: unknown;
 }
 
+/** Keys that contain PII and should be redacted from logs */
+const PII_KEYS = new Set([
+  'firstName', 'first_name',
+  'lastName', 'last_name',
+  'email',
+  'phone',
+  'socialSecurityNumber', 'social_security_number',
+  'address',
+  'name',
+  'dateOfBirth', 'date_of_birth',
+  'notes',
+]);
+
 class Logger {
+  /**
+   * Sanitize a context object by redacting PII fields.
+   */
+  private sanitize(context: LogContext): LogContext {
+    const sanitized: LogContext = {};
+    for (const [key, value] of Object.entries(context)) {
+      if (PII_KEYS.has(key)) {
+        sanitized[key] = '[REDACTED]';
+      } else if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Error)) {
+        sanitized[key] = this.sanitize(value as LogContext);
+      } else {
+        sanitized[key] = value;
+      }
+    }
+    return sanitized;
+  }
+
   private formatMessage(level: LogLevel, message: string, context?: LogContext): string {
     const timestamp = new Date().toISOString();
-    const contextStr = context ? ` ${JSON.stringify(context)}` : '';
+    const safeContext = context ? this.sanitize(context) : undefined;
+    const contextStr = safeContext ? ` ${JSON.stringify(safeContext)}` : '';
     return `[${timestamp}] [${level.toUpperCase()}] ${message}${contextStr}`;
   }
 

@@ -36,11 +36,13 @@
     "monthlyRevenue": "Monthly Revenue",
     "profile": "My Profile",
     "settings": "Settings",
+    "gdpr": "GDPR",
     "group": {
       "patients": "Patients & Appointments",
       "invoices": "Invoices",
       "quotes": "Quotes",
-      "settings": "Settings"
+      "settings": "Settings",
+      "gdpr": "Privacy & Compliance"
     }
   },
   "practitioner": {
@@ -382,5 +384,144 @@
     "pastAppointmentsTotal": "Amount (past appointments)",
     "noMonthsSelected": "Please select at least one month",
     "selectionHint": "Check the months you want to include in the Excel export"
+  },
+  "auth": {
+    "setupTitle": "Protect your data",
+    "setupDescription": "Set up a password or PIN to protect your patients' data. This password is also used to encrypt sensitive data.",
+    "loginTitle": "Application locked",
+    "enterPassword": "Enter your password to unlock the application.",
+    "enterPin": "Enter your PIN to unlock the application.",
+    "typePassword": "Password",
+    "typePin": "PIN",
+    "password": "Password",
+    "pin": "PIN",
+    "confirm": "Confirm",
+    "confirmPlaceholder": "Confirm password / PIN",
+    "passwordPlaceholder": "Enter your password",
+    "pinPlaceholder": "Enter your PIN",
+    "setupButton": "Set up protection",
+    "unlock": "Unlock",
+    "forgotCredentials": "Forgot your password?",
+    "forgotInfo": "The password is used to encrypt your patients' sensitive data. If you forgot it, the encrypted data cannot be recovered. You can delete the database file and start over.",
+    "setupWarning": "Important: this password encrypts sensitive data (SSN, notes, contact info). If lost, this data cannot be recovered.",
+    "invalidCredentials": "Invalid credentials",
+    "loginError": "Login error",
+    "setupError": "Setup error",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "pinInvalid": "PIN must be 4 to 6 digits",
+    "credentialsMismatch": "Passwords do not match"
+  },
+  "gdpr": {
+    "title": "GDPR Compliance",
+    "tabs": {
+      "privacy": "Privacy Policy",
+      "audit": "Audit Log",
+      "retention": "Data Retention",
+      "dpia": "DPIA",
+      "ropa": "Processing Records"
+    },
+    "consent": {
+      "label": "The patient consents to the processing of their personal data for billing and appointment management purposes.",
+      "required": "Patient consent is required to create a new record.",
+      "givenOn": "Consent given on {{date}}"
+    },
+    "patientRights": {
+      "title": "Patient rights (GDPR)",
+      "exportData": "Export patient data",
+      "eraseData": "Delete all data (GDPR erasure)",
+      "erasureConfirmTitle": "GDPR Erasure",
+      "erasureConfirmMessage": "This action is irreversible. All patient data will be deleted. Invoices and quotes will be anonymized (legal retention obligation). Associated PDF files will be deleted.",
+      "confirmErasure": "Confirm erasure"
+    },
+    "exportSuccess": "Data exported successfully to: {{path}}",
+    "exportError": "Error exporting data",
+    "erasureSuccess": "Patient data deleted successfully",
+    "erasureError": "Error deleting patient data",
+    "privacy": {
+      "dataCollected": {
+        "title": "Data Collected",
+        "description": "This application collects and processes the following personal data for practice management:",
+        "identity": "Identity data: last name, first name, date of birth",
+        "contact": "Contact details: address, phone, email",
+        "health": "Health identifiers: social security number, clinical notes",
+        "billing": "Billing data: appointments, invoices, quotes, payment methods"
+      },
+      "purpose": {
+        "title": "Purpose of Processing",
+        "description": "Data is processed exclusively for liberal practice management: patient tracking, appointment scheduling, billing, and quote generation."
+      },
+      "legalBasis": {
+        "title": "Legal Basis",
+        "description": "Processing is based on explicit patient consent (Art. 6.1.a and Art. 9.2.a GDPR) and legal obligation for invoice retention (Art. 6.1.c)."
+      },
+      "retention": {
+        "title": "Retention Period",
+        "description": "Patient records are retained for 20 years as recommended for healthcare professions. Invoices are retained for 10 years per commercial law. Audit logs are retained for 3 years."
+      },
+      "rights": {
+        "title": "Patient Rights",
+        "description": "Under the GDPR, each patient has the following rights:",
+        "access": "Right of access: obtain a copy of all data held",
+        "rectification": "Right to rectification: correct inaccurate data",
+        "erasure": "Right to erasure: deletion of data (except legal obligations)",
+        "portability": "Right to data portability: export data in a structured format",
+        "restriction": "Right to restriction of processing",
+        "objection": "Right to object to processing"
+      },
+      "security": {
+        "title": "Security Measures",
+        "description": "Sensitive data (SSN, notes, contact info) is encrypted with AES-256-GCM. Application access is protected by password or PIN. All operations are recorded in an audit log. Data is stored locally on your computer, never transmitted to external servers."
+      },
+      "thirdParty": {
+        "title": "Third-Party Services",
+        "description": "This application optionally uses the Address API (api-adresse.data.gouv.fr) for address autocomplete. Only the address query is sent; no patient personal data is transmitted. This service is provided by the French digital interministerial directorate (DINUM)."
+      }
+    },
+    "audit": {
+      "description": "{{count}} entry(ies) in the audit log.",
+      "timestamp": "Date",
+      "action": "Action",
+      "entityType": "Type",
+      "entityId": "ID",
+      "details": "Details",
+      "empty": "No audit log entries"
+    },
+    "retention": {
+      "description": "Configure data retention periods. Expired data can be manually deleted after review.",
+      "enabled": "Enable retention policy",
+      "patientMonths": "Patient retention (months)",
+      "invoiceMonths": "Invoice retention (months)",
+      "auditMonths": "Audit log retention (months)",
+      "lastCleanup": "Last cleanup: {{date}}",
+      "runCleanup": "Run cleanup",
+      "saveSuccess": "Retention settings saved",
+      "cleanupSuccess": "Cleanup completed: {{count}} entries removed"
+    },
+    "dpia": {
+      "description": "Data Protection Impact Assessment (DPIA). Fill out this form to document your impact assessment per Article 35 of the GDPR.",
+      "lastUpdated": "Last updated: {{date}}",
+      "saveSuccess": "DPIA saved",
+      "controllerName": "Data controller name",
+      "controllerContact": "Controller contact",
+      "processingDescription": "Processing description",
+      "processingPurposes": "Processing purposes",
+      "legalBasis": "Legal basis for processing",
+      "dataCategories": "Data categories processed",
+      "dataSubjects": "Data subjects",
+      "retentionPeriods": "Retention periods",
+      "securityMeasures": "Security measures",
+      "riskAssessment": "Risk assessment",
+      "riskMitigation": "Risk mitigation measures"
+    },
+    "ropa": {
+      "description": "Record of Processing Activities (Article 30 GDPR). Document your personal data processing activities.",
+      "lastUpdated": "Last updated: {{date}}",
+      "saveSuccess": "Processing records saved",
+      "controllerName": "Data controller name",
+      "controllerAddress": "Controller address",
+      "controllerContact": "Controller contact",
+      "dpoName": "DPO name (if applicable)",
+      "dpoContact": "DPO contact"
+    }
   }
 }

@@ -7,6 +7,7 @@ import { ipcMain } from 'electron';
 import type { CreateBillingSessionInput, UpdateBillingSessionInput } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { dbManager } from '../../services/data';
+import { auditService } from '../../services/audit/audit';
 import { logger } from '../../utils/logger';
 
 export function registerBillingHandlers(): void {
@@ -14,11 +15,10 @@ export function registerBillingHandlers(): void {
     IPC_CHANNELS.BILLING_CREATE,
     async (_event, session: CreateBillingSessionInput) => {
       try {
-        logger.info('Creating billing session', {
-          patientId: session.patientId,
-          date: session.date,
-        });
-        return dbManager.createBillingSession(session);
+        logger.info('Creating billing session', { patientId: session.patientId });
+        const created = dbManager.createBillingSession(session);
+        auditService.log('create', 'billing_session', created.id);
+        return created;
       } catch (error) {
         logger.error('Failed to create billing session', error);
         throw error;
@@ -51,7 +51,9 @@ export function registerBillingHandlers(): void {
     async (_event, id: number, session: UpdateBillingSessionInput) => {
       try {
         logger.info('Updating billing session', { id });
-        return dbManager.updateBillingSession(id, session);
+        const updated = dbManager.updateBillingSession(id, session);
+        auditService.log('update', 'billing_session', id);
+        return updated;
       } catch (error) {
         logger.error('Failed to update billing session', error, { id });
         throw error;
@@ -62,7 +64,9 @@ export function registerBillingHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.BILLING_DELETE, async (_event, id: number) => {
     try {
       logger.info('Deleting billing session', { id });
-      return dbManager.deleteBillingSession(id);
+      const result = dbManager.deleteBillingSession(id);
+      auditService.log('delete', 'billing_session', id);
+      return result;
     } catch (error) {
       logger.error('Failed to delete billing session', error, { id });
       throw error;
