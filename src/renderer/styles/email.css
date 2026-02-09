@@ -1,0 +1,111 @@
+/* Email compose modal */
+.email-compose-modal {
+  max-width: 600px;
+  width: 90%;
+}
+
+.email-compose-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.email-compose-body .form-group {
+  margin-bottom: 0;
+}
+
+.email-compose-body .form-group label {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  display: block;
+  color: var(--color-text-primary);
+}
+
+.email-compose-body .form-group input,
+.email-compose-body .form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  background: var(--color-bg-input, var(--color-bg-primary));
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.email-compose-body .form-group input:focus,
+.email-compose-body .form-group textarea:focus {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.email-compose-body .form-group textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.email-attachment-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--color-bg-secondary, #f5f5f5);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.email-attachment-icon {
+  font-size: 1.1rem;
+}
+
+.email-attachment-name {
+  color: var(--color-text-primary);
+  word-break: break-all;
+}
+
+.email-compose-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Not configured state */
+.email-not-configured {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.email-not-configured p:first-child {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.email-not-configured-hint {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Email config status in Practitioner view */
+.email-config-status {
+  padding: 0.6rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.email-config-status--active {
+  background: var(--color-success-bg, #e8f5e9);
+  color: var(--color-success, #2e7d32);
+  border: 1px solid var(--color-success, #2e7d32);
+}
+
+.email-config-status--warning {
+  background: var(--color-warning-bg, #fff3e0);
+  color: var(--color-warning, #e65100);
+  border: 1px solid var(--color-warning, #e65100);
+}

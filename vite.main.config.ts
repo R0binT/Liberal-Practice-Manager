@@ -1,9 +1,17 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { copyFileSync, mkdirSync, existsSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 
 // https://vitejs.dev/config
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Load .env file so we can inject Google OAuth2 credentials at build time
+  const env = loadEnv(mode || 'production', process.cwd(), '');
+
+  return {
+  define: {
+    'process.env.GOOGLE_CLIENT_ID': JSON.stringify(env.GOOGLE_CLIENT_ID || ''),
+    'process.env.GOOGLE_CLIENT_SECRET': JSON.stringify(env.GOOGLE_CLIENT_SECRET || ''),
+  },
   build: {
     // Optimize main process build
     minify: 'esbuild', // Faster than terser
@@ -105,4 +113,5 @@ EndFontMetrics
       },
     },
   ],
+  };
 });

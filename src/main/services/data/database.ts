@@ -5,9 +5,10 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { app } from 'electron';
 
-import { SCHEMA_SQL } from './schema';
+import { SCHEMA_SQL, SCHEMA_MIGRATIONS } from './schema';
 
 import type { Patient, BillingSession, Practitioner, Invoice, Quote } from '../../../shared/types';
+import type { AuditLogEntry, AuditLogFilters } from '../../../shared/types/gdpr';
 import { PaymentStatus, PaymentMethod } from '../../../shared/types';
 
 interface DatabaseData {
@@ -75,8 +76,8 @@ class DatabaseManager {
         ),
       ];
 
-      // In development, reset to a fresh state on every launch to simulate first-time experience
-      if (process.env.NODE_ENV === 'development') {
+      // Only reset DB when explicitly requested via DEV_RESET_DB=true (npm run dev)
+      if (process.env.DEV_RESET_DB === 'true') {
         console.log('[DEV] Resetting database to simulate first launch...');
         // Delete existing DB files (main + WAL/SHM)
         for (const suffix of ['', '-wal', '-shm']) {
@@ -100,6 +101,15 @@ class DatabaseManager {
       this.db.pragma('foreign_keys = ON');
 
       this.getDb().exec(SCHEMA_SQL);
+
+      // Run schema migrations (each migration is idempotent / checks for existence)
+      for (const migration of SCHEMA_MIGRATIONS) {
+        try {
+          this.getDb().exec(migration);
+        } catch {
+          // Ignore errors (e.g. column already exists)
+        }
+      }
 
       // Migrate from legacy JSON file if it exists and DB is empty (first launch after upgrade)
       const legacyJsonPath = legacyJsonCandidates.find(p => fs.existsSync(p));
@@ -160,6 +170,7 @@ class DatabaseManager {
       social_security_number: p.socialSecurityNumber ?? null,
       doctolib_id: p.doctolibId ?? null,
       notes: p.notes ?? null,
+      consent_given_at: p.consentGivenAt ?? null,
       created_at: p.createdAt ?? new Date().toISOString(),
       updated_at: p.updatedAt ?? new Date().toISOString(),
     };
@@ -179,6 +190,7 @@ class DatabaseManager {
       socialSecurityNumber: (row.social_security_number as string) ?? undefined,
       doctolibId: (row.doctolib_id as string) ?? undefined,
       notes: (row.notes as string) ?? undefined,
+      consentGivenAt: (row.consent_given_at as string) ?? undefined,
       createdAt: row.created_at as string,
       updatedAt: row.updated_at as string,
     };
@@ -228,6 +240,194 @@ class DatabaseManager {
 
   private setMeta(key: string, value: string): void {
     this.getDb().prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value);
+  }
+
+  // --- Email OAuth2 config ---
+  getEmailOAuth2Config(): { email: string; refreshToken: string } | null {
+    const email = this.getMeta('emailOAuth2Email');
+    const refreshToken = this.getMeta('emailOAuth2RefreshToken');
+    if (!email || !refreshToken) return null;
+    return { email, refreshToken };
+  }
+
+  saveEmailOAuth2Config(email: string, refreshToken: string): void {
+    this.setMeta('emailOAuth2Email', email);
+    this.setMeta('emailOAuth2RefreshToken', refreshToken);
+  }
+
+  clearEmailOAuth2Config(): void {
+    const db = this.getDb();
+    db.prepare("DELETE FROM meta WHERE key = 'emailOAuth2Email'").run();
+    db.prepare("DELETE FROM meta WHERE key = 'emailOAuth2RefreshToken'").run();
+    // Also clean up old app password config if it exists
+    db.prepare("DELETE FROM meta WHERE key = 'emailGmailAddress'").run();
+    db.prepare("DELETE FROM meta WHERE key = 'emailGmailAppPassword'").run();
+  }
+
+  // --- Public meta accessors (used by auth/gdpr handlers) ---
+  getMetaValue(key: string): string | undefined {
+    return this.getMeta(key);
+  }
+
+  setMetaValue(key: string, value: string): void {
+    this.setMeta(key, value);
+  }
+
+  // --- Raw SQL helpers ---
+  runRawUpdate(sql: string, params: unknown[]): void {
+    this.getDb().prepare(sql).run(...params);
+  }
+
+  // --- Audit log ---
+  insertAuditLog(entry: {
+    timestamp: string;
+    action: string;
+    entityType: string;
+    entityId: number | null;
+    details: string | null;
+    createdAt: string;
+  }): void {
+    this.getDb()
+      .prepare(
+        'INSERT INTO audit_log (timestamp, action, entity_type, entity_id, details, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+      .run(entry.timestamp, entry.action, entry.entityType, entry.entityId, entry.details, entry.createdAt);
+  }
+
+  getAuditLog(filters?: AuditLogFilters): AuditLogEntry[] {
+    let sql = 'SELECT * FROM audit_log WHERE 1=1';
+    const params: unknown[] = [];
+
+    if (filters?.startDate) {
+      sql += ' AND timestamp >= ?';
+      params.push(filters.startDate);
+    }
+    if (filters?.endDate) {
+      sql += ' AND timestamp <= ?';
+      params.push(filters.endDate);
+    }
+    if (filters?.action) {
+      sql += ' AND action = ?';
+      params.push(filters.action);
+    }
+    if (filters?.entityType) {
+      sql += ' AND entity_type = ?';
+      params.push(filters.entityType);
+    }
+    if (filters?.entityId !== undefined) {
+      sql += ' AND entity_id = ?';
+      params.push(filters.entityId);
+    }
+
+    sql += ' ORDER BY timestamp DESC';
+
+    if (filters?.limit) {
+      sql += ' LIMIT ?';
+      params.push(filters.limit);
+    }
+    if (filters?.offset) {
+      sql += ' OFFSET ?';
+      params.push(filters.offset);
+    }
+
+    const rows = this.getDb().prepare(sql).all(...params) as Record<string, unknown>[];
+    return rows.map(r => ({
+      id: r.id as number,
+      timestamp: r.timestamp as string,
+      action: r.action as AuditLogEntry['action'],
+      entityType: r.entity_type as AuditLogEntry['entityType'],
+      entityId: (r.entity_id as number) ?? undefined,
+      details: (r.details as string) ?? undefined,
+      createdAt: r.created_at as string,
+    }));
+  }
+
+  getAuditLogCount(filters?: AuditLogFilters): number {
+    let sql = 'SELECT COUNT(*) as c FROM audit_log WHERE 1=1';
+    const params: unknown[] = [];
+
+    if (filters?.startDate) {
+      sql += ' AND timestamp >= ?';
+      params.push(filters.startDate);
+    }
+    if (filters?.endDate) {
+      sql += ' AND timestamp <= ?';
+      params.push(filters.endDate);
+    }
+    if (filters?.action) {
+      sql += ' AND action = ?';
+      params.push(filters.action);
+    }
+    if (filters?.entityType) {
+      sql += ' AND entity_type = ?';
+      params.push(filters.entityType);
+    }
+    if (filters?.entityId !== undefined) {
+      sql += ' AND entity_id = ?';
+      params.push(filters.entityId);
+    }
+
+    const row = this.getDb().prepare(sql).get(...params) as { c: number };
+    return row.c;
+  }
+
+  purgeExpiredAuditLogs(months: number): number {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - months);
+    const result = this.getDb()
+      .prepare('DELETE FROM audit_log WHERE timestamp < ?')
+      .run(cutoff.toISOString());
+    return result.changes;
+  }
+
+  // --- GDPR helpers ---
+  getInvoiceSavedPathsByPatient(patientId: number): string[] {
+    const rows = this.getDb()
+      .prepare('SELECT saved_path FROM invoices WHERE patient_id = ? AND saved_path IS NOT NULL')
+      .all(patientId) as { saved_path: string }[];
+    return rows.map(r => r.saved_path);
+  }
+
+  getQuoteSavedPathsByPatient(patientId: number): string[] {
+    const rows = this.getDb()
+      .prepare('SELECT saved_path FROM quotes WHERE patient_id = ? AND saved_path IS NOT NULL')
+      .all(patientId) as { saved_path: string }[];
+    return rows.map(r => r.saved_path);
+  }
+
+  anonymizePatientInInvoices(patientId: number): void {
+    this.getDb()
+      .prepare('UPDATE invoices SET patient_name = ?, patient_id = NULL WHERE patient_id = ?')
+      .run('[SUPPRIMÉ]', patientId);
+    this.invalidateCaches();
+  }
+
+  anonymizePatientInQuotes(patientId: number): void {
+    this.getDb()
+      .prepare('UPDATE quotes SET patient_name = ?, patient_id = NULL WHERE patient_id = ?')
+      .run('[SUPPRIMÉ]', patientId);
+    this.invalidateCaches();
+  }
+
+  getExpiredPatientIds(retentionMonths: number): number[] {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - retentionMonths);
+    const cutoffStr = cutoff.toISOString();
+
+    // A patient is "expired" if:
+    // - Their updated_at is older than the cutoff
+    // - They have no billing sessions newer than the cutoff
+    const rows = this.getDb()
+      .prepare(
+        `SELECT p.id FROM patients p
+         WHERE p.updated_at < ?
+         AND NOT EXISTS (
+           SELECT 1 FROM billing_sessions bs
+           WHERE bs.patient_id = p.id AND bs.date > ?
+         )`
+      )
+      .all(cutoffStr, cutoffStr) as { id: number }[];
+    return rows.map(r => r.id);
   }
 
   // --- Patient CRUD ---

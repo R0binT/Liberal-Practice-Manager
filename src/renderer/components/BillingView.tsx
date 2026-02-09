@@ -10,6 +10,7 @@ import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
 import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
+import EmailComposeModal from './EmailComposeModal';
 import { SearchableSelect, DatePicker, RichTextEditor } from './shared';
 
 interface BillingViewProps {
@@ -141,6 +142,17 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   });
   const [recipientTopInfo, setRecipientTopInfo] = useState<string>('');
   const [createdPatientId, setCreatedPatientId] = useState<number | null>(null);
+
+  // Email-after-save state
+  const [sendByEmail, setSendByEmail] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailModalDefaults, setEmailModalDefaults] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+    attachmentPath: string;
+    attachmentName: string;
+  } | null>(null);
 
   const loadPractitioner = async () => {
     try {
@@ -528,6 +540,37 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           }
           // Reload preview invoice identifier for next invoice
           loadPreviewInvoiceIdentifier();
+
+          // Prompt to send invoice by email (only if checkbox is checked)
+          if (sendByEmail) try {
+            const emailConfig = await window.electronAPI.email.getConfig();
+            if (emailConfig?.connected) {
+              const patientName = finalPatient
+                ? `${finalPatient.firstName} ${finalPatient.lastName}`
+                : manualRecipient.name || '';
+              const patientEmail = finalPatient?.email || '';
+              const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'facture.pdf';
+
+              setEmailModalDefaults({
+                to: patientEmail,
+                subject: t('email.defaultInvoiceSubject', {
+                  identifier: invoiceIdentifier || '',
+                  defaultValue: `Facture ${invoiceIdentifier || ''}`,
+                }),
+                body: t('email.defaultInvoiceBody', {
+                  name: patientName,
+                  identifier: invoiceIdentifier || '',
+                  amount: totalAmount.toFixed(2),
+                }),
+                attachmentPath: saveResult.path,
+                attachmentName: pdfFileName,
+              });
+              setShowEmailModal(true);
+            }
+          } catch (emailErr) {
+            // Email config check failed silently – don't block the save success
+            console.error('Error checking email config after save:', emailErr);
+          }
         } else if (saveResult.cancelled) {
           // User cancelled, that's fine
         } else {
@@ -1130,6 +1173,23 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           <div
             style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
           >
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                marginBottom: '1rem',
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={sendByEmail}
+                onChange={e => setSendByEmail(e.target.checked)}
+              />
+              {t('email.sendAfterSave')}
+            </label>
             <button
               type="button"
               className="btn btn-success"
@@ -1176,6 +1236,21 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               : undefined
         }
       />
+
+      {emailModalDefaults && (
+        <EmailComposeModal
+          isOpen={showEmailModal}
+          onClose={() => {
+            setShowEmailModal(false);
+            setEmailModalDefaults(null);
+          }}
+          defaultTo={emailModalDefaults.to}
+          defaultSubject={emailModalDefaults.subject}
+          defaultBody={emailModalDefaults.body}
+          attachmentPath={emailModalDefaults.attachmentPath}
+          attachmentName={emailModalDefaults.attachmentName}
+        />
+      )}
     </div>
   );
 };

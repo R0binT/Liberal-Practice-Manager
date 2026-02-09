@@ -44,8 +44,16 @@ const PractitionerView: React.FC = () => {
   const addressInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
+  // Email configuration state
+  const [emailConnected, setEmailConnected] = useState(false);
+  const [emailAddress, setEmailAddress] = useState('');
+  const [isConnectingEmail, setIsConnectingEmail] = useState(false);
+  const [isTestingEmail, setIsTestingEmail] = useState(false);
+  const [oauthConfigured, setOauthConfigured] = useState(true);
+
   useEffect(() => {
     loadPractitionerData();
+    loadEmailConfig();
   }, []);
 
   useEffect(() => {
@@ -95,6 +103,71 @@ const PractitionerView: React.FC = () => {
       }
     } catch (error) {
       console.error('Error loading practitioner data:', error);
+    }
+  };
+
+  const loadEmailConfig = async () => {
+    try {
+      const config = await window.electronAPI.email.getConfig();
+      if (config) {
+        setEmailConnected(config.connected);
+        setEmailAddress(config.email || '');
+        setOauthConfigured(config.oauthConfigured !== false);
+      }
+    } catch (error) {
+      console.error('Error loading email config:', error);
+    }
+  };
+
+  const handleConnectGmail = async () => {
+    setIsConnectingEmail(true);
+    try {
+      const result = await window.electronAPI.email.connect();
+      if (result.success && result.email) {
+        showSuccess(t('email.connectSuccess', { email: result.email }));
+        setEmailConnected(true);
+        setEmailAddress(result.email);
+      } else {
+        showError(t('email.connectError', { error: result.error || '' }));
+      }
+    } catch (error) {
+      console.error('Error connecting Gmail:', error);
+      showError(t('email.connectError', { error: String(error) }));
+    } finally {
+      setIsConnectingEmail(false);
+    }
+  };
+
+  const handleDisconnectGmail = async () => {
+    try {
+      const result = await window.electronAPI.email.disconnect();
+      if (result.success) {
+        showSuccess(t('email.disconnectSuccess'));
+        setEmailConnected(false);
+        setEmailAddress('');
+      } else {
+        showError(t('email.disconnectError'));
+      }
+    } catch (error) {
+      console.error('Error disconnecting Gmail:', error);
+      showError(t('email.disconnectError'));
+    }
+  };
+
+  const handleTestEmail = async () => {
+    setIsTestingEmail(true);
+    try {
+      const result = await window.electronAPI.email.test();
+      if (result.success) {
+        showSuccess(t('email.testSuccess'));
+      } else {
+        showError(t('email.testError', { error: result.error || '' }));
+      }
+    } catch (error) {
+      console.error('Error testing email:', error);
+      showError(t('email.testError', { error: String(error) }));
+    } finally {
+      setIsTestingEmail(false);
     }
   };
 
@@ -442,6 +515,66 @@ const PractitionerView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Email Configuration Section - separate from practitioner form */}
+      <div className="form form--page-bg" style={{ marginTop: '2rem' }}>
+        <div className="form-section">
+          <h3 className="form-section-title">{t('email.configTitle')}</h3>
+          <p
+            style={{
+              color: 'var(--color-text-secondary)',
+              fontSize: '0.9rem',
+              marginBottom: '1rem',
+            }}
+          >
+            {t('email.configDescription')}
+          </p>
+
+          {emailConnected ? (
+            <>
+              <div className="email-config-status email-config-status--active">
+                ✓ {t('email.configActive', { email: emailAddress })}
+              </div>
+
+              <div className="form-actions" style={{ gap: '0.75rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleTestEmail}
+                  disabled={isTestingEmail}
+                >
+                  {isTestingEmail ? t('email.testing') : t('email.testConnection')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleDisconnectGmail}
+                >
+                  {t('email.disconnect')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {!oauthConfigured && (
+                <div className="email-config-status email-config-status--warning" style={{ marginBottom: '1rem' }}>
+                  {t('email.oauthNotConfigured')}
+                </div>
+              )}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleConnectGmail}
+                  disabled={isConnectingEmail || !oauthConfigured}
+                >
+                  {isConnectingEmail ? t('email.connecting') : t('email.connectGmail')}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

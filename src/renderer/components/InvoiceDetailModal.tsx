@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 
+import EmailComposeModal from './EmailComposeModal';
 import { ConfirmDialog } from './shared';
 
 interface InvoiceDetailModalProps {
@@ -25,6 +26,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   if (!isOpen || !invoice) {
     return null;
   }
@@ -251,6 +253,14 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             <button className="btn btn-primary" onClick={() => invoice.id && onResave(invoice.id)}>
               {t('invoices.regenerate')}
             </button>
+            {invoice.savedPath && (
+              <button
+                className="btn btn-secondary"
+                onClick={() => setShowEmailModal(true)}
+              >
+                ✉️ {t('email.sendByEmail')}
+              </button>
+            )}
             <button
               className="btn btn-danger"
               onClick={() => {
@@ -281,6 +291,26 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           setConfirmDelete(false);
         }}
         onCancel={() => setConfirmDelete(false)}
+      />
+      <EmailComposeModal
+        isOpen={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        defaultSubject={
+          invoice.invoiceIdentifier
+            ? `${t('invoices.invoice')} ${invoice.invoiceIdentifier}`
+            : `${t('invoices.invoice')} - ${invoice.patientName || ''}`
+        }
+        defaultBody={t('email.defaultInvoiceBody', {
+          name: invoice.patientName || invoice.manualRecipient?.name || '',
+          amount: invoice.totalAmount.toFixed(2),
+          identifier: invoice.invoiceIdentifier || '',
+        })}
+        attachmentPath={invoice.savedPath}
+        attachmentName={
+          invoice.invoiceIdentifier
+            ? `${invoice.invoiceIdentifier}.pdf`
+            : `facture-${invoice.patientName || 'document'}.pdf`
+        }
       />
     </div>
   );

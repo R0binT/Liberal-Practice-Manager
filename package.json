@@ -52,12 +52,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ArtaxOrg/liberal-practice-manager.git"
+    "url": "https://github.com/Practice-Manager-Project/liberal-practice-manager.git"
   },
   "bugs": {
-    "url": "https://github.com/ArtaxOrg/liberal-practice-manager/issues"
+    "url": "https://github.com/Practice-Manager-Project/liberal-practice-manager/issues"
   },
-  "homepage": "https://github.com/ArtaxOrg/liberal-practice-manager#readme",
+  "homepage": "https://github.com/Practice-Manager-Project/liberal-practice-manager#readme",
   "dependencies": {
     "@types/react-datepicker": "^6.2.0",
     "better-sqlite3": "^12.6.0",
@@ -65,6 +65,7 @@
     "electron-squirrel-startup": "^1.0.1",
     "exceljs": "^4.4.0",
     "i18next": "^25.7.3",
+    "nodemailer": "^8.0.1",
     "pdfkit": "^0.15.0",
     "react": "^18.3.1",
     "react-datepicker": "^9.0.0",
@@ -88,6 +89,7 @@
     "@electron/fuses": "^1.8.0",
     "@electron/rebuild": "^4.0.3",
     "@types/electron-squirrel-startup": "^1.0.2",
+    "@types/nodemailer": "^7.0.9",
     "@types/pdfkit": "^0.13.5",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

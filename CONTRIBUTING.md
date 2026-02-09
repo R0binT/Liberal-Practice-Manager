@@ -10,7 +10,7 @@ Please be respectful and constructive in all interactions (issues, pull requests
 
 ### Reporting bugs
 
-- Use the [GitHub Issues](https://github.com/ArtaxOrg/liberal-practice-manager/issues) (replace with your repo URL).
+- Use the [GitHub Issues](https://github.com/Practice-Manager-Project/liberal-practice-manager/issues) (replace with your repo URL).
 - Describe the problem, steps to reproduce, and your environment (OS, Node version).
 
 ### Suggesting features

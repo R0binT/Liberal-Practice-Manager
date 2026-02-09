@@ -2,6 +2,7 @@
 @import './searchable-select.css';
 @import './datetime-picker.css';
 @import './settings.css';
+@import './email.css';
 
 * {
   box-sizing: border-box;

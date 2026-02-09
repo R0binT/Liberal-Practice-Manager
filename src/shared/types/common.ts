@@ -19,7 +19,6 @@ export enum ViewName {
   SETTINGS = 'settings',
   MONTHLY_REVENUE = 'monthly-revenue',
   GDPR = 'gdpr',
-  LOCK_SCREEN = 'lock-screen',
 }
 
 /**

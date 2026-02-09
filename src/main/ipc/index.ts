@@ -7,6 +7,8 @@ import { BrowserWindow } from 'electron';
 import { registerBillingHandlers } from './handlers/billing';
 import { registerDataHandlers } from './handlers/data';
 import { registerDoctolibHandlers } from './handlers/doctolib';
+import { registerEmailHandlers } from './handlers/email';
+import { registerGdprHandlers } from './handlers/gdpr';
 import { registerInvoiceHandlers } from './handlers/invoices';
 import { registerPatientHandlers } from './handlers/patients';
 import { registerPDFHandlers, setMainWindow } from './handlers/pdf';
@@ -27,6 +29,8 @@ export function registerAllHandlers(): void {
   registerDataHandlers();
   registerDoctolibHandlers();
   registerShellHandlers();
+  registerEmailHandlers();
+  registerGdprHandlers();
 }
 
 /**
