@@ -1,0 +1,148 @@
+import type { ForgeConfig } from '@electron-forge/shared-types';
+import { MakerSquirrel } from '@electron-forge/maker-squirrel';
+import { MakerWix } from '@electron-forge/maker-wix';
+import { MakerZIP } from '@electron-forge/maker-zip';
+import { MakerDMG } from '@electron-forge/maker-dmg';
+import { MakerDeb } from '@electron-forge/maker-deb';
+import { MakerRpm } from '@electron-forge/maker-rpm';
+import { VitePlugin } from '@electron-forge/plugin-vite';
+import { FusesPlugin } from '@electron-forge/plugin-fuses';
+import { FuseV1Options, FuseVersion } from '@electron/fuses';
+
+const config: ForgeConfig = {
+  packagerConfig: {
+    asar: true,
+    // arch will be specified via command line for Windows builds
+    icon: 'assets/icons/icon', // Base path without extension (electron-packager will add .ico/.icns/.png)
+    extraResource: [
+      'src/main/fonts/calibri.ttf',
+      'src/main/fonts/calibrib.ttf',
+      'resources/tinytex',
+    ],
+    // Performance optimizations
+    // Note: asarUnpack removed as it's not a valid option in current Electron Forge version
+    // Note: The Vite plugin sets ignore automatically, but we keep essential ignores
+    ignore: [
+      /^\/\.vscode/,
+      /^\/\.git/,
+      /^\/node_modules\/\.cache/,
+      /^\/\.env/,
+      /^\/README.*\.md/,
+      /^\/\.gitignore/,
+      /^\/\.github/,
+      /^\/doctolib/,
+    ],
+  },
+  makers: [
+    {
+      name: '@electron-forge/maker-wix',
+      config: {
+        language: 1033,
+        manufacturer: 'Robin THIRY',
+        // Explicitly provide icon path to avoid extraction errors
+        icon: 'assets/icons/icon.ico',
+        // Use shortName without special characters to avoid code page 1252 issues
+        shortName: 'Liberal Practice Manager',
+        // CRITICAL: Fixed upgrade code - DO NOT CHANGE THIS
+        // This UUID identifies all versions as the same product, enabling automatic updates
+        // If you change this, Windows will treat new installers as a different product
+        upgradeCode: 'A1B2C3D4-E5F6-4789-A012-B345C678D901',
+        // Add UI options to allow directory selection
+        ui: {
+          chooseDirectory: true,
+        },
+      },
+    },
+    // Windows: WiX installer (creates MSI setup wizard that installs to Program Files)
+    // This creates a proper Windows installer with setup wizard
+    // Installs to: C:\Program Files\Liberal Practice Manager\ (or Program Files (x86))
+    // Creates Start Menu shortcuts and uninstaller
+    // REQUIRES: WiX Toolset must be installed (download from https://wixtoolset.org/releases/)
+    // Output: out/make/wix/x64/Liberal Practice Manager Setup.msi
+    // NOTE: If WiX is not installed, this maker will fail. Install WiX Toolset or use Squirrel maker instead.
+    // new MakerWix({
+    //   name: 'Liberal Practice Manager',
+    //   description: 'Desktop billing app for psychologists: patients, appointments, invoices and quotes with PDF generation',
+    //   manufacturer: 'Robin Thiry',
+    //   // Install to Program Files (default behavior)
+    //   // Users can choose installation directory during setup
+    //   // Creates proper Windows installer with wizard
+    //   exe: 'Liberal Practice Manager',
+    //   icon: 'assets/icons/icon.ico', // Application icon
+    //   // UI options for the installer
+    //   ui: {
+    //     chooseDirectory: true, // Allow users to choose installation directory
+    //   },
+    // }),
+    // // Windows: Squirrel installer (alternative - installs to %LOCALAPPDATA%)
+    // // Kept as backup option - installs to user directory instead of Program Files
+    // // Note: May fail on macOS/Linux due to Wine/Mono limitations with .nupkg creation
+    // new MakerSquirrel({
+    //   name: 'liberal-practice-manager',
+    //   setupExe: 'Liberal Practice Manager Setup.exe',
+    //   setupIcon: 'assets/icons/icon.ico',
+    //   authors: 'Robin Thiry',
+    //   description: 'Desktop billing app for psychologists: patients, appointments, invoices and quotes with PDF generation',
+    //   noDelta: true,
+    // }),
+    // Windows: ZIP with executable (portable version) - Always works!
+    new MakerZIP({}, ['win32']),
+    // macOS: DMG
+    new MakerDMG({
+      background: undefined,
+      format: 'UDZO',
+      icon: 'assets/icons/icon.icns', // macOS app icon
+    }),
+    // macOS: ZIP
+    new MakerZIP({}, ['darwin']),
+    // Linux: RPM and DEB
+    new MakerRpm({
+      options: {
+        icon: 'assets/icons/icon.png', // Linux icon
+      },
+    }),
+    new MakerDeb({
+      options: {
+        icon: 'assets/icons/icon.png', // Linux icon
+      },
+    }),
+  ],
+  plugins: [
+    new VitePlugin({
+      // `build` can specify multiple entry builds, which can be Main process, Preload scripts, Worker process, etc.
+      // If you are familiar with Vite configuration, it will look really familiar.
+      build: [
+        {
+          // `entry` is just an alias for `build.lib.entry` in the corresponding file of `config`.
+          entry: 'src/main/main.ts',
+          config: 'vite.main.config.ts',
+          target: 'main',
+        },
+        {
+          entry: 'src/preload/preload.ts',
+          config: 'vite.preload.config.ts',
+          target: 'preload',
+        },
+      ],
+      renderer: [
+        {
+          name: 'main_window',
+          config: 'vite.renderer.config.ts',
+        },
+      ],
+    }),
+    // Fuses are used to enable/disable various Electron functionality
+    // at package time, before code signing the application
+    new FusesPlugin({
+      version: FuseVersion.V1,
+      [FuseV1Options.RunAsNode]: false,
+      [FuseV1Options.EnableCookieEncryption]: true,
+      [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+      [FuseV1Options.OnlyLoadAppFromAsar]: true,
+    }),
+  ],
+};
+
+export default config;

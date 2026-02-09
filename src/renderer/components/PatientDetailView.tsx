@@ -1,0 +1,264 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Patient, BillingSession } from '../../shared/types';
+import { useNotificationContext } from '../contexts/NotificationContext';
+
+import CreateAppointmentModal from './CreateAppointmentModal';
+import { ConfirmDialog } from './shared';
+
+interface PatientDetailViewProps {
+  patientId: number | null;
+  refreshDetailKey?: number;
+  onBack: () => void;
+  onEdit: (id: number) => void;
+}
+
+const PatientDetailView: React.FC<PatientDetailViewProps> = ({
+  patientId,
+  refreshDetailKey,
+  onBack,
+  onEdit,
+}) => {
+  const { t } = useTranslation();
+  const { showSuccess, showError } = useNotificationContext();
+  const [patient, setPatient] = useState<Patient | null>(null);
+  const [appointments, setAppointments] = useState<BillingSession[]>([]);
+  const [showAppointmentModal, setShowAppointmentModal] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    isOpen: boolean;
+    appointmentId: number;
+  } | null>(null);
+
+  const loadPatient = async () => {
+    if (!patientId) return;
+    try {
+      const loadedPatient = await window.electronAPI.patients.getById(patientId);
+      if (loadedPatient) {
+        setPatient(loadedPatient);
+      }
+    } catch (error) {
+      console.error('Error loading patient:', error);
+      showError(t('patients.loadError'));
+    }
+  };
+
+  const loadAppointments = async () => {
+    if (!patientId) return;
+    try {
+      const loadedAppointments = await window.electronAPI.billing.getByPatient(patientId);
+      setAppointments(loadedAppointments);
+    } catch (error) {
+      console.error('Error loading appointments:', error);
+      showError(t('patients.appointmentsLoadError'));
+    }
+  };
+
+  useEffect(() => {
+    if (patientId) {
+      /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data when patientId/refreshDetailKey change */
+      loadPatient();
+      loadAppointments();
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+  }, [patientId, refreshDetailKey]);
+
+  const handleDeleteAppointment = (id: number) => {
+    setConfirmDelete({ isOpen: true, appointmentId: id });
+  };
+
+  const confirmDeleteAppointment = async () => {
+    if (!confirmDelete) return;
+    try {
+      await window.electronAPI.billing.delete(confirmDelete.appointmentId);
+      loadAppointments();
+      showSuccess(t('patients.appointmentDeleteSuccess'));
+      setConfirmDelete(null);
+    } catch (error) {
+      console.error('Error deleting appointment:', error);
+      showError(t('patients.deleteError'));
+      setConfirmDelete(null);
+    }
+  };
+
+  const handleCreateAppointment = async (
+    appointmentData: Omit<BillingSession, 'id' | 'createdAt'>
+  ) => {
+    if (!patientId) return;
+    try {
+      await window.electronAPI.billing.create(appointmentData);
+      setShowAppointmentModal(false);
+      await loadAppointments();
+      showSuccess(t('patients.appointmentAddSuccess'));
+    } catch (error) {
+      console.error('Error creating appointment:', error);
+      showError(t('patients.appointmentAddError'));
+    }
+  };
+
+  if (!patient) {
+    return (
+      <div className="view active">
+        <div className="view-header">
+          <h2>{t('patients.detailsTitle')}</h2>
+          <button className="btn btn-secondary" onClick={onBack}>
+            ← {t('patients.back')}
+          </button>
+        </div>
+        <div className="empty-state">
+          <p>{t('patients.loading')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="view active">
+      <div className="view-header">
+        <h2>
+          {patient.firstName} {patient.lastName}
+        </h2>
+        <button className="btn btn-secondary" onClick={onBack}>
+          ← {t('patients.back')}
+        </button>
+      </div>
+      <div id="patient-detail-content">
+        <div className="patient-detail-info">
+          <h3>
+            {patient.firstName} {patient.lastName}
+          </h3>
+          {patient.dateOfBirth && (
+            <p>
+              <strong>{t('patients.dateOfBirth')}:</strong> {patient.dateOfBirth}
+            </p>
+          )}
+          {patient.address && (
+            <p>
+              <strong>{t('patients.address')}:</strong> {patient.address}
+            </p>
+          )}
+          {patient.city && patient.postalCode && (
+            <p>
+              <strong>{t('patients.city')}:</strong> {patient.postalCode} {patient.city}
+            </p>
+          )}
+          {patient.phone && (
+            <p>
+              <strong>{t('patients.phone')}:</strong> {patient.phone}
+            </p>
+          )}
+          {patient.email && (
+            <p>
+              <strong>{t('patients.email')}:</strong> {patient.email}
+            </p>
+          )}
+          {patient.socialSecurityNumber && (
+            <p>
+              <strong>{t('patients.socialSecurityNumber')}:</strong> {patient.socialSecurityNumber}
+            </p>
+          )}
+          {patient.notes && (
+            <p>
+              <strong>{t('patients.notes')}:</strong> {patient.notes}
+            </p>
+          )}
+          <div style={{ marginTop: '1rem' }}>
+            <button
+              className="btn btn-primary btn-small"
+              onClick={() => patient.id && onEdit(patient.id)}
+            >
+              {t('common.edit')}
+            </button>
+          </div>
+        </div>
+        <div className="patient-appointments-section">
+          <div className="section-header">
+            <h3>{t('patients.appointments')}</h3>
+            <button
+              className="btn btn-primary btn-small"
+              onClick={() => setShowAppointmentModal(true)}
+            >
+              + {t('patients.addAppointment')}
+            </button>
+          </div>
+          <div className="appointments-list">
+            {appointments.length === 0 ? (
+              <p className="empty-state">{t('patients.noAppointments')}</p>
+            ) : (
+              appointments.map(appointment => {
+                const date = new Date(appointment.date);
+                const formattedDate = date.toLocaleDateString('fr-FR', {
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                });
+                const isCancelled = appointment.cancelled === true;
+                return (
+                  <div
+                    key={appointment.id}
+                    className="appointment-item"
+                    style={isCancelled ? { opacity: 0.7, borderLeft: '4px solid #dc3545' } : {}}
+                  >
+                    <div className="appointment-info">
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <strong>{formattedDate}</strong>
+                        {isCancelled && (
+                          <span
+                            className="payment-status-badge"
+                            style={{ backgroundColor: '#dc3545', color: 'white' }}
+                          >
+                            {t('appointments.cancelled')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="appointment-details">
+                        {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}
+                        {t('common.price')}: {appointment.price.toFixed(2)} €
+                        {appointment.notes ? ` | ${appointment.notes}` : ''}
+                      </div>
+                    </div>
+                    <div className="appointment-actions">
+                      <button
+                        className="btn btn-danger btn-small"
+                        onClick={() => appointment.id && handleDeleteAppointment(appointment.id)}
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+        <CreateAppointmentModal
+          isOpen={showAppointmentModal}
+          onClose={() => setShowAppointmentModal(false)}
+          onSave={handleCreateAppointment}
+          defaultPatientId={patient.id}
+          defaultPatientName={`${patient.firstName} ${patient.lastName}`}
+        />
+        <ConfirmDialog
+          isOpen={confirmDelete !== null}
+          title={t('appointments.deleteTitle')}
+          message={t('appointments.deleteMessage')}
+          confirmText={t('common.delete')}
+          cancelText={t('common.cancel')}
+          variant="danger"
+          onConfirm={confirmDeleteAppointment}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default PatientDetailView;

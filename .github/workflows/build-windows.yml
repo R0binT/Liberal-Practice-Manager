@@ -1,0 +1,141 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install dependencies
+        run: npm install
+      
+      - name: Setup WiX Toolset
+        shell: pwsh
+        run: |
+          # windows-latest has WiX v3.11 pre-installed; add to PATH for maker-wix
+          $wixPaths = @(
+            "C:\Program Files (x86)\WiX Toolset v3.11\bin",
+            "C:\Program Files (x86)\WiX Toolset v3.14\bin",
+            "C:\Program Files (x86)\WiX Toolset v3.15\bin"
+          )
+          foreach ($p in $wixPaths) {
+            if (Test-Path (Join-Path $p "candle.exe")) {
+              echo "$p" >> $env:GITHUB_PATH
+              echo "Using WiX at: $p"
+              break
+            }
+          }
+      
+      - name: Build Windows (MSI + ZIP)
+        run: npm run make:win:ci
+      
+      - name: List build outputs
+        run: |
+          echo "Checking build outputs..."
+          if (Test-Path "out\make\wix\x64") {
+            Get-ChildItem -Path "out\make\wix\x64" -Recurse -File | Select-Object FullName
+          }
+          if (Test-Path "out\make\zip\win32\x64") {
+            Get-ChildItem -Path "out\make\zip\win32\x64" -Recurse -File | Select-Object FullName
+          }
+        shell: pwsh
+      
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            out/make/wix/x64/*.msi
+            out/make/zip/win32/x64/*.zip
+          retention-days: 30
+
+      - name: Get release tag
+        id: get_release_tag
+        shell: pwsh
+        run: |
+          $tag = ""
+          if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref }}" -like "refs/tags/*") {
+            $tag = "${{ github.ref }}" -replace "refs/tags/", ""
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            git fetch --tags
+            $tags = git tag --sort=-version:refname | Select-Object -First 1
+            if ($tags) { $tag = $tags.Trim() }
+          }
+          $tag = $tag -replace "refs/tags/", ""
+          Write-Output "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output "Detected tag: $tag"
+
+      - name: Find release files
+        id: find_files
+        shell: pwsh
+        run: |
+          $files = @()
+          $fileNames = @()
+          $wixDir = "out\make\wix\x64"
+          if (Test-Path $wixDir) {
+            $msi = Get-ChildItem -Path $wixDir -Filter "*.msi" -Recurse | Select-Object -First 1
+            if ($msi) {
+              $rel = $msi.FullName -replace [regex]::Escape($PWD.Path + "\"), "" -replace "\\", "/"
+              $files += $rel; $fileNames += $msi.Name
+            }
+          }
+          $zipDir = "out\make\zip\win32\x64"
+          if (Test-Path $zipDir) {
+            $zip = Get-ChildItem -Path $zipDir -Filter "*.zip" -Recurse | Select-Object -First 1
+            if ($zip) {
+              $rel = $zip.FullName -replace [regex]::Escape($PWD.Path + "\"), "" -replace "\\", "/"
+              $files += $rel; $fileNames += $zip.Name
+            }
+          }
+          if ($files.Count -eq 0) { Write-Output "ERROR: No release files found"; exit 1 }
+          Write-Output "files<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output ($files -join "`n") | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output "file_names<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output ($fileNames -join "`n") | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Delete existing release assets
+        if: steps.get_release_tag.outputs.tag != '' && steps.find_files.outputs.file_names != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.get_release_tag.outputs.tag }}"
+          $repo = "${{ github.repository }}"
+          $headers = @{ "Authorization" = "token $env:GH_TOKEN"; "Accept" = "application/vnd.github.v3+json" }
+          try {
+            $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" -Headers $headers -Method Get
+            $fileNames = "${{ steps.find_files.outputs.file_names }}" -split "`n"
+            $assets = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/$($release.id)/assets" -Headers $headers -Method Get
+            foreach ($a in $assets) {
+              if ($fileNames -contains $a.name) {
+                Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/assets/$($a.id)" -Headers $headers -Method Delete
+                Write-Output "Deleted: $($a.name)"
+              }
+            }
+          } catch { Write-Output "No existing release or error: $_" }
+
+      - name: Create release and attach files
+        if: steps.get_release_tag.outputs.tag != '' && steps.find_files.outputs.files != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.get_release_tag.outputs.tag }}
+          files: ${{ steps.find_files.outputs.files }}
+          draft: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

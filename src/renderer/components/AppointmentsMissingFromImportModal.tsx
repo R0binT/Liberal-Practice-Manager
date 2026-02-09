@@ -1,0 +1,194 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { MissingAppointmentFromImport } from '../../shared/types';
+
+import { Modal, Button } from './shared';
+
+type Choice = 'keep' | 'delete';
+
+interface AppointmentsMissingFromImportModalProps {
+  isOpen: boolean;
+  appointments: MissingAppointmentFromImport[];
+  onConfirm: (idsToDelete: number[]) => void;
+  onClose: () => void;
+}
+
+function formatDate(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
+const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImportModalProps> = ({
+  isOpen,
+  appointments,
+  onConfirm,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  const [choices, setChoices] = useState<Record<number, Choice>>({});
+
+  useEffect(() => {
+    if (isOpen && appointments.length > 0) {
+      const initial: Record<number, Choice> = {};
+      appointments.forEach(a => {
+        initial[a.id] = 'keep';
+      });
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: init choices when modal opens
+      setChoices(initial);
+    }
+  }, [isOpen, appointments]);
+
+  const idsToDelete = useMemo(
+    () => appointments.filter(a => choices[a.id] === 'delete').map(a => a.id),
+    [appointments, choices]
+  );
+  const deleteCount = idsToDelete.length;
+
+  const setChoice = (id: number, choice: Choice) => {
+    setChoices(prev => ({ ...prev, [id]: choice }));
+  };
+
+  const handleValidate = () => {
+    if (deleteCount > 0) {
+      onConfirm(idsToDelete);
+    } else {
+      onClose();
+    }
+  };
+
+  if (!isOpen || appointments.length === 0) {
+    return null;
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('settings.import.missingAppointments.title')}
+      maxWidth="560px"
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="button"
+            variant={deleteCount > 0 ? 'danger' : 'primary'}
+            onClick={handleValidate}
+          >
+            {deleteCount > 0
+              ? t('settings.import.missingAppointments.validateDelete', { count: deleteCount })
+              : t('settings.import.missingAppointments.done')}
+          </Button>
+        </>
+      }
+    >
+      <p style={{ marginBottom: '1rem' }}>{t('settings.import.missingAppointments.message')}</p>
+      <p style={{ marginBottom: '0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+        {t('settings.import.missingAppointments.validateHint')}
+      </p>
+      <ul
+        style={{
+          listStyle: 'none',
+          padding: 0,
+          margin: 0,
+          maxHeight: '320px',
+          overflowY: 'auto',
+          border: '1px solid var(--border-color)',
+          borderRadius: 'var(--radius-sm)',
+          backgroundColor: 'var(--bg-secondary)',
+        }}
+      >
+        {appointments.map(apt => {
+          const choice = choices[apt.id] ?? 'keep';
+          const isKeep = choice === 'keep';
+          return (
+            <li
+              key={apt.id}
+              style={{
+                padding: '0.6rem 0.75rem',
+                borderBottom: '1px solid var(--border-color)',
+                borderLeft: `4px solid ${isKeep ? 'var(--color-success, #22c55e)' : 'var(--color-danger, #ef4444)'}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+              }}
+            >
+              <span
+                style={{
+                  flex: '1',
+                  minWidth: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>
+                  <span style={{ fontWeight: 500 }}>
+                    {apt.patient.firstName} {apt.patient.lastName}
+                  </span>
+                  <span
+                    style={{
+                      color: 'var(--text-secondary)',
+                      fontSize: '0.9rem',
+                      marginLeft: '0.5rem',
+                    }}
+                  >
+                    {formatDate(apt.date)} · {apt.duration} min · {apt.price} €
+                  </span>
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    padding: '0.2rem 0.5rem',
+                    borderRadius: 'var(--radius-sm)',
+                    backgroundColor: isKeep
+                      ? 'var(--color-success, #22c55e)'
+                      : 'var(--color-danger, #ef4444)',
+                    color: 'white',
+                  }}
+                >
+                  {isKeep
+                    ? t('settings.import.missingAppointments.choiceKeep')
+                    : t('settings.import.missingAppointments.choiceDelete')}
+                </span>
+              </span>
+              <span style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                <Button
+                  type="button"
+                  variant={choice === 'keep' ? 'primary' : 'secondary'}
+                  onClick={() => setChoice(apt.id, 'keep')}
+                  style={{ fontSize: '0.85rem', padding: '0.35rem 0.6rem' }}
+                >
+                  {t('settings.import.missingAppointments.keep')}
+                </Button>
+                <Button
+                  type="button"
+                  variant={choice === 'delete' ? 'danger' : 'secondary'}
+                  onClick={() => setChoice(apt.id, 'delete')}
+                  style={{ fontSize: '0.85rem', padding: '0.35rem 0.6rem' }}
+                >
+                  {t('settings.import.missingAppointments.delete')}
+                </Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Modal>
+  );
+};
+
+export default AppointmentsMissingFromImportModal;

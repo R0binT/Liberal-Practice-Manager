@@ -1,0 +1,138 @@
+/**
+ * Main Electron process entry point
+ */
+
+import { app, BrowserWindow } from 'electron';
+import started from 'electron-squirrel-startup';
+
+import { registerAllHandlers, setMainWindowForHandlers } from './ipc';
+import { dbManager } from './services/data';
+import { logger } from './utils/logger';
+import { createMainWindow, createContextMenu } from './utils/window';
+
+// Handle creating/removing shortcuts on Windows when installing/uninstalling
+if (started) {
+  app.quit();
+}
+
+let mainWindow: BrowserWindow | null = null;
+
+/**
+ * Create the main application window
+ */
+function createWindow(): void {
+  try {
+    mainWindow = createMainWindow();
+    setMainWindowForHandlers(mainWindow);
+
+    // Create and attach context menu for input fields
+    // Defer context menu creation to not block window creation
+    let contextMenu: Electron.Menu | null = null;
+    const getContextMenu = () => {
+      if (!contextMenu) {
+        contextMenu = createContextMenu();
+      }
+      return contextMenu;
+    };
+
+    mainWindow.webContents.on('context-menu', (event, params) => {
+      const { selectionText, editFlags } = params;
+
+      // Show menu if element is editable or there's selected text
+      const isEditable =
+        editFlags.canCut || editFlags.canCopy || editFlags.canPaste || editFlags.canSelectAll;
+
+      if (isEditable || selectionText) {
+        getContextMenu().popup();
+      } else if (process.env.NODE_ENV === 'production') {
+        // In production, prevent default context menu (Inspect Element, etc.)
+        event.preventDefault();
+      }
+    });
+
+    // Handle window close
+    mainWindow.on('closed', () => {
+      mainWindow = null;
+      setMainWindowForHandlers(null);
+    });
+
+    logger.info('Main window created successfully');
+  } catch (error) {
+    logger.error('Failed to create main window', error);
+    app.quit();
+  }
+}
+
+/**
+ * Initialize the application
+ */
+async function initializeApp(): Promise<void> {
+  try {
+    logger.info('Initializing application');
+
+    // Create window immediately for faster perceived startup
+    createWindow();
+
+    // Register critical handlers first (needed for window to function)
+    registerAllHandlers();
+
+    // Initialize database asynchronously after window is shown
+    // This prevents blocking the UI thread during startup
+    setImmediate(async () => {
+      try {
+        await dbManager.initialize();
+        logger.info('Database initialized');
+        // Notify the renderer that the database is ready so it can (re)load data
+        // This is critical after a legacy JSON migration where data is imported
+        // after the renderer has already mounted and fetched empty results
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('db:ready');
+        }
+      } catch (error) {
+        logger.error('Failed to initialize database', error);
+      }
+    });
+
+    logger.info('Application initialized successfully');
+  } catch (error) {
+    logger.error('Failed to initialize application', error);
+    app.quit();
+  }
+}
+
+// Initialize database and create window when app is ready
+app.whenReady().then(() => {
+  initializeApp();
+});
+
+// Quit when all windows are closed
+app.on('window-all-closed', async () => {
+  logger.info('All windows closed, closing database and quitting');
+  await dbManager.close();
+  app.quit();
+});
+
+// Handle window close event
+app.on('before-quit', async () => {
+  logger.info('Application quitting, closing database');
+  await dbManager.close();
+});
+
+// On macOS, re-create window when dock icon is clicked (only if app is still running)
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    logger.info('Recreating window on macOS activate');
+    createWindow();
+  }
+});
+
+// Handle uncaught exceptions
+process.on('uncaughtException', error => {
+  logger.error('Uncaught exception', error);
+  app.quit();
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', reason => {
+  logger.error('Unhandled promise rejection', reason);
+});

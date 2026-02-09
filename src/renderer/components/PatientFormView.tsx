@@ -1,0 +1,235 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Patient } from '../../shared/types';
+import { useNotificationContext } from '../contexts/NotificationContext';
+
+import { Modal, FormInput, FormTextarea, Button, DatePicker } from './shared';
+
+interface PatientFormViewProps {
+  patientId: number | null;
+  isOpen: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}
+
+const PatientFormView: React.FC<PatientFormViewProps> = ({
+  patientId,
+  isOpen,
+  onSave,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  const { showSuccess, showError } = useNotificationContext();
+  const [formData, setFormData] = useState<Omit<Patient, 'id' | 'createdAt' | 'updatedAt'>>({
+    firstName: '',
+    lastName: '',
+    dateOfBirth: undefined,
+    address: '',
+    city: '',
+    postalCode: '',
+    phone: '',
+    email: '',
+    socialSecurityNumber: '',
+    notes: '',
+  });
+
+  const loadPatient = async () => {
+    if (!patientId) return;
+    try {
+      const patient = await window.electronAPI.patients.getById(patientId);
+      if (patient) {
+        setFormData({
+          firstName: patient.firstName || '',
+          lastName: patient.lastName || '',
+          dateOfBirth: patient.dateOfBirth,
+          address: patient.address || '',
+          city: patient.city || '',
+          postalCode: patient.postalCode || '',
+          phone: patient.phone || '',
+          email: patient.email || '',
+          socialSecurityNumber: patient.socialSecurityNumber || '',
+          notes: patient.notes || '',
+        });
+      }
+    } catch (error) {
+      console.error('Error loading patient:', error);
+      showError(t('patients.loadError'));
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      if (patientId) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: load patient when opening for edit
+        loadPatient();
+      } else {
+        // Reset form for new patient
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reset form when opening for new patient
+        setFormData({
+          firstName: '',
+          lastName: '',
+          dateOfBirth: undefined,
+          address: '',
+          city: '',
+          postalCode: '',
+          phone: '',
+          email: '',
+          socialSecurityNumber: '',
+          notes: '',
+        });
+      }
+    }
+  }, [isOpen, patientId]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    // Keep empty strings as empty strings for text inputs to avoid React warnings
+    // Only dateOfBirth can be undefined (it's a date field)
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'dateOfBirth' ? (value === '' ? undefined : value) : value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      // Convert empty strings to undefined for optional fields (except firstName and lastName which are required)
+      const dataToSave = {
+        ...formData,
+        dateOfBirth: formData.dateOfBirth || undefined,
+        address: formData.address || undefined,
+        city: formData.city || undefined,
+        postalCode: formData.postalCode || undefined,
+        phone: formData.phone || undefined,
+        email: formData.email || undefined,
+        socialSecurityNumber: formData.socialSecurityNumber || undefined,
+        notes: formData.notes || undefined,
+      };
+
+      if (patientId) {
+        await window.electronAPI.patients.update(patientId, dataToSave);
+        showSuccess(t('patients.saveSuccess'));
+      } else {
+        await window.electronAPI.patients.create(dataToSave);
+        showSuccess(t('patients.createSuccess'));
+      }
+      onSave();
+      onClose();
+    } catch (error) {
+      console.error('Error saving patient:', error);
+      showError(t('patients.saveError'));
+    }
+  };
+
+  if (!isOpen) {
+    return null;
+  }
+
+  const footer = (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose}>
+        {t('common.cancel')}
+      </Button>
+      <Button type="submit" form="patient-form" variant="primary">
+        {t('common.save')}
+      </Button>
+    </>
+  );
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={patientId ? t('patients.editPatient') : t('patients.newPatient')}
+      footer={footer}
+      maxWidth="800px"
+    >
+      <form id="patient-form" onSubmit={handleSubmit} className="form">
+        <div className="form-row">
+          <FormInput
+            type="text"
+            name="firstName"
+            label={t('patients.firstName')}
+            required
+            value={formData.firstName}
+            onChange={handleChange}
+          />
+          <FormInput
+            type="text"
+            name="lastName"
+            label={t('patients.lastName')}
+            required
+            value={formData.lastName}
+            onChange={handleChange}
+          />
+        </div>
+        <div className="form-row">
+          <DatePicker
+            id="dateOfBirth"
+            name="dateOfBirth"
+            label={t('patients.dateOfBirth')}
+            value={formData.dateOfBirth || ''}
+            onChange={handleChange}
+          />
+          <FormInput
+            type="text"
+            name="socialSecurityNumber"
+            label={t('patients.socialSecurityNumber')}
+            value={formData.socialSecurityNumber}
+            onChange={handleChange}
+          />
+        </div>
+        <FormInput
+          type="text"
+          name="address"
+          label={t('patients.address')}
+          value={formData.address}
+          onChange={handleChange}
+        />
+        <div className="form-row">
+          <FormInput
+            type="text"
+            name="postalCode"
+            label={t('patients.postalCode')}
+            value={formData.postalCode}
+            onChange={handleChange}
+          />
+          <FormInput
+            type="text"
+            name="city"
+            label={t('patients.city')}
+            value={formData.city}
+            onChange={handleChange}
+          />
+        </div>
+        <div className="form-row">
+          <FormInput
+            type="tel"
+            name="phone"
+            label={t('patients.phone')}
+            value={formData.phone}
+            onChange={handleChange}
+          />
+          <FormInput
+            type="email"
+            name="email"
+            label={t('patients.email')}
+            value={formData.email}
+            onChange={handleChange}
+          />
+        </div>
+        <FormTextarea
+          name="notes"
+          label={t('patients.notes')}
+          rows={4}
+          value={formData.notes}
+          onChange={handleChange}
+        />
+      </form>
+    </Modal>
+  );
+};
+
+export default PatientFormView;

@@ -1,0 +1,115 @@
+/**
+ * Window management utilities
+ */
+
+import path from 'node:path';
+
+import { BrowserWindow, Menu, MenuItem } from 'electron';
+
+import { WINDOW_CONFIG, CSP_HEADER } from '../config/constants';
+
+/**
+ * Create the main application window
+ */
+export function createMainWindow(): BrowserWindow {
+  const mainWindow = new BrowserWindow({
+    width: WINDOW_CONFIG.width,
+    height: WINDOW_CONFIG.height,
+    minWidth: WINDOW_CONFIG.minWidth,
+    minHeight: WINDOW_CONFIG.minHeight,
+    title: 'Gestionnaire Cabinet Liberal',
+    show: false, // Don't show until ready - improves perceived performance
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      // Disable DevTools in production so users cannot open them
+      devTools: !!MAIN_WINDOW_VITE_DEV_SERVER_URL,
+      // Enable background throttling for better performance
+      backgroundThrottling: true,
+      // Performance optimizations
+      enableWebSQL: false, // Disable WebSQL (deprecated, not needed)
+      spellcheck: false, // Disable spellcheck for faster startup (can be enabled per-field if needed)
+    },
+  });
+
+  // Show window when ready to prevent white flash
+  // Use setImmediate to ensure window is shown as soon as possible
+  mainWindow.once('ready-to-show', () => {
+    setImmediate(() => {
+      mainWindow?.show();
+      // Focus window after showing for better UX
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.focus();
+      }
+    });
+  });
+
+  // Set Content Security Policy
+  mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [CSP_HEADER],
+      },
+    });
+  });
+
+  // Suppress harmless DevTools console errors about Autofill (not available in Electron)
+  mainWindow.webContents.on('console-message', (event, level, message) => {
+    // Filter out Autofill-related errors that are harmless
+    if (
+      typeof message === 'string' &&
+      (message.includes('Autofill.enable') || message.includes('Autofill.setAddresses'))
+    ) {
+      event.preventDefault();
+      return;
+    }
+  });
+
+  // Load the app
+  if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+    mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+    // Open DevTools in development
+    mainWindow.webContents.openDevTools();
+  } else {
+    mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
+  }
+
+  return mainWindow;
+}
+
+/**
+ * Create context menu for input fields
+ */
+export function createContextMenu(): Electron.Menu {
+  const contextMenu = new Menu();
+
+  contextMenu.append(
+    new MenuItem({
+      label: 'Couper',
+      role: 'cut',
+    })
+  );
+  contextMenu.append(
+    new MenuItem({
+      label: 'Copier',
+      role: 'copy',
+    })
+  );
+  contextMenu.append(
+    new MenuItem({
+      label: 'Coller',
+      role: 'paste',
+    })
+  );
+  contextMenu.append(
+    new MenuItem({
+      label: 'Select all',
+      role: 'selectAll',
+    })
+  );
+
+  return contextMenu;
+}

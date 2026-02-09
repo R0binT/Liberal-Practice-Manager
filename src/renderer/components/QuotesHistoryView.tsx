@@ -1,0 +1,404 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Quote } from '../../shared/types';
+import { useNotificationContext } from '../contexts/NotificationContext';
+
+import { ConfirmDialog } from './shared';
+
+interface QuotesHistoryViewProps {
+  onViewPatient?: (patientId: number) => void;
+}
+
+const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) => {
+  const { t } = useTranslation();
+  const { showSuccess, showError } = useNotificationContext();
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [viewingQuote, setViewingQuote] = useState<Quote | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; quoteId: number } | null>(
+    null
+  );
+
+  const loadQuoteHistory = async () => {
+    try {
+      const loadedQuotes = await window.electronAPI.quotes.getAll();
+      setQuotes(loadedQuotes);
+    } catch (error) {
+      console.error('Error loading quote history:', error);
+      showError(t('quotes.loadError'));
+    }
+  };
+
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
+    loadQuoteHistory();
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  const handleResave = async (quoteId: number) => {
+    try {
+      const quote = await window.electronAPI.quotes.getById(quoteId);
+      if (!quote) {
+        showError(t('quotes.notFound'));
+        return;
+      }
+
+      const result = await window.electronAPI.quotes.regenerate(quoteId);
+      if (result.success && result.path) {
+        const quoteData = {
+          patientId: quote.patientId,
+          patientName: quote.patientName,
+          manualRecipient: quote.manualRecipient,
+          sessions: quote.sessions,
+          totalAmount: quote.totalAmount,
+          totalDuration: quote.totalDuration,
+          quoteValidityDays: quote.quoteValidityDays,
+          paymentConditions: quote.paymentConditions,
+        };
+
+        const saveResult = await window.electronAPI.pdf.save(
+          result.path,
+          undefined,
+          undefined,
+          quoteData,
+          quoteId
+        );
+        if (saveResult.success && !saveResult.cancelled) {
+          showSuccess(t('quotes.resaveSuccess'));
+          loadQuoteHistory();
+        } else if (saveResult.cancelled) {
+          // User cancelled, that's fine
+        } else {
+          showError(`${t('common.error')}: ${saveResult.error || t('quotes.resaveError')}`);
+        }
+      } else {
+        showError(`${t('common.error')}: ${result.error || t('quotes.regenerateError')}`);
+      }
+    } catch (error) {
+      console.error('Error resaving quote:', error);
+      showError(t('quotes.resaveError2'));
+    }
+  };
+
+  const handleDelete = (quoteId: number) => {
+    setConfirmDelete({ isOpen: true, quoteId });
+  };
+
+  const confirmDeleteQuote = async () => {
+    if (!confirmDelete) return;
+    try {
+      const success = await window.electronAPI.quotes.delete(confirmDelete.quoteId);
+      if (success) {
+        showSuccess(t('quotes.deleteSuccess'));
+        loadQuoteHistory();
+        setViewingQuote(null);
+      } else {
+        showError(t('quotes.deleteError'));
+      }
+      setConfirmDelete(null);
+    } catch (error) {
+      console.error('Error deleting quote:', error);
+      showError(t('quotes.deleteError2'));
+      setConfirmDelete(null);
+    }
+  };
+
+  const handleViewDetails = (quote: Quote) => {
+    setViewingQuote(quote);
+  };
+
+  const handleOpenFile = (filePath: string) => {
+    window.electronAPI.shell.showItemInFolder(filePath);
+  };
+
+  return (
+    <div className="view active">
+      <div className="view-header">
+        <h2>{t('quotes.historyTitle')}</h2>
+      </div>
+      <div className="list-container list-container--page-bg">
+        {quotes.length === 0 ? (
+          <p className="empty-state">{t('quotes.noQuotes')}</p>
+        ) : (
+          quotes.map(quote => {
+            const date = new Date(quote.createdAt);
+            const formattedDate = date.toLocaleDateString('fr-FR', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+
+            const recipientName = quote.patientName || quote.manualRecipient?.name || '';
+
+            return (
+              <div key={quote.id} className="invoice-item">
+                <div className="invoice-header">
+                  <div className="invoice-info">
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <h3>{recipientName}</h3>
+                    </div>
+                    {quote.quoteIdentifier && (
+                      <p
+                        className="invoice-identifier"
+                        style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}
+                      >
+                        {quote.quoteIdentifier.toUpperCase()}
+                      </p>
+                    )}
+                    <p className="invoice-date">{formattedDate}</p>
+                    {quote.quoteValidityDays && (
+                      <p className="invoice-period">
+                        {t('quotes.validity')}: {quote.quoteValidityDays} {t('quotes.days')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="invoice-amount">
+                    <strong>{quote.totalAmount.toFixed(2)} €</strong>
+                    <p className="invoice-sessions">
+                      {quote.sessions.length} {t('invoices.appointments')}
+                    </p>
+                  </div>
+                </div>
+                <div className="invoice-actions">
+                  <button
+                    className="btn btn-primary btn-small"
+                    onClick={() => quote.id && handleViewDetails(quote)}
+                  >
+                    {t('invoices.viewDetails')}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {viewingQuote && (
+        <div className="modal-overlay" onClick={() => setViewingQuote(null)}>
+          <div className="modal-content invoice-detail-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>{t('quotes.detailsTitle')}</h2>
+              <button className="modal-close" onClick={() => setViewingQuote(null)}>
+                ×
+              </button>
+            </div>
+
+            <div className="invoice-detail-content">
+              {/* Recipient */}
+              <div className="invoice-detail-section">
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1rem',
+                  }}
+                >
+                  <h3 className="invoice-detail-section-title" style={{ margin: 0 }}>
+                    {t('billing.recipient')}
+                  </h3>
+                  {onViewPatient && viewingQuote.patientId && (
+                    <button
+                      className="btn btn-primary btn-small"
+                      onClick={() => {
+                        onViewPatient(viewingQuote.patientId!);
+                        setViewingQuote(null);
+                      }}
+                    >
+                      {t('invoices.viewPatient')}
+                    </button>
+                  )}
+                </div>
+                <div className="invoice-detail-info">
+                  {viewingQuote.patientName ? (
+                    <p style={{ margin: 0 }}>
+                      <strong>{t('invoices.name')}:</strong> {viewingQuote.patientName}
+                    </p>
+                  ) : viewingQuote.manualRecipient?.name ? (
+                    <>
+                      <p style={{ margin: 0 }}>
+                        <strong>{t('invoices.name')}:</strong> {viewingQuote.manualRecipient.name}
+                      </p>
+                      {viewingQuote.manualRecipient.address && (
+                        <p style={{ margin: 0 }}>{viewingQuote.manualRecipient.address}</p>
+                      )}
+                      {viewingQuote.manualRecipient.postalCode &&
+                        viewingQuote.manualRecipient.city && (
+                          <p style={{ margin: 0 }}>
+                            {viewingQuote.manualRecipient.postalCode}{' '}
+                            {viewingQuote.manualRecipient.city}
+                          </p>
+                        )}
+                    </>
+                  ) : (
+                    <p style={{ margin: 0 }}>
+                      <strong>{t('invoices.name')}:</strong> -
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Quote Info */}
+              <div className="invoice-detail-section">
+                <h3 className="invoice-detail-section-title">{t('quotes.quoteInfo')}</h3>
+                <div className="invoice-detail-info">
+                  {viewingQuote.quoteIdentifier && (
+                    <p style={{ margin: 0 }}>
+                      <strong>{t('quotes.identifier')}:</strong>{' '}
+                      {viewingQuote.quoteIdentifier.toUpperCase()}
+                    </p>
+                  )}
+                  <p>
+                    <strong>{t('invoices.creationDate')}:</strong>{' '}
+                    {new Date(viewingQuote.createdAt).toLocaleDateString('fr-FR', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                  {viewingQuote.quoteValidityDays && (
+                    <p>
+                      <strong>{t('quotes.validity')}:</strong> {viewingQuote.quoteValidityDays}{' '}
+                      {t('quotes.days')}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Sessions List */}
+              <div className="invoice-detail-section">
+                <h3 className="invoice-detail-section-title">{t('invoices.appointmentsList')}</h3>
+                <div className="invoice-detail-sessions">
+                  <table className="invoice-detail-table">
+                    <thead>
+                      <tr>
+                        <th>{t('common.duration')}</th>
+                        <th>{t('common.price')}</th>
+                        <th>{t('quotes.quantity')}</th>
+                        <th>{t('invoices.total')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {viewingQuote.sessions.map((session, index) => {
+                        const quantity = (session as { quantity?: number }).quantity || 1;
+                        const totalPrice = session.price * quantity;
+                        return (
+                          <tr key={index}>
+                            <td>
+                              {session.duration} {t('invoices.min')}
+                            </td>
+                            <td>{session.price.toFixed(2)} €</td>
+                            <td>{quantity}</td>
+                            <td>{totalPrice.toFixed(2)} €</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td>
+                          <strong>{t('invoices.total')}</strong>
+                        </td>
+                        <td></td>
+                        <td></td>
+                        <td>
+                          <strong>{viewingQuote.totalAmount.toFixed(2)} €</strong>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+
+              {/* Total & Duration */}
+              <div className="invoice-detail-section">
+                <h3 className="invoice-detail-section-title">{t('invoices.total')}</h3>
+                <div className="invoice-detail-info">
+                  <p>
+                    <strong>{t('invoices.totalAmount')}:</strong>{' '}
+                    {viewingQuote.totalAmount.toFixed(2)} €
+                  </p>
+                  <p>
+                    <strong>{t('invoices.totalDuration')}:</strong> {viewingQuote.totalDuration}{' '}
+                    {t('invoices.min')}
+                  </p>
+                </div>
+              </div>
+
+              {viewingQuote.paymentConditions && (
+                <div className="invoice-detail-section">
+                  <h3 className="invoice-detail-section-title">{t('quotes.paymentConditions')}</h3>
+                  <div className="invoice-detail-info">
+                    <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
+                      {viewingQuote.paymentConditions}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {viewingQuote.savedPath && (
+                <div className="invoice-detail-section">
+                  <h3 className="invoice-detail-section-title">{t('invoices.file')}</h3>
+                  <div className="invoice-detail-info">
+                    <p>
+                      <strong>{t('invoices.file')}:</strong> {viewingQuote.savedPath}
+                    </p>
+                    <button
+                      className="btn btn-secondary btn-small"
+                      onClick={() => handleOpenFile(viewingQuote.savedPath!)}
+                    >
+                      {t('quotes.openFile')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="invoice-detail-actions">
+                <button
+                  className="btn btn-primary"
+                  onClick={() => viewingQuote.id && handleResave(viewingQuote.id)}
+                >
+                  {t('invoices.regenerate')}
+                </button>
+                <button
+                  className="btn btn-danger"
+                  onClick={() => viewingQuote.id && handleDelete(viewingQuote.id)}
+                >
+                  {t('common.delete')}
+                </button>
+                <button className="btn btn-secondary" onClick={() => setViewingQuote(null)}>
+                  {t('common.close')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmDelete?.isOpen || false}
+        title={t('quotes.deleteTitle')}
+        message={t('quotes.deleteMessage')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
+        variant="danger"
+        onConfirm={confirmDeleteQuote}
+        onCancel={() => setConfirmDelete(null)}
+      />
+    </div>
+  );
+};
+
+export default QuotesHistoryView;

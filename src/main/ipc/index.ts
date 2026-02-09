@@ -1,0 +1,37 @@
+/**
+ * IPC handlers registration
+ */
+
+import { BrowserWindow } from 'electron';
+
+import { registerBillingHandlers } from './handlers/billing';
+import { registerDataHandlers } from './handlers/data';
+import { registerDoctolibHandlers } from './handlers/doctolib';
+import { registerInvoiceHandlers } from './handlers/invoices';
+import { registerPatientHandlers } from './handlers/patients';
+import { registerPDFHandlers, setMainWindow } from './handlers/pdf';
+import { registerPractitionerHandlers } from './handlers/practitioner';
+import { registerQuoteHandlers } from './handlers/quotes';
+import { registerShellHandlers } from './handlers/shell';
+
+/**
+ * Register all IPC handlers
+ */
+export function registerAllHandlers(): void {
+  registerPatientHandlers();
+  registerBillingHandlers();
+  registerPDFHandlers();
+  registerInvoiceHandlers();
+  registerQuoteHandlers();
+  registerPractitionerHandlers();
+  registerDataHandlers();
+  registerDoctolibHandlers();
+  registerShellHandlers();
+}
+
+/**
+ * Set the main window reference for handlers that need it
+ */
+export function setMainWindowForHandlers(window: BrowserWindow | null): void {
+  setMainWindow(window);
+}

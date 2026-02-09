@@ -1,0 +1,191 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { BillingSession, Patient } from '../../shared/types';
+import { PaymentStatus, PaymentMethod } from '../../shared/types';
+import { useNotificationContext } from '../contexts/NotificationContext';
+
+import { Modal, FormInput, FormSelect, FormTextarea, Button, DateTimePicker } from './shared';
+
+interface CreateAppointmentModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (appointment: Omit<BillingSession, 'id' | 'createdAt'>) => void;
+  /**
+   * Optional list of patients for a selectable patient field
+   * (used on the global Appointments page).
+   */
+  patients?: Patient[];
+  /**
+   * Optional default patient when creating from a specific patient page.
+   */
+  defaultPatientId?: number;
+  defaultPatientName?: string;
+}
+
+const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+  patients,
+  defaultPatientId,
+  defaultPatientName,
+}) => {
+  const { t } = useTranslation();
+  const { showError } = useNotificationContext();
+  const [formData, setFormData] = useState({
+    patientId: '',
+    datetime: new Date().toISOString().slice(0, 16), // YYYY-MM-DDTHH:MM format for datetime-local
+    duration: '60', // Default duration: 60 minutes
+    price: '60', // Default price: 60 euros
+    notes: '',
+  });
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      const now = new Date();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reset form when modal opens
+      setFormData({
+        patientId: defaultPatientId ? String(defaultPatientId) : '',
+        datetime: now.toISOString(), // ISO datetime string
+        duration: '60', // Default duration: 60 minutes
+        price: '60', // Default price: 60 euros
+        notes: '',
+      });
+    }
+  }, [isOpen, defaultPatientId]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const effectivePatientId =
+      formData.patientId || (defaultPatientId ? String(defaultPatientId) : '');
+
+    if (!effectivePatientId) {
+      // When used from the global appointments page, a patient must be selected.
+      showError(t('appointments.selectPatientError'));
+      return;
+    }
+
+    // formData.datetime is already in ISO format from DateTimePicker
+    const isoDateTime = formData.datetime;
+
+    const appointmentData: Omit<BillingSession, 'id' | 'createdAt'> = {
+      patientId: parseInt(effectivePatientId, 10),
+      date: isoDateTime,
+      duration: parseInt(formData.duration, 10),
+      price: parseFloat(formData.price),
+      notes: formData.notes || undefined,
+      // Default: paid with cash
+      paymentStatus: PaymentStatus.PAID,
+      paymentMethod: PaymentMethod.CASH,
+      paidAt: new Date().toISOString(),
+    };
+
+    onSave(appointmentData);
+  };
+
+  const patientOptions =
+    patients && patients.length > 0
+      ? patients.map(p => ({
+          value: p.id!,
+          label: `${p.firstName} ${p.lastName}`,
+        }))
+      : [];
+
+  const footer = (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose}>
+        {t('common.cancel')}
+      </Button>
+      <Button type="submit" form="create-appointment-form" variant="primary">
+        {t('common.save')}
+      </Button>
+    </>
+  );
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('appointments.newAppointment')}
+      footer={footer}
+    >
+      <form id="create-appointment-form" onSubmit={handleSubmit} className="form">
+        {patients && patients.length > 0 && !defaultPatientId ? (
+          <FormSelect
+            name="patientId"
+            label={t('common.patient')}
+            required
+            options={patientOptions}
+            placeholder={t('common.selectPatient')}
+            value={formData.patientId}
+            onChange={handleChange}
+          />
+        ) : (
+          defaultPatientId &&
+          defaultPatientName && (
+            <div className="form-group">
+              <label>{t('common.patient')}</label>
+              <div>{defaultPatientName}</div>
+            </div>
+          )
+        )}
+
+        <div className="form-row">
+          <DateTimePicker
+            id="appointment-datetime"
+            name="datetime"
+            label={t('common.dateTime')}
+            required
+            value={formData.datetime}
+            onChange={handleChange}
+          />
+          <FormInput
+            type="number"
+            name="duration"
+            label={t('common.duration')}
+            required
+            min={1}
+            value={formData.duration}
+            onChange={handleChange}
+          />
+        </div>
+        <FormInput
+          type="number"
+          name="price"
+          label={t('common.price')}
+          required
+          step="0.01"
+          min={0}
+          value={formData.price}
+          onChange={handleChange}
+        />
+        <FormTextarea
+          name="notes"
+          label={t('common.notes')}
+          rows={4}
+          value={formData.notes}
+          onChange={handleChange}
+        />
+      </form>
+    </Modal>
+  );
+};
+
+export default CreateAppointmentModal;

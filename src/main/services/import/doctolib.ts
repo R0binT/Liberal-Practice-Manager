@@ -1,0 +1,508 @@
+import type { Patient, BillingSession } from '../../../shared/types';
+import { PaymentStatus, PaymentMethod } from '../../../shared/types';
+
+interface CSVRow {
+  [key: string]: string;
+}
+
+/**
+ * Parse CSV file content into rows
+ */
+function parseCSV(content: string): CSVRow[] {
+  const lines = content.split('\n').filter(line => line.trim());
+  if (lines.length === 0) return [];
+
+  // Detect delimiter (comma or semicolon)
+  const firstLine = lines[0];
+  const delimiter = firstLine.includes(';') ? ';' : ',';
+
+  // Parse header
+  const headers = firstLine.split(delimiter).map(h => h.trim().replace(/^"|"$/g, ''));
+
+  // Parse rows
+  const rows: CSVRow[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const values = lines[i].split(delimiter).map(v => v.trim().replace(/^"|"$/g, ''));
+    if (values.length === headers.length && values.some(v => v)) {
+      const row: CSVRow = {};
+      headers.forEach((header, index) => {
+        row[header] = values[index] || '';
+      });
+      rows.push(row);
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * Normalize column names (case-insensitive, remove accents, handle variations)
+ */
+function normalizeColumnName(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove accents
+    .trim();
+}
+
+/**
+ * Find column index by normalized name
+ */
+function findColumn(columns: string[], searchTerms: string[]): string | null {
+  const normalizedColumns = columns.map(normalizeColumnName);
+  for (const term of searchTerms) {
+    const normalizedTerm = normalizeColumnName(term);
+    // Try exact match first
+    let index = normalizedColumns.findIndex(col => col === normalizedTerm);
+    if (index >= 0) {
+      return columns[index];
+    }
+    // Then try contains match
+    index = normalizedColumns.findIndex(
+      col => col.includes(normalizedTerm) || normalizedTerm.includes(col)
+    );
+    if (index >= 0) {
+      return columns[index];
+    }
+  }
+  return null;
+}
+
+/**
+ * Parse date string (handles various formats including Doctolib YYYY-MM-DD)
+ */
+function parseDate(dateStr: string): string | undefined {
+  if (!dateStr || !dateStr.trim()) return undefined;
+
+  // Try YYYY-MM-DD format (Doctolib format)
+  const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    const parsed = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString();
+    }
+  }
+
+  // Try to parse various date formats
+  const date = new Date(dateStr);
+  if (!isNaN(date.getTime())) {
+    return date.toISOString();
+  }
+
+  // Try DD/MM/YYYY or DD-MM-YYYY
+  const parts = dateStr.split(/[/-]/);
+  if (parts.length === 3) {
+    // Check if it's YYYY-MM-DD or DD/MM/YYYY
+    if (parts[0].length === 4) {
+      // YYYY-MM-DD format
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const parsed = new Date(year, month, day);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString();
+      }
+    } else {
+      // DD/MM/YYYY format
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const year = parseInt(parts[2], 10);
+      const parsed = new Date(year, month, day);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString();
+      }
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Parse datetime string (handles Doctolib format: DD/MM/YYYY and time like "12h30")
+ */
+function parseDateTime(dateStr: string, timeStr?: string): string | undefined {
+  if (!dateStr || !dateStr.trim()) return undefined;
+
+  // Handle Doctolib date format: DD/MM/YYYY
+  const dateMatch = dateStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!dateMatch) return undefined;
+
+  const [, day, month, year] = dateMatch;
+  let hour = 0;
+  let minute = 0;
+
+  // Handle Doctolib time format: "12h30" or "17h30"
+  if (timeStr && timeStr.trim()) {
+    const timeMatch = timeStr.match(/(\d{1,2})h(\d{2})?/);
+    if (timeMatch) {
+      hour = parseInt(timeMatch[1], 10);
+      minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+    }
+  }
+
+  const parsed = new Date(
+    parseInt(year, 10),
+    parseInt(month, 10) - 1,
+    parseInt(day, 10),
+    hour,
+    minute
+  );
+
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toISOString();
+  }
+
+  return undefined;
+}
+
+/**
+ * Import patients from CSV (Doctolib format)
+ */
+export function importPatientsFromCSV(csvContent: string): Patient[] {
+  const rows = parseCSV(csvContent);
+  if (rows.length === 0) return [];
+
+  const columns = Object.keys(rows[0]);
+  const patients: Patient[] = [];
+
+  for (const row of rows) {
+    // Find columns (case-insensitive, handle French/English, including Doctolib format)
+    const idCol = findColumn(columns, [
+      'id',
+      'doctolib id',
+      'doctolib_id',
+      'patient id',
+      'patient_id',
+    ]);
+    const firstNameCol = findColumn(columns, [
+      'first_name',
+      'prenom',
+      'firstname',
+      'first name',
+      'prénom',
+      'prénom du patient',
+    ]);
+    const lastNameCol = findColumn(columns, [
+      'last_name',
+      'nom',
+      'lastname',
+      'last name',
+      'name',
+      'nom du patient',
+    ]);
+    const emailCol = findColumn(columns, ['email', 'e-mail', 'courriel', 'email du patient']);
+    const phoneCol = findColumn(columns, [
+      'phone_number',
+      'telephone',
+      'phone',
+      'téléphone',
+      'tel',
+      'téléphone portable',
+    ]);
+    const birthDateCol = findColumn(columns, [
+      'birthdate',
+      'date de naissance',
+      'birthdate',
+      'birth date',
+      'naissance',
+    ]);
+    const addressCol = findColumn(columns, ['address', 'adresse', 'adresse']);
+    const cityCol = findColumn(columns, ['city', 'ville']);
+    const postalCodeCol = findColumn(columns, [
+      'zipcode',
+      'code postal',
+      'postal code',
+      'cp',
+      'zip',
+    ]);
+    const ssnCol = findColumn(columns, [
+      'numero securite sociale',
+      'social security',
+      'ssn',
+      'n° sécurité sociale',
+    ]);
+
+    const doctolibId = idCol ? (row[idCol] || '').trim() : undefined;
+    const firstName = firstNameCol ? (row[firstNameCol] || '').trim() : '';
+    const lastName = lastNameCol ? (row[lastNameCol] || '').trim() : '';
+
+    // Skip if no name
+    if (!firstName && !lastName) continue;
+
+    const patient: Patient = {
+      firstName: firstName || 'Inconnu',
+      lastName: lastName || 'Inconnu',
+      email: emailCol ? (row[emailCol] || '').trim() || undefined : undefined,
+      phone: phoneCol ? (row[phoneCol] || '').trim() || undefined : undefined,
+      dateOfBirth: birthDateCol ? parseDate(row[birthDateCol]) : undefined,
+      address: addressCol ? (row[addressCol] || '').trim() || undefined : undefined,
+      city: cityCol ? (row[cityCol] || '').trim() || undefined : undefined,
+      postalCode: postalCodeCol ? (row[postalCodeCol] || '').trim() || undefined : undefined,
+      socialSecurityNumber: ssnCol ? (row[ssnCol] || '').trim() || undefined : undefined,
+      doctolibId: doctolibId || undefined,
+    };
+
+    patients.push(patient);
+  }
+
+  return patients;
+}
+
+/**
+ * Import appointments from CSV (Doctolib format)
+ * Note: Requires patients to be imported first to match by name
+ */
+export function importAppointmentsFromCSV(
+  csvContent: string,
+  existingPatients: Patient[]
+): Omit<BillingSession, 'id' | 'createdAt'>[] {
+  const rows = parseCSV(csvContent);
+  if (rows.length === 0) {
+    console.log('No rows found in CSV');
+    return [];
+  }
+
+  const columns = Object.keys(rows[0]);
+  console.log('CSV columns:', columns);
+  console.log('Number of existing patients:', existingPatients.length);
+
+  const appointments: Omit<BillingSession, 'id' | 'createdAt'>[] = [];
+
+  // Create maps for quick lookup: by Doctolib ID (most reliable) and by name (fallback)
+  const patientMapByDoctolibId = new Map<string, Patient>();
+  const patientMapByName = new Map<string, Patient>();
+
+  existingPatients.forEach(patient => {
+    // Map by Doctolib ID (most reliable)
+    if (patient.doctolibId) {
+      patientMapByDoctolibId.set(patient.doctolibId, patient);
+    }
+
+    // Map by name (fallback for patients without Doctolib ID)
+    const firstName = (patient.firstName || '').trim();
+    const lastName = (patient.lastName || '').trim();
+
+    // Normalize: lowercase, remove accents, trim
+    const normalize = (str: string) =>
+      str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+
+    const normalizedFirst = normalize(firstName);
+    const normalizedLast = normalize(lastName);
+
+    // Key 1: "first last"
+    const key1 = `${normalizedFirst} ${normalizedLast}`;
+    if (!patientMapByName.has(key1)) {
+      patientMapByName.set(key1, patient);
+    }
+
+    // Key 2: "last first" (in case order is different)
+    const key2 = `${normalizedLast} ${normalizedFirst}`;
+    if (!patientMapByName.has(key2)) {
+      patientMapByName.set(key2, patient);
+    }
+  });
+
+  console.log('Patient map by Doctolib ID size:', patientMapByDoctolibId.size);
+  console.log('Patient map by name size:', patientMapByName.size);
+
+  let skippedCount = 0;
+  let matchedCount = 0;
+
+  for (const row of rows) {
+    // Find columns (including Doctolib format)
+    const dateCol = findColumn(columns, [
+      'date de début',
+      'date',
+      'date rendez-vous',
+      'appointment date',
+    ]);
+    const timeCol = findColumn(columns, ['début', 'heure', 'time', 'horaire']);
+    const patientIdCol = findColumn(columns, [
+      'doctolib patient id',
+      'doctolib_patient_id',
+      'patient id',
+      'patient_id',
+      'id patient',
+      'id_patient',
+    ]);
+    const firstNameCol = findColumn(columns, [
+      'prénom du patient',
+      'prenom',
+      'firstname',
+      'first name',
+      'prénom',
+      'first_name',
+    ]);
+    const lastNameCol = findColumn(columns, [
+      'nom du patient',
+      'nom',
+      'lastname',
+      'last name',
+      'last_name',
+    ]);
+    const durationCol = findColumn(columns, [
+      'durée du rdv',
+      'duree',
+      'duration',
+      'durée',
+      'durée du rdv',
+    ]);
+    const priceCol = findColumn(columns, [
+      'honoraires total réglé',
+      'honoraires espèces',
+      'prix',
+      'price',
+      'montant',
+      'amount',
+      'tarif',
+    ]);
+    const statusCol = findColumn(columns, ['statut', 'status', 'état', 'etat']);
+
+    const dateStr = dateCol ? row[dateCol] : '';
+    const timeStr = timeCol ? row[timeCol] : '';
+
+    // Build patient name from columns
+    const firstName = firstNameCol ? (row[firstNameCol] || '').trim() : '';
+    const lastName = lastNameCol ? (row[lastNameCol] || '').trim() : '';
+
+    if (!dateStr || !firstName || !lastName) {
+      skippedCount++;
+      continue;
+    }
+
+    // Normalize patient name for matching
+    const normalize = (str: string) =>
+      str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+
+    // Priority 1: Try to find patient by Doctolib ID (most reliable)
+    let patient: Patient | undefined;
+    const doctolibPatientId = patientIdCol ? (row[patientIdCol] || '').trim() : '';
+
+    if (doctolibPatientId) {
+      patient = patientMapByDoctolibId.get(doctolibPatientId);
+    }
+
+    // Priority 2: Fallback to name matching if no Doctolib ID match
+    if (!patient) {
+      const normalizedFirst = normalize(firstName);
+      const normalizedLast = normalize(lastName);
+      const patientKey1 = `${normalizedFirst} ${normalizedLast}`;
+      const patientKey2 = `${normalizedLast} ${normalizedFirst}`;
+
+      // Find patient by name (try both orders)
+      patient = patientMapByName.get(patientKey1) || patientMapByName.get(patientKey2);
+    }
+
+    if (!patient || !patient.id) {
+      skippedCount++;
+      const idInfo = doctolibPatientId ? ` (Doctolib ID: ${doctolibPatientId})` : '';
+      console.log(`Patient not found: ${firstName} ${lastName}${idInfo}`);
+      continue;
+    }
+
+    // Ensure patient.id is a number
+    const patientId = patient.id;
+    if (typeof patientId !== 'number') {
+      skippedCount++;
+      console.log(`Patient ID is not a number for: ${firstName} ${lastName}`);
+      continue;
+    }
+
+    matchedCount++;
+
+    const dateTime = parseDateTime(dateStr, timeStr);
+    if (!dateTime) {
+      skippedCount++;
+      console.log(`Could not parse date/time for appointment: ${dateStr} ${timeStr}`);
+      continue;
+    }
+
+    // Parse duration (default 45 minutes if not specified)
+    let duration = 45;
+    if (durationCol && row[durationCol]) {
+      const durationStr = row[durationCol].replace(/[^\d]/g, '');
+      if (durationStr) {
+        duration = parseInt(durationStr, 10) || 45;
+      }
+    }
+
+    // Parse price (default 60 euros if not specified, matching the default in CreateAppointmentModal)
+    // Try multiple price columns (Doctolib has separate columns for different payment methods)
+    let price = 60; // Default price: 60 euros
+    const priceCols = [
+      priceCol,
+      findColumn(columns, ['honoraires total réglé', 'honoraires total', 'total réglé']),
+      findColumn(columns, ['honoraires espèces', 'espèces']),
+      findColumn(columns, ['honoraires cb', 'carte bancaire']),
+      findColumn(columns, ['honoraires chèques', 'chèques']),
+    ].filter(Boolean) as string[];
+
+    for (const col of priceCols) {
+      if (col && row[col] && row[col].trim()) {
+        const priceStr = row[col].replace(/[^\d,.]/g, '').replace(',', '.');
+        if (priceStr) {
+          const parsedPrice = parseFloat(priceStr);
+          if (parsedPrice > 0) {
+            price = parsedPrice;
+            break; // Use first non-zero price found
+          }
+        }
+      }
+    }
+
+    // Check if appointment is cancelled based on status
+    const status = statusCol ? (row[statusCol] || '').trim().toLowerCase() : '';
+    const cancelledStatuses = [
+      'absent excusé',
+      'absent non excusé',
+      'annulé',
+      'annule',
+      'cancelled',
+      'canceled',
+    ];
+    const isCancelled = cancelledStatuses.some(cancelledStatus =>
+      status.includes(cancelledStatus.toLowerCase())
+    );
+
+    const appointment: Omit<BillingSession, 'id' | 'createdAt'> = {
+      patientId: patientId, // Use the validated patientId
+      date: dateTime,
+      duration,
+      price,
+      cancelled: isCancelled,
+      // If cancelled, mark as unpaid; otherwise default to paid with cash
+      paymentStatus: isCancelled ? PaymentStatus.UNPAID : PaymentStatus.PAID,
+      paymentMethod: isCancelled ? undefined : PaymentMethod.CASH,
+      paidAt: isCancelled ? undefined : dateTime, // Use appointment date as payment date if not cancelled
+    };
+
+    appointments.push(appointment);
+  }
+
+  console.log(
+    `Import summary: ${matchedCount} matched, ${skippedCount} skipped, ${appointments.length} appointments created`
+  );
+  return appointments;
+}
+
+/**
+ * Import both patients and appointments from CSV files
+ */
+export function importFromDoctolib(
+  patientsCSV: string,
+  appointmentsCSV: string
+): { patients: Patient[]; appointments: Omit<BillingSession, 'id' | 'createdAt'>[] } {
+  const patients = importPatientsFromCSV(patientsCSV);
+  const appointments = importAppointmentsFromCSV(appointmentsCSV, patients);
+  return { patients, appointments };
+}

@@ -1,0 +1,58 @@
+# Contributing to Liberal Practice Manager
+
+Thank you for your interest in contributing. This document provides guidelines for contributing to the project.
+
+## Code of conduct
+
+Please be respectful and constructive in all interactions (issues, pull requests, discussions).
+
+## How to contribute
+
+### Reporting bugs
+
+- Use the [GitHub Issues](https://github.com/ArtaxOrg/liberal-practice-manager/issues) (replace with your repo URL).
+- Describe the problem, steps to reproduce, and your environment (OS, Node version).
+
+### Suggesting features
+
+- Open an issue with the "enhancement" label and describe the use case and proposed behavior.
+
+### Pull requests
+
+1. **Fork and clone** the repository.
+2. **Create a branch** from `main`: `git checkout -b fix/your-change` or `feature/your-feature`.
+3. **Install dependencies**: `npm install`.
+4. **Make your changes** and ensure:
+   - `npm run check` passes (lint + format check).
+   - Code follows existing style (ESLint + Prettier).
+5. **Commit** with clear messages (e.g. "fix: validate file path in shell handler").
+6. **Push** to your fork and open a Pull Request against `main`.
+7. Fill in the PR template if one exists; describe what changed and why.
+
+### Development setup
+
+- **Node.js**: 18 or higher.
+- **Run app**: `npm start`.
+- **Lint**: `npm run lint` / `npm run lint:fix`.
+- **Format**: `npm run format` / `npm run format:check`.
+- **Full check**: `npm run check`.
+- **Seed test data**: `npm run seed`.
+- **Wipe data**: `npm run wipe`.
+
+### Code style
+
+- TypeScript strict mode; avoid `any` where possible.
+- Use the existing patterns (IPC handlers, React components, shared types).
+- Prefer named exports for functions and components.
+- Keep commits focused; one logical change per commit.
+
+### Project structure
+
+- `src/main/` — Electron main process (IPC, services, database).
+- `src/preload/` — Preload script (exposes safe API to renderer).
+- `src/renderer/` — React UI (components, views, i18n, styles).
+- `src/shared/` — Shared types and utilities.
+
+## License
+
+By contributing, you agree that your contributions will be licensed under the MIT License.

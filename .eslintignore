@@ -1,0 +1,15 @@
+node_modules
+dist
+out
+.vite
+build
+*.config.js
+*.config.ts
+forge.config.ts
+forge.env.d.ts
+vite.*.config.ts
+package.json
+package-lock.json
+*.min.js
+*.min.css
+

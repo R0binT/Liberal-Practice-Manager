@@ -1,0 +1,31 @@
+# Dependencies
+node_modules
+package-lock.json
+
+# Build outputs
+dist
+out
+.vite
+build
+
+# Generated files
+*.log
+*.tsbuildinfo
+
+# Electron
+out/
+*.asar
+
+# Config files that shouldn't be formatted
+package.json
+tsconfig.json
+
+# Lock files
+yarn.lock
+pnpm-lock.yaml
+
+# Other
+.DS_Store
+*.min.js
+*.min.css
+
