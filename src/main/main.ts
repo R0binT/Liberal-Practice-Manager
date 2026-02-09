@@ -7,7 +7,6 @@ import started from 'electron-squirrel-startup';
 
 import { registerAllHandlers, setMainWindowForHandlers } from './ipc';
 import { dbManager } from './services/data';
-import { cryptoService } from './services/security/crypto';
 import { logger } from './utils/logger';
 import { createMainWindow, createContextMenu } from './utils/window';
 
@@ -109,7 +108,6 @@ app.whenReady().then(() => {
 // Quit when all windows are closed
 app.on('window-all-closed', async () => {
   logger.info('All windows closed, closing database and quitting');
-  cryptoService.clearSessionKey();
   await dbManager.close();
   app.quit();
 });

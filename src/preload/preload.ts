@@ -22,7 +22,18 @@ import type {
   UpdatePractitionerInput,
   FileOperationResult,
   ImportResult,
+  EmailConfigStatus,
+  SendEmailInput,
+  EmailResult,
 } from '../shared/types';
+import type {
+  AuditLogEntry,
+  AuditLogFilters,
+  RetentionSettings,
+  RetentionPreview,
+  DpiaData,
+  RopaData,
+} from '../shared/types/gdpr';
 import type { BillingInfo, PDFGenerationResult } from '../shared/types/pdf';
 
 /**
@@ -102,6 +113,22 @@ interface ElectronAPI {
     showItemInFolder: (filePath: string) => Promise<void>;
   };
 
+  // GDPR operations
+  gdpr: {
+    exportPatientData: (patientId: number) => Promise<FileOperationResult>;
+    deletePatientData: (patientId: number) => Promise<{ success: boolean; error?: string }>;
+    getAuditLog: (filters?: AuditLogFilters) => Promise<AuditLogEntry[]>;
+    getAuditLogCount: (filters?: AuditLogFilters) => Promise<number>;
+    getRetentionSettings: () => Promise<RetentionSettings>;
+    updateRetentionSettings: (settings: RetentionSettings) => Promise<{ success: boolean; error?: string }>;
+    getRetentionPreview: () => Promise<RetentionPreview>;
+    applyRetention: () => Promise<{ success: boolean; error?: string; purgedLogs?: number }>;
+    getDpia: () => Promise<DpiaData | null>;
+    saveDpia: (data: DpiaData) => Promise<{ success: boolean; error?: string }>;
+    getRopa: () => Promise<RopaData | null>;
+    saveRopa: (data: RopaData) => Promise<{ success: boolean; error?: string }>;
+  };
+
   // Lifecycle events
   onDbReady: (callback: () => void) => () => void;
 
@@ -114,6 +141,15 @@ interface ElectronAPI {
       existingPatientId: number | null,
       shouldMerge: boolean
     ) => Promise<ImportResult>;
+  };
+
+  // Email operations
+  email: {
+    getConfig: () => Promise<EmailConfigStatus & { oauthConfigured?: boolean }>;
+    connect: () => Promise<{ success: boolean; email?: string; error?: string }>;
+    disconnect: () => Promise<{ success: boolean; error?: string }>;
+    test: () => Promise<EmailResult>;
+    send: (input: SendEmailInput) => Promise<EmailResult>;
   };
 }
 
@@ -200,6 +236,22 @@ const electronAPI: ElectronAPI = {
       ipcRenderer.invoke('data:exportMonthlyRevenueByMonths', monthKeys),
   },
 
+  // GDPR operations
+  gdpr: {
+    exportPatientData: (patientId: number) => ipcRenderer.invoke('gdpr:exportPatientData', patientId),
+    deletePatientData: (patientId: number) => ipcRenderer.invoke('gdpr:deletePatientData', patientId),
+    getAuditLog: (filters?: AuditLogFilters) => ipcRenderer.invoke('gdpr:getAuditLog', filters),
+    getAuditLogCount: (filters?: AuditLogFilters) => ipcRenderer.invoke('gdpr:getAuditLogCount', filters),
+    getRetentionSettings: () => ipcRenderer.invoke('gdpr:getRetentionSettings'),
+    updateRetentionSettings: (settings: RetentionSettings) => ipcRenderer.invoke('gdpr:updateRetentionSettings', settings),
+    getRetentionPreview: () => ipcRenderer.invoke('gdpr:getRetentionPreview'),
+    applyRetention: () => ipcRenderer.invoke('gdpr:applyRetention'),
+    getDpia: () => ipcRenderer.invoke('gdpr:getDpia'),
+    saveDpia: (data: DpiaData) => ipcRenderer.invoke('gdpr:saveDpia', data),
+    getRopa: () => ipcRenderer.invoke('gdpr:getRopa'),
+    saveRopa: (data: RopaData) => ipcRenderer.invoke('gdpr:saveRopa', data),
+  },
+
   // Doctolib import operations
   doctolib: {
     importPatients: () => ipcRenderer.invoke('doctolib:importPatients'),
@@ -213,13 +265,22 @@ const electronAPI: ElectronAPI = {
     showItemInFolder: (filePath: string) => ipcRenderer.invoke('shell:showItemInFolder', filePath),
   },
 
+  // Email operations
+  email: {
+    getConfig: () => ipcRenderer.invoke('email:getConfig'),
+    connect: () => ipcRenderer.invoke('email:connect'),
+    disconnect: () => ipcRenderer.invoke('email:disconnect'),
+    test: () => ipcRenderer.invoke('email:test'),
+    send: (input: SendEmailInput) => ipcRenderer.invoke('email:send', input),
+  },
+
   // Lifecycle events
   onDbReady: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on('db:ready', listener);
-    // Return cleanup function
     return () => ipcRenderer.removeListener('db:ready', listener);
   },
+
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

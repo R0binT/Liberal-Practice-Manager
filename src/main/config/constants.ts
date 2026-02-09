@@ -71,6 +71,27 @@ export const IPC_CHANNELS = {
 
   // Shell
   SHELL_SHOW_ITEM_IN_FOLDER: 'shell:showItemInFolder',
+
+  // Email
+  EMAIL_GET_CONFIG: 'email:getConfig',
+  EMAIL_CONNECT: 'email:connect',
+  EMAIL_DISCONNECT: 'email:disconnect',
+  EMAIL_TEST: 'email:test',
+  EMAIL_SEND: 'email:send',
+
+  // GDPR
+  GDPR_GET_AUDIT_LOG: 'gdpr:getAuditLog',
+  GDPR_GET_AUDIT_LOG_COUNT: 'gdpr:getAuditLogCount',
+  GDPR_EXPORT_PATIENT_DATA: 'gdpr:exportPatientData',
+  GDPR_DELETE_PATIENT_DATA: 'gdpr:deletePatientData',
+  GDPR_GET_RETENTION_SETTINGS: 'gdpr:getRetentionSettings',
+  GDPR_UPDATE_RETENTION_SETTINGS: 'gdpr:updateRetentionSettings',
+  GDPR_GET_RETENTION_PREVIEW: 'gdpr:getRetentionPreview',
+  GDPR_APPLY_RETENTION: 'gdpr:applyRetention',
+  GDPR_GET_DPIA: 'gdpr:getDpia',
+  GDPR_SAVE_DPIA: 'gdpr:saveDpia',
+  GDPR_GET_ROPA: 'gdpr:getRopa',
+  GDPR_SAVE_ROPA: 'gdpr:saveRopa',
 } as const;
 
 /**

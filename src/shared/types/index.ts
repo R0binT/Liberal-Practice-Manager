@@ -5,3 +5,5 @@ export * from './practitioner';
 export * from './invoice';
 export * from './quote';
 export * from './common';
+export * from './email';
+export * from './gdpr';

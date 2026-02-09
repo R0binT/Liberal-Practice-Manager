@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Quote } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
+import EmailComposeModal from './EmailComposeModal';
 import { ConfirmDialog } from './shared';
 
 interface QuotesHistoryViewProps {
@@ -18,6 +19,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; quoteId: number } | null>(
     null
   );
+  const [showEmailModal, setShowEmailModal] = useState(false);
 
   const loadQuoteHistory = async () => {
     try {
@@ -372,6 +374,14 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                 >
                   {t('invoices.regenerate')}
                 </button>
+                {viewingQuote.savedPath && (
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => setShowEmailModal(true)}
+                  >
+                    ✉️ {t('email.sendByEmail')}
+                  </button>
+                )}
                 <button
                   className="btn btn-danger"
                   onClick={() => viewingQuote.id && handleDelete(viewingQuote.id)}
@@ -397,6 +407,28 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
         onConfirm={confirmDeleteQuote}
         onCancel={() => setConfirmDelete(null)}
       />
+      {viewingQuote && (
+        <EmailComposeModal
+          isOpen={showEmailModal}
+          onClose={() => setShowEmailModal(false)}
+          defaultSubject={
+            viewingQuote.quoteIdentifier
+              ? `${t('quotes.title')} ${viewingQuote.quoteIdentifier.toUpperCase()}`
+              : `${t('quotes.title')} - ${viewingQuote.patientName || ''}`
+          }
+          defaultBody={t('email.defaultQuoteBody', {
+            name: viewingQuote.patientName || viewingQuote.manualRecipient?.name || '',
+            amount: viewingQuote.totalAmount.toFixed(2),
+            identifier: viewingQuote.quoteIdentifier || '',
+          })}
+          attachmentPath={viewingQuote.savedPath}
+          attachmentName={
+            viewingQuote.quoteIdentifier
+              ? `${viewingQuote.quoteIdentifier}.pdf`
+              : `devis-${viewingQuote.patientName || 'document'}.pdf`
+          }
+        />
+      )}
     </div>
   );
 };

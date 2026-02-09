@@ -7,6 +7,7 @@ import type { ManualRecipientInfo } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
 
+import EmailComposeModal from './EmailComposeModal';
 import { SearchableSelect, DatePicker, RichTextEditor } from './shared';
 
 interface QuotesViewProps {
@@ -38,6 +39,17 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
   const [paymentConditions, setPaymentConditions] = useState<string>('');
   const [recipientTopInfo, setRecipientTopInfo] = useState<string>('');
   const [previewQuoteIdentifier, setPreviewQuoteIdentifier] = useState<string>('');
+
+  // Email-after-save state
+  const [sendByEmail, setSendByEmail] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailModalDefaults, setEmailModalDefaults] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+    attachmentPath: string;
+    attachmentName: string;
+  } | null>(null);
 
   const loadPreviewQuoteIdentifier = async () => {
     try {
@@ -208,6 +220,40 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
         );
         if (saveResult.success && !saveResult.cancelled && saveResult.path) {
           showSuccess(t('quotes.generateSuccess'), saveResult.path);
+
+          // Prompt to send quote by email (only if checkbox is checked)
+          if (sendByEmail) try {
+            const emailConfig = await window.electronAPI.email.getConfig();
+            if (emailConfig?.connected) {
+              const patient =
+                recipientMode === 'patient' && selectedPatientId
+                  ? patients.find(p => p.id === selectedPatientId)
+                  : undefined;
+              const patientName = patient
+                ? `${patient.firstName} ${patient.lastName}`
+                : manualRecipient.name || '';
+              const patientEmail = patient?.email || '';
+              const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'devis.pdf';
+
+              setEmailModalDefaults({
+                to: patientEmail,
+                subject: t('email.defaultQuoteSubject', {
+                  identifier: quoteIdentifier || '',
+                  defaultValue: `Devis ${quoteIdentifier || ''}`,
+                }),
+                body: t('email.defaultQuoteBody', {
+                  name: patientName,
+                  identifier: quoteIdentifier || '',
+                  amount: totalAmount.toFixed(2),
+                }),
+                attachmentPath: saveResult.path,
+                attachmentName: pdfFileName,
+              });
+              setShowEmailModal(true);
+            }
+          } catch (emailErr) {
+            console.error('Error checking email config after save:', emailErr);
+          }
         } else if (saveResult.cancelled) {
           // User cancelled, that's fine
         } else {
@@ -703,6 +749,23 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
           <div
             style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
           >
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                marginBottom: '1rem',
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={sendByEmail}
+                onChange={e => setSendByEmail(e.target.checked)}
+              />
+              {t('email.sendAfterSave')}
+            </label>
             <button
               type="button"
               className="btn btn-success"
@@ -714,6 +777,21 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
           </div>
         </div>
       </div>
+
+      {emailModalDefaults && (
+        <EmailComposeModal
+          isOpen={showEmailModal}
+          onClose={() => {
+            setShowEmailModal(false);
+            setEmailModalDefaults(null);
+          }}
+          defaultTo={emailModalDefaults.to}
+          defaultSubject={emailModalDefaults.subject}
+          defaultBody={emailModalDefaults.body}
+          attachmentPath={emailModalDefaults.attachmentPath}
+          attachmentName={emailModalDefaults.attachmentName}
+        />
+      )}
     </div>
   );
 };
