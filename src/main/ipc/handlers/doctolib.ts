@@ -204,7 +204,7 @@ export function registerDoctolibHandlers(): void {
         logger.warn('No patients found in database. Please import patients first.');
         return {
           success: false,
-          error: "No patients found. Please import patients first.",
+          error: 'No patients found. Please import patients first.',
         } as ImportResult;
       }
 

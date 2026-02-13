@@ -2,9 +2,9 @@
  * GDPR compliance types
  */
 
-import type { Patient } from './patient';
 import type { BillingSession } from './billing';
 import type { Invoice } from './invoice';
+import type { Patient } from './patient';
 import type { Quote } from './quote';
 
 /**
@@ -59,10 +59,10 @@ export interface AuditLogFilters {
  */
 export interface RetentionSettings {
   enabled: boolean;
-  patientRetentionMonths: number;    // default: 240 (20 years for medical)
-  invoiceRetentionMonths: number;    // default: 120 (10 years for tax/legal)
-  auditLogRetentionMonths: number;   // default: 36 (3 years)
-  autoDeleteEnabled: boolean;        // default: false (manual review first)
+  patientRetentionMonths: number; // default: 240 (20 years for medical)
+  invoiceRetentionMonths: number; // default: 120 (10 years for tax/legal)
+  auditLogRetentionMonths: number; // default: 36 (3 years)
+  autoDeleteEnabled: boolean; // default: false (manual review first)
   lastCleanupDate?: string;
 }
 

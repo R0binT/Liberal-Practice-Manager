@@ -42,6 +42,8 @@ export interface BillingInfo {
   invoiceDate?: string;
   invoiceIdentifier?: string;
   documentType?: 'invoice' | 'quote'; // 'invoice' for FACTURE, 'quote' for DEVIS
+  /** UI locale for PDF strings (e.g. 'fr', 'en'). Defaults to 'fr' */
+  locale?: string;
   // Quote-specific fields
   quoteValidityDays?: number; // Quote validity period in days
   paymentConditions?: string; // Payment conditions

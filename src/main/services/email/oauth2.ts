@@ -11,8 +11,8 @@
  * and OAuth2 credentials (Desktop application type).
  */
 
-import http from 'node:http';
 import crypto from 'node:crypto';
+import http from 'node:http';
 import { URL } from 'node:url';
 
 import { shell } from 'electron';
@@ -28,11 +28,12 @@ const GOOGLE_USERINFO_URL = 'https://www.googleapis.com/oauth2/v2/userinfo';
 const GOOGLE_REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 
 // ---------------------------------------------------------------------------
-// Scopes required for sending email via Gmail SMTP + reading user email
+// Scopes required for sending email via Gmail SMTP + reading user email + signature
 // ---------------------------------------------------------------------------
 const SCOPES = [
-  'https://mail.google.com/',  // Gmail SMTP access
-  'email',                      // User email address
+  'https://mail.google.com/', // Gmail SMTP access
+  'https://www.googleapis.com/auth/gmail.settings.basic', // Read send-as settings (signature)
+  'email', // User email address
 ];
 
 // ---------------------------------------------------------------------------
@@ -71,11 +72,12 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
   if (!CLIENT_ID || !CLIENT_SECRET) {
     return {
       success: false,
-      error: 'Google OAuth2 credentials are not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.',
+      error:
+        'Google OAuth2 credentials are not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.',
     };
   }
 
-  return new Promise<OAuth2Result>((resolve) => {
+  return new Promise<OAuth2Result>(resolve => {
     const state = crypto.randomBytes(16).toString('hex');
     let resolved = false;
 
@@ -102,7 +104,9 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
       if (error) {
         resolved = true;
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<html><body><h2>Authentification annulée</h2><p>Vous pouvez fermer cet onglet.</p></body></html>');
+        res.end(
+          '<html><body><h2>Authentification annulée</h2><p>Vous pouvez fermer cet onglet.</p></body></html>'
+        );
         cleanup();
         resolve({ success: false, error: `Google auth error: ${error}` });
         return;
@@ -111,7 +115,9 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
       if (!code || returnedState !== state) {
         resolved = true;
         res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<html><body><h2>Erreur</h2><p>Requête invalide. Vous pouvez fermer cet onglet.</p></body></html>');
+        res.end(
+          '<html><body><h2>Erreur</h2><p>Requête invalide. Vous pouvez fermer cet onglet.</p></body></html>'
+        );
         cleanup();
         resolve({ success: false, error: 'Invalid callback parameters' });
         return;
@@ -126,7 +132,9 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
 
         resolved = true;
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(`<html><body><h2>Connexion réussie !</h2><p>Compte connecté : ${email}</p><p>Vous pouvez fermer cet onglet et revenir à l'application.</p></body></html>`);
+        res.end(
+          `<html><body><h2>Connexion réussie !</h2><p>Compte connecté : ${email}</p><p>Vous pouvez fermer cet onglet et revenir à l'application.</p></body></html>`
+        );
         cleanup();
         resolve({ success: true, email, tokens });
       } catch (err) {
@@ -134,20 +142,25 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
         const message = err instanceof Error ? err.message : 'Token exchange failed';
         logger.error('OAuth2 token exchange failed', err);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(`<html><body><h2>Erreur</h2><p>${message}</p><p>Vous pouvez fermer cet onglet.</p></body></html>`);
+        res.end(
+          `<html><body><h2>Erreur</h2><p>${message}</p><p>Vous pouvez fermer cet onglet.</p></body></html>`
+        );
         cleanup();
         resolve({ success: false, error: message });
       }
     });
 
     // Timeout after 5 minutes
-    const timeout = setTimeout(() => {
-      if (!resolved) {
-        resolved = true;
-        cleanup();
-        resolve({ success: false, error: 'Authentication timed out' });
-      }
-    }, 5 * 60 * 1000);
+    const timeout = setTimeout(
+      () => {
+        if (!resolved) {
+          resolved = true;
+          cleanup();
+          resolve({ success: false, error: 'Authentication timed out' });
+        }
+      },
+      5 * 60 * 1000
+    );
 
     function cleanup() {
       clearTimeout(timeout);
@@ -176,7 +189,7 @@ export async function startOAuth2Flow(): Promise<OAuth2Result> {
       shell.openExternal(authUrl.toString());
     });
 
-    server.on('error', (err) => {
+    server.on('error', err => {
       if (!resolved) {
         resolved = true;
         cleanup();
@@ -209,14 +222,16 @@ async function exchangeCodeForTokens(code: string, redirectUri: string): Promise
     throw new Error(`Token exchange failed (${response.status}): ${text}`);
   }
 
-  const data = await response.json() as {
+  const data = (await response.json()) as {
     access_token: string;
     refresh_token?: string;
     expires_in: number;
   };
 
   if (!data.refresh_token) {
-    throw new Error('No refresh token received. Make sure prompt=consent and access_type=offline are set.');
+    throw new Error(
+      'No refresh token received. Make sure prompt=consent and access_type=offline are set.'
+    );
   }
 
   return {
@@ -229,7 +244,9 @@ async function exchangeCodeForTokens(code: string, redirectUri: string): Promise
 /**
  * Refresh an access token using a stored refresh token.
  */
-export async function refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; expiresAt: number }> {
+export async function refreshAccessToken(
+  refreshToken: string
+): Promise<{ accessToken: string; expiresAt: number }> {
   const body = new URLSearchParams({
     refresh_token: refreshToken,
     client_id: CLIENT_ID,
@@ -248,7 +265,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<{ access
     throw new Error(`Token refresh failed (${response.status}): ${text}`);
   }
 
-  const data = await response.json() as {
+  const data = (await response.json()) as {
     access_token: string;
     expires_in: number;
   };
@@ -271,7 +288,7 @@ async function getUserEmail(accessToken: string): Promise<string> {
     throw new Error(`Failed to get user info (${response.status})`);
   }
 
-  const data = await response.json() as { email?: string };
+  const data = (await response.json()) as { email?: string };
   if (!data.email) {
     throw new Error('Email not found in user info response');
   }

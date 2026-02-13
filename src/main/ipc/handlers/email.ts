@@ -4,13 +4,22 @@
 
 import { ipcMain } from 'electron';
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+import type { SendEmailInput } from '../../../shared/types/email';
+import { IPC_CHANNELS } from '../../config/constants';
 import { dbManager } from '../../services/data';
 import { emailService } from '../../services/email/email';
+import { fetchGmailSignature } from '../../services/email/gmail-api';
 import { startOAuth2Flow, revokeToken, isOAuth2Configured } from '../../services/email/oauth2';
-import { IPC_CHANNELS } from '../../config/constants';
 import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
-import type { SendEmailInput } from '../../../shared/types/email';
 
 export function registerEmailHandlers(): void {
   /**
@@ -110,25 +119,46 @@ export function registerEmailHandlers(): void {
   });
 
   /**
-   * Send an email with optional PDF attachment
+   * Send an email with optional PDF attachment.
+   * Appends the user's Gmail signature if configured and available.
    */
-  ipcMain.handle(
-    IPC_CHANNELS.EMAIL_SEND,
-    async (_event, input: SendEmailInput) => {
-      try {
-        logger.info('Sending email', { to: input.to, subject: input.subject });
-        if (!emailService.isConfigured()) {
-          const config = dbManager.getEmailOAuth2Config();
-          if (!config) {
-            return { success: false, error: 'Email not configured' };
-          }
-          emailService.configure(config);
+  ipcMain.handle(IPC_CHANNELS.EMAIL_SEND, async (_event, input: SendEmailInput) => {
+    try {
+      logger.info('Sending email', { to: input.to, subject: input.subject });
+      if (!emailService.isConfigured()) {
+        const config = dbManager.getEmailOAuth2Config();
+        if (!config) {
+          return { success: false, error: 'Email not configured' };
         }
-        return await emailService.sendEmail(input);
-      } catch (error) {
-        logger.error('Failed to send email', error);
-        return createErrorResponse(error);
+        emailService.configure(config);
       }
+
+      const config = dbManager.getEmailOAuth2Config();
+      let finalInput: SendEmailInput = input;
+
+      if (config) {
+        const signature = await fetchGmailSignature(config.email, config.refreshToken);
+        if (signature) {
+          const textSignature = signature
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<[^>]*>/g, '')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"');
+          finalInput = {
+            ...input,
+            body: `${input.body.trim()}\n\n${textSignature}`,
+            html: `<div style="white-space: pre-wrap">${escapeHtml(input.body)}</div>\n<div>${signature}</div>`,
+          };
+        }
+      }
+
+      return await emailService.sendEmail(finalInput);
+    } catch (error) {
+      logger.error('Failed to send email', error);
+      return createErrorResponse(error);
     }
-  );
+  });
 }

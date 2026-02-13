@@ -128,7 +128,9 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
         email: formData.email || undefined,
         socialSecurityNumber: formData.socialSecurityNumber || undefined,
         notes: formData.notes || undefined,
-        consentGivenAt: consentChecked ? (formData.consentGivenAt || new Date().toISOString()) : undefined,
+        consentGivenAt: consentChecked
+          ? formData.consentGivenAt || new Date().toISOString()
+          : undefined,
       };
 
       if (patientId) {

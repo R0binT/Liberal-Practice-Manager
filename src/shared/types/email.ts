@@ -18,6 +18,8 @@ export interface SendEmailInput {
   to: string;
   subject: string;
   body: string;
+  /** Optional HTML body (when provided with body, multipart/alternative is used) */
+  html?: string;
   attachmentPath?: string;
   attachmentName?: string;
 }

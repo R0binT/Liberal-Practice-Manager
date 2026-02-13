@@ -21,7 +21,7 @@ interface QuoteSession extends BillingSession {
 }
 
 const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   const [recipientMode, setRecipientMode] = useState<'patient' | 'manual'>('patient');
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
@@ -182,6 +182,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
       invoiceIdentifier: quoteIdentifier || undefined,
       quoteValidityDays,
       paymentConditions: paymentConditions || undefined,
+      locale: i18n.language,
     };
 
     try {
@@ -222,38 +223,39 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
           showSuccess(t('quotes.generateSuccess'), saveResult.path);
 
           // Prompt to send quote by email (only if checkbox is checked)
-          if (sendByEmail) try {
-            const emailConfig = await window.electronAPI.email.getConfig();
-            if (emailConfig?.connected) {
-              const patient =
-                recipientMode === 'patient' && selectedPatientId
-                  ? patients.find(p => p.id === selectedPatientId)
-                  : undefined;
-              const patientName = patient
-                ? `${patient.firstName} ${patient.lastName}`
-                : manualRecipient.name || '';
-              const patientEmail = patient?.email || '';
-              const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'devis.pdf';
+          if (sendByEmail)
+            try {
+              const emailConfig = await window.electronAPI.email.getConfig();
+              if (emailConfig?.connected) {
+                const patient =
+                  recipientMode === 'patient' && selectedPatientId
+                    ? patients.find(p => p.id === selectedPatientId)
+                    : undefined;
+                const patientName = patient
+                  ? `${patient.firstName} ${patient.lastName}`
+                  : manualRecipient.name || '';
+                const patientEmail = patient?.email || '';
+                const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'devis.pdf';
 
-              setEmailModalDefaults({
-                to: patientEmail,
-                subject: t('email.defaultQuoteSubject', {
-                  identifier: quoteIdentifier || '',
-                  defaultValue: `Devis ${quoteIdentifier || ''}`,
-                }),
-                body: t('email.defaultQuoteBody', {
-                  name: patientName,
-                  identifier: quoteIdentifier || '',
-                  amount: totalAmount.toFixed(2),
-                }),
-                attachmentPath: saveResult.path,
-                attachmentName: pdfFileName,
-              });
-              setShowEmailModal(true);
+                setEmailModalDefaults({
+                  to: patientEmail,
+                  subject: t('email.defaultQuoteSubject', {
+                    identifier: quoteIdentifier || '',
+                    defaultValue: `Devis ${quoteIdentifier || ''}`,
+                  }),
+                  body: t('email.defaultQuoteBody', {
+                    name: patientName,
+                    identifier: quoteIdentifier || '',
+                    amount: totalAmount.toFixed(2),
+                  }),
+                  attachmentPath: saveResult.path,
+                  attachmentName: pdfFileName,
+                });
+                setShowEmailModal(true);
+              }
+            } catch (emailErr) {
+              console.error('Error checking email config after save:', emailErr);
             }
-          } catch (emailErr) {
-            console.error('Error checking email config after save:', emailErr);
-          }
         } else if (saveResult.cancelled) {
           // User cancelled, that's fine
         } else {

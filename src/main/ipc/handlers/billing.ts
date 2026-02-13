@@ -6,8 +6,8 @@ import { ipcMain } from 'electron';
 
 import type { CreateBillingSessionInput, UpdateBillingSessionInput } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
-import { dbManager } from '../../services/data';
 import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
 import { logger } from '../../utils/logger';
 
 export function registerBillingHandlers(): void {

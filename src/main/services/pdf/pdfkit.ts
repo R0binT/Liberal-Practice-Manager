@@ -95,6 +95,46 @@ function registerFonts(doc: PDFKit.PDFDocument): boolean {
 
 // BillingInfo is now imported from shared/types/pdf - no need to redefine it here
 
+// PDF strings by locale (fr | en)
+const PDF_STRINGS = {
+  fr: {
+    vatNote: 'TVA non applicable, article 293 B du Code Général des Impôts',
+    totalExclVat: 'Total HT : ',
+    consultation: 'Consultation psychologique',
+    payment: 'PAIEMENT :',
+    paymentConditions: 'CONDITIONS DE PAIEMENT :',
+    legalInformation: 'INFORMATIONS LÉGALES :',
+    validityPeriod: (days: number) =>
+      `Validité : Ce devis est valable ${days} jour(s) à compter de la date d'émission.`,
+    datesAnd: ' et ',
+    description: 'DESCRIPTION',
+    date: 'DATE',
+    unitPrice: 'Prix unitaire',
+    amountHT: 'Montant HT',
+    dateLabel: 'Date : ',
+  },
+  en: {
+    vatNote: 'VAT not applicable, Article 293 B of the French General Tax Code',
+    totalExclVat: 'Total excl. VAT: ',
+    consultation: 'Psychology consultation',
+    payment: 'PAYMENT:',
+    paymentConditions: 'PAYMENT CONDITIONS:',
+    legalInformation: 'LEGAL INFORMATION:',
+    validityPeriod: (days: number) =>
+      `Validity period: This quote is valid for ${days} day(s) from the date of issue.`,
+    datesAnd: ' and ',
+    description: 'DESCRIPTION',
+    date: 'DATE',
+    unitPrice: 'Unit price',
+    amountHT: 'Amount excl. VAT',
+    dateLabel: 'Date: ',
+  },
+} as const;
+
+function getPdfStrings(locale?: string) {
+  return locale?.startsWith('fr') ? PDF_STRINGS.fr : PDF_STRINGS.en;
+}
+
 // Generate invoice number in format YY-MM (e.g., 25-01 for January 2025)
 function generateInvoiceNumber(invoiceDate?: string): string {
   const date = invoiceDate ? new Date(invoiceDate) : new Date();
@@ -105,7 +145,7 @@ function generateInvoiceNumber(invoiceDate?: string): string {
 
 // Generate payment conditions text from sessions
 // Returns an array of payment strings, one per payment method (merged)
-function generatePaymentConditions(sessions: BillingSession[]): string[] {
+function generatePaymentConditions(sessions: BillingSession[], locale?: string): string[] {
   const paidSessions = sessions.filter(
     s => s.paymentStatus === PaymentStatus.PAID && s.paidAt && s.paymentMethod
   );
@@ -160,8 +200,9 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
       const methodText = paymentMethodLabels[method];
 
       // Format dates
+      const dateLocale = locale?.startsWith('fr') ? 'fr-FR' : 'en-GB';
       const formattedDates = dates.map(date => {
-        return date.toLocaleDateString('fr-FR', {
+        return date.toLocaleDateString(dateLocale, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
@@ -170,13 +211,14 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 
       // Create payment string with all dates
       if (formattedDates.length === 1) {
-        paymentStrings.push(`Payment by ${methodText} on ${formattedDates[0]}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${formattedDates[0]}`);
       } else {
+        const datesAnd = getPdfStrings(locale).datesAnd;
         const datesText =
           formattedDates.slice(0, -1).join(', ') +
-          ' and ' +
+          datesAnd +
           formattedDates[formattedDates.length - 1];
-        paymentStrings.push(`Payment by ${methodText} on ${datesText}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${datesText}`);
       }
     });
 
@@ -185,6 +227,9 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 
 export async function generateBillingPDF(billingInfo: BillingInfo): Promise<string> {
   return new Promise((resolve, reject) => {
+    const locale = billingInfo.locale ?? 'fr';
+    const strings = getPdfStrings(locale);
+
     // Store original working directory outside try block so it's accessible in catch
     const originalCwd = process.cwd();
 
@@ -494,7 +539,8 @@ EndFontMetrics
         const invoiceDate = billingInfo.invoiceDate
           ? new Date(billingInfo.invoiceDate)
           : new Date();
-        const formattedDate = invoiceDate.toLocaleDateString('fr-FR', {
+        const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
+        const formattedDate = invoiceDate.toLocaleDateString(dateLocale, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
@@ -502,11 +548,11 @@ EndFontMetrics
 
         // Fixed Y position for date (below emitter section)
         const dateY = 220; // Fixed position
-        doc.fillColor(blueColor).font(fontBold).fontSize(12).text(`Date : `, leftX, dateY);
+        doc.fillColor(blueColor).font(fontBold).fontSize(12).text(strings.dateLabel, leftX, dateY);
         doc
           .fillColor('black')
           .font(fontRegular)
-          .text(formattedDate, leftX + doc.widthOfString('Date : '), dateY);
+          .text(formattedDate, leftX + doc.widthOfString(strings.dateLabel), dateY);
 
         // Table starts at fixed position (below both columns)
         // Fixed position to ensure consistent spacing regardless of content
@@ -534,12 +580,12 @@ EndFontMetrics
           .fillColor(blueColor)
           .fontSize(12)
           .font(fontBold)
-          .text('DESCRIPTION', colX[0] + 5, tableStartY + 8);
+          .text(strings.description, colX[0] + 5, tableStartY + 8);
         if (!isQuote) {
-          doc.text('DATE', colX[1] + 5, tableStartY + 8);
+          doc.text(strings.date, colX[1] + 5, tableStartY + 8);
         }
-        doc.text('Prix unitaire', colX[isQuote ? 1 : 2] + 5, tableStartY + 8);
-        doc.text('Montant HT', colX[isQuote ? 2 : 3] + 5, tableStartY + 8);
+        doc.text(strings.unitPrice, colX[isQuote ? 1 : 2] + 5, tableStartY + 8);
+        doc.text(strings.amountHT, colX[isQuote ? 2 : 3] + 5, tableStartY + 8);
 
         currentY = tableStartY + 30;
         doc.fillColor('black');
@@ -602,12 +648,12 @@ EndFontMetrics
               .fillColor(blueColor)
               .fontSize(12)
               .font(fontBold)
-              .text('DESCRIPTION', colX[0] + 5, currentY + 8);
+              .text(strings.description, colX[0] + 5, currentY + 8);
             if (!isQuote) {
-              doc.text('DATE', colX[1] + 5, currentY + 8);
+              doc.text(strings.date, colX[1] + 5, currentY + 8);
             }
-            doc.text('Prix unitaire', colX[isQuote ? 1 : 2] + 5, currentY + 8);
-            doc.text('Montant HT', colX[isQuote ? 2 : 3] + 5, currentY + 8);
+            doc.text(strings.unitPrice, colX[isQuote ? 1 : 2] + 5, currentY + 8);
+            doc.text(strings.amountHT, colX[isQuote ? 2 : 3] + 5, currentY + 8);
             currentY += headerHeight;
             doc.fillColor('black');
 
@@ -619,7 +665,7 @@ EndFontMetrics
           const quantity = isQuote ? (session.quantity ?? 1) : 1;
           const unitPrice = session.price;
           const totalPrice = unitPrice * quantity;
-          let description = 'Psychology consultation';
+          let description = strings.consultation;
           if (isQuote) {
             // Add duration for quotes
             if (session.duration) {
@@ -639,10 +685,11 @@ EndFontMetrics
 
           if (!isQuote) {
             const date = new Date(session.date);
-            const dateText = date.toLocaleDateString('en-US', {
+            const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
+            const dateText = date.toLocaleDateString(dateLocale, {
               day: '2-digit',
               month: '2-digit',
-              year: '2-digit',
+              year: 'numeric',
             });
             doc.text(dateText, colX[1] + 5, currentY + 5);
           }
@@ -674,7 +721,7 @@ EndFontMetrics
 
         // Calculate positions for right alignment
         doc.font(fontBold).fontSize(11);
-        const labelText = 'Total excl. VAT: ';
+        const labelText = strings.totalExclVat;
         const valueText = `${totalAmountText} €`;
         const labelWidth = doc.widthOfString(labelText);
         const valueWidth = doc.widthOfString(valueText);
@@ -694,7 +741,7 @@ EndFontMetrics
           .font(fontRegular)
           .fontSize(9)
           .fillColor('black')
-          .text('VAT not applicable, Article 293 B of the French General Tax Code', margin, tvaNoteY, {
+          .text(strings.vatNote, margin, tvaNoteY, {
             align: 'right',
             width: contentWidth,
           });
@@ -706,13 +753,13 @@ EndFontMetrics
             .fillColor(blueColor)
             .font(fontBold)
             .fontSize(12)
-            .text('LEGAL INFORMATION:', margin, legalInfoY);
+            .text(strings.legalInformation, margin, legalInfoY);
           legalInfoY += 25;
 
           doc.fillColor('black').font(fontRegular).fontSize(10);
 
           if (billingInfo.quoteValidityDays) {
-            const validityText = `Validity period: This quote is valid for ${billingInfo.quoteValidityDays} day(s) from the date of issue.`;
+            const validityText = strings.validityPeriod(billingInfo.quoteValidityDays);
             doc.text(validityText, margin, legalInfoY);
             legalInfoY += 20;
           }
@@ -723,7 +770,7 @@ EndFontMetrics
               .fillColor(blueColor)
               .font(fontBold)
               .fontSize(12)
-              .text('PAYMENT CONDITIONS:', margin, legalInfoY);
+              .text(strings.paymentConditions, margin, legalInfoY);
             legalInfoY += 25;
 
             doc.fillColor('black').font(fontRegular).fontSize(10);
@@ -740,7 +787,7 @@ EndFontMetrics
         }
 
         // Payment conditions at fixed position (if any paid sessions) - only for invoices
-        const paymentConditions = !isQuote ? generatePaymentConditions(sortedSessions) : [];
+        const paymentConditions = !isQuote ? generatePaymentConditions(sortedSessions, locale) : [];
         const paymentStartY = isQuote ? legalInfoY : tvaNoteY + 40; // Fixed position after TVA note or legal info
         let paymentY = paymentStartY;
 
@@ -749,14 +796,21 @@ EndFontMetrics
             .fillColor(blueColor)
             .font(fontBold)
             .fontSize(12)
-            .text('PAYMENT:', margin, paymentY);
+            .text(strings.payment, margin, paymentY);
           paymentY += 30;
           doc.fillColor('black').font(fontRegular);
 
           // Display each payment on its own line
-          paymentConditions.forEach(paymentText => {
-            doc.text(paymentText, margin, paymentY);
+          // Max width for payment text so it wraps and doesn't overlap with signature (250px on the right)
+          const paymentTextWidth = contentWidth - 270;
+
+          paymentConditions.forEach((paymentText, index) => {
+            doc.text(paymentText, margin, paymentY, { width: paymentTextWidth });
             paymentY += 20; // Space between payment lines
+            // Extra line break after 2nd payment when there are more than 2 (avoids overlap with signature)
+            if (index === 1 && paymentConditions.length > 2) {
+              paymentY += 15;
+            }
           });
         }
 

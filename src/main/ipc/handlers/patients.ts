@@ -6,8 +6,8 @@ import { ipcMain } from 'electron';
 
 import type { CreatePatientInput, UpdatePatientInput } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
-import { dbManager } from '../../services/data';
 import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
 import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
@@ -66,7 +66,12 @@ export function registerPatientHandlers(): void {
       dbManager.anonymizePatientInInvoices(id);
       dbManager.anonymizePatientInQuotes(id);
       const result = dbManager.deletePatient(id);
-      auditService.log('delete', 'patient', id, 'GDPR-compliant deletion with invoice/quote anonymization');
+      auditService.log(
+        'delete',
+        'patient',
+        id,
+        'GDPR-compliant deletion with invoice/quote anonymization'
+      );
       return result;
     } catch (error) {
       logger.error('Failed to delete patient', error, { id });

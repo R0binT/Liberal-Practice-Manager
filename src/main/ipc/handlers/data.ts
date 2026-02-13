@@ -11,8 +11,8 @@ import { ipcMain, app, dialog } from 'electron';
 let ExcelJS: typeof import('exceljs') | null = null;
 import type { Invoice, BillingSession, Patient } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
-import { dbManager } from '../../services/data';
 import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 

@@ -120,7 +120,9 @@ interface ElectronAPI {
     getAuditLog: (filters?: AuditLogFilters) => Promise<AuditLogEntry[]>;
     getAuditLogCount: (filters?: AuditLogFilters) => Promise<number>;
     getRetentionSettings: () => Promise<RetentionSettings>;
-    updateRetentionSettings: (settings: RetentionSettings) => Promise<{ success: boolean; error?: string }>;
+    updateRetentionSettings: (
+      settings: RetentionSettings
+    ) => Promise<{ success: boolean; error?: string }>;
     getRetentionPreview: () => Promise<RetentionPreview>;
     applyRetention: () => Promise<{ success: boolean; error?: string; purgedLogs?: number }>;
     getDpia: () => Promise<DpiaData | null>;
@@ -238,12 +240,16 @@ const electronAPI: ElectronAPI = {
 
   // GDPR operations
   gdpr: {
-    exportPatientData: (patientId: number) => ipcRenderer.invoke('gdpr:exportPatientData', patientId),
-    deletePatientData: (patientId: number) => ipcRenderer.invoke('gdpr:deletePatientData', patientId),
+    exportPatientData: (patientId: number) =>
+      ipcRenderer.invoke('gdpr:exportPatientData', patientId),
+    deletePatientData: (patientId: number) =>
+      ipcRenderer.invoke('gdpr:deletePatientData', patientId),
     getAuditLog: (filters?: AuditLogFilters) => ipcRenderer.invoke('gdpr:getAuditLog', filters),
-    getAuditLogCount: (filters?: AuditLogFilters) => ipcRenderer.invoke('gdpr:getAuditLogCount', filters),
+    getAuditLogCount: (filters?: AuditLogFilters) =>
+      ipcRenderer.invoke('gdpr:getAuditLogCount', filters),
     getRetentionSettings: () => ipcRenderer.invoke('gdpr:getRetentionSettings'),
-    updateRetentionSettings: (settings: RetentionSettings) => ipcRenderer.invoke('gdpr:updateRetentionSettings', settings),
+    updateRetentionSettings: (settings: RetentionSettings) =>
+      ipcRenderer.invoke('gdpr:updateRetentionSettings', settings),
     getRetentionPreview: () => ipcRenderer.invoke('gdpr:getRetentionPreview'),
     applyRetention: () => ipcRenderer.invoke('gdpr:applyRetention'),
     getDpia: () => ipcRenderer.invoke('gdpr:getDpia'),
@@ -280,7 +286,6 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.on('db:ready', listener);
     return () => ipcRenderer.removeListener('db:ready', listener);
   },
-
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);

@@ -1,4 +1,13 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy, Component, ErrorInfo, ReactNode } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  Suspense,
+  lazy,
+  Component,
+  ErrorInfo,
+  ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ViewName } from '../shared/types';
