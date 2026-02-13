@@ -282,15 +282,20 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           defaultPatientName={`${patient.firstName} ${patient.lastName}`}
         />
         {/* GDPR Data Subject Rights */}
-        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)' }}>
-          <h3 style={{ fontSize: '0.95rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}>
+        <div
+          style={{
+            marginTop: '2rem',
+            paddingTop: '1.5rem',
+            borderTop: '1px solid var(--border-color)',
+          }}
+        >
+          <h3
+            style={{ fontSize: '0.95rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}
+          >
             {t('gdpr.patientRights.title')}
           </h3>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button
-              className="btn btn-secondary btn-small"
-              onClick={handleGdprExport}
-            >
+            <button className="btn btn-secondary btn-small" onClick={handleGdprExport}>
               {t('gdpr.patientRights.exportData')}
             </button>
             <button

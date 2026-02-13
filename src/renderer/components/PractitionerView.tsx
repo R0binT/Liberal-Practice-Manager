@@ -535,6 +535,16 @@ const PractitionerView: React.FC = () => {
               <div className="email-config-status email-config-status--active">
                 ✓ {t('email.configActive', { email: emailAddress })}
               </div>
+              <p
+                style={{
+                  color: 'var(--color-text-secondary)',
+                  fontSize: '0.8rem',
+                  marginTop: '0.5rem',
+                  marginBottom: 0,
+                }}
+              >
+                {t('email.signatureHint')}
+              </p>
 
               <div className="form-actions" style={{ gap: '0.75rem' }}>
                 <button
@@ -545,11 +555,7 @@ const PractitionerView: React.FC = () => {
                 >
                   {isTestingEmail ? t('email.testing') : t('email.testConnection')}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={handleDisconnectGmail}
-                >
+                <button type="button" className="btn btn-danger" onClick={handleDisconnectGmail}>
                   {t('email.disconnect')}
                 </button>
               </div>
@@ -557,7 +563,10 @@ const PractitionerView: React.FC = () => {
           ) : (
             <>
               {!oauthConfigured && (
-                <div className="email-config-status email-config-status--warning" style={{ marginBottom: '1rem' }}>
+                <div
+                  className="email-config-status email-config-status--warning"
+                  style={{ marginBottom: '1rem' }}
+                >
                   {t('email.oauthNotConfigured')}
                 </div>
               )}

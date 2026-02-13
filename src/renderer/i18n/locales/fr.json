@@ -418,10 +418,11 @@
     "subjectRequired": "Veuillez saisir un objet",
     "notConfigured": "L'envoi d'email n'est pas configuré.",
     "notConfiguredHint": "Rendez-vous dans Mon Profil pour connecter votre compte Gmail.",
-    "defaultInvoiceSubject": "Facture {{identifier}}",
-    "defaultInvoiceBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint la facture {{identifier}} d'un montant de {{amount}} €.\n\nCordialement",
-    "defaultQuoteSubject": "Devis {{identifier}}",
-    "defaultQuoteBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint le devis {{identifier}} d'un montant de {{amount}} €.\n\nCordialement"
+    "signatureHint": "Votre signature Gmail sera ajoutée automatiquement. Si ce n'est pas le cas, déconnectez puis reconnectez votre compte.",
+    "defaultInvoiceSubject": "Facture consultation psychologie",
+    "defaultInvoiceBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint la facture demandée.\n\nCordialement",
+    "defaultQuoteSubject": "Devis consultation psychologie",
+    "defaultQuoteBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint le devis demandé.\n\nCordialement"
   },
   "gdpr": {
     "title": "RGPD / Conformité",

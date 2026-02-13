@@ -375,10 +375,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                   {t('invoices.regenerate')}
                 </button>
                 {viewingQuote.savedPath && (
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => setShowEmailModal(true)}
-                  >
+                  <button className="btn btn-secondary" onClick={() => setShowEmailModal(true)}>
                     ✉️ {t('email.sendByEmail')}
                   </button>
                 )}

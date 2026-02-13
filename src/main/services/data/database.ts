@@ -5,11 +5,11 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { app } from 'electron';
 
-import { SCHEMA_SQL, SCHEMA_MIGRATIONS } from './schema';
-
 import type { Patient, BillingSession, Practitioner, Invoice, Quote } from '../../../shared/types';
-import type { AuditLogEntry, AuditLogFilters } from '../../../shared/types/gdpr';
 import { PaymentStatus, PaymentMethod } from '../../../shared/types';
+import type { AuditLogEntry, AuditLogFilters } from '../../../shared/types/gdpr';
+
+import { SCHEMA_SQL, SCHEMA_MIGRATIONS } from './schema';
 
 interface DatabaseData {
   patients: Patient[];
@@ -275,7 +275,9 @@ class DatabaseManager {
 
   // --- Raw SQL helpers ---
   runRawUpdate(sql: string, params: unknown[]): void {
-    this.getDb().prepare(sql).run(...params);
+    this.getDb()
+      .prepare(sql)
+      .run(...params);
   }
 
   // --- Audit log ---
@@ -291,7 +293,14 @@ class DatabaseManager {
       .prepare(
         'INSERT INTO audit_log (timestamp, action, entity_type, entity_id, details, created_at) VALUES (?, ?, ?, ?, ?, ?)'
       )
-      .run(entry.timestamp, entry.action, entry.entityType, entry.entityId, entry.details, entry.createdAt);
+      .run(
+        entry.timestamp,
+        entry.action,
+        entry.entityType,
+        entry.entityId,
+        entry.details,
+        entry.createdAt
+      );
   }
 
   getAuditLog(filters?: AuditLogFilters): AuditLogEntry[] {
@@ -330,7 +339,9 @@ class DatabaseManager {
       params.push(filters.offset);
     }
 
-    const rows = this.getDb().prepare(sql).all(...params) as Record<string, unknown>[];
+    const rows = this.getDb()
+      .prepare(sql)
+      .all(...params) as Record<string, unknown>[];
     return rows.map(r => ({
       id: r.id as number,
       timestamp: r.timestamp as string,
@@ -367,7 +378,9 @@ class DatabaseManager {
       params.push(filters.entityId);
     }
 
-    const row = this.getDb().prepare(sql).get(...params) as { c: number };
+    const row = this.getDb()
+      .prepare(sql)
+      .get(...params) as { c: number };
     return row.c;
   }
 

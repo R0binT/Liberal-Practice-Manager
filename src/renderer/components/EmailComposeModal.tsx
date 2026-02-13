@@ -91,10 +91,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-content email-compose-modal"
-        onClick={e => e.stopPropagation()}
-      >
+      <div className="modal-content email-compose-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{t('email.composeTitle')}</h2>
           <button className="modal-close" onClick={onClose}>
@@ -162,18 +159,10 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
             )}
 
             <div className="email-compose-actions">
-              <button
-                className="btn btn-primary"
-                onClick={handleSend}
-                disabled={isSending}
-              >
+              <button className="btn btn-primary" onClick={handleSend} disabled={isSending}>
                 {isSending ? t('email.sending') : t('email.send')}
               </button>
-              <button
-                className="btn btn-secondary"
-                onClick={onClose}
-                disabled={isSending}
-              >
+              <button className="btn btn-secondary" onClick={onClose} disabled={isSending}>
                 {t('common.cancel')}
               </button>
             </div>

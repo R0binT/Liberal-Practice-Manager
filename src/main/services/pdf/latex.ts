@@ -13,6 +13,39 @@ const execAsync = promisify(exec);
 
 // BillingInfo is now imported from shared/types/pdf
 
+const LATEX_STRINGS = {
+  fr: {
+    vatNote: 'TVA non applicable, article 293 B du Code Général des Impôts',
+    totalExclVat: 'Total HT :',
+    consultation: 'Consultation psychologique',
+    unitPrice: 'Prix unitaire',
+    amountHT: 'Montant HT',
+    legalInformation: 'INFORMATIONS LÉGALES :',
+    validityPeriod: (days: number) =>
+      `Validité : Ce devis est valable ${days} jour(s) à compter de la date d'émission.`,
+    paymentConditions: 'CONDITIONS DE PAIEMENT :',
+    payment: 'PAIEMENT :',
+    datesAnd: ' et ',
+  },
+  en: {
+    vatNote: 'VAT not applicable, Article 293 B of the French General Tax Code',
+    totalExclVat: 'Total excl. VAT:',
+    consultation: 'Psychology consultation',
+    unitPrice: 'Unit price',
+    amountHT: 'Amount excl. VAT',
+    legalInformation: 'LEGAL INFORMATION:',
+    validityPeriod: (days: number) =>
+      `Validity period: This quote is valid for ${days} day(s) from the date of issue.`,
+    paymentConditions: 'PAYMENT CONDITIONS:',
+    payment: 'PAYMENT:',
+    datesAnd: ' and ',
+  },
+} as const;
+
+function getLatexStrings(locale?: string) {
+  return locale?.startsWith('fr') ? LATEX_STRINGS.fr : LATEX_STRINGS.en;
+}
+
 // Escape LaTeX special characters
 function escapeLatex(text: string): string {
   if (!text) return '';
@@ -30,7 +63,7 @@ function escapeLatex(text: string): string {
 }
 
 // Generate payment conditions text from sessions
-function generatePaymentConditions(sessions: BillingSession[]): string[] {
+function generatePaymentConditions(sessions: BillingSession[], locale?: string): string[] {
   const paidSessions = sessions.filter(
     s => s.paymentStatus === PaymentStatus.PAID && s.paidAt && s.paymentMethod
   );
@@ -78,22 +111,24 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 
       const methodText = paymentMethodLabels[method];
 
+      const dateLocale = locale?.startsWith('fr') ? 'fr-FR' : 'en-GB';
       const formattedDates = dates.map(date => {
-        return date.toLocaleDateString('en-US', {
+        return date.toLocaleDateString(dateLocale, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
         });
       });
 
+      const datesAnd = getLatexStrings(locale).datesAnd;
       if (formattedDates.length === 1) {
-        paymentStrings.push(`Payment by ${methodText} on ${formattedDates[0]}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${formattedDates[0]}`);
       } else {
         const datesText =
           formattedDates.slice(0, -1).join(', ') +
-          ' and ' +
+          datesAnd +
           formattedDates[formattedDates.length - 1];
-        paymentStrings.push(`Payment by ${methodText} on ${datesText}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${datesText}`);
       }
     });
 
@@ -102,12 +137,16 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 
 // Generate LaTeX template
 function generateLatexTemplate(billingInfo: BillingInfo, timestamp: number): string {
+  const locale = billingInfo.locale ?? 'fr';
+  const strings = getLatexStrings(locale);
+  const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
+
   const sortedSessions = [...billingInfo.sessions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
   const invoiceDate = billingInfo.invoiceDate ? new Date(billingInfo.invoiceDate) : new Date();
-  const formattedDate = invoiceDate.toLocaleDateString('en-US', {
+  const formattedDate = invoiceDate.toLocaleDateString(dateLocale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -128,7 +167,7 @@ function generateLatexTemplate(billingInfo: BillingInfo, timestamp: number): str
 
   // Payment conditions only for invoices (from paid sessions)
   const paymentConditions =
-    billingInfo.documentType !== 'quote' ? generatePaymentConditions(sortedSessions) : [];
+    billingInfo.documentType !== 'quote' ? generatePaymentConditions(sortedSessions, locale) : [];
 
   // Recipient top info (bold only; text is black like rest of facture)
   function segmentToLatex(seg: RecipientTopInfoSegment): string {
@@ -207,12 +246,15 @@ ${
     ? `\\begin{longtable}{|p{7.5cm}|p{2.8cm}|p{3.2cm}|}
 \\hline
 \\rowcolor{bluecolor!20}
-\\textbf{DESCRIPTION} & \\textbf{Unit price} & \\textbf{Amount excl. VAT} \\\\
+\\textbf{DESCRIPTION} & \\textbf{${escapeLatex(strings.unitPrice)}} & \\textbf{${escapeLatex(strings.amountHT)}}
+\\\\
 \\hline
 \\endfirsthead
 \\hline
 \\rowcolor{bluecolor!20}
-\\textbf{DESCRIPTION} & \\textbf{Unit price} & \\textbf{Amount excl. VAT} \\\\
+\\textbf{DESCRIPTION} & \\textbf{${escapeLatex(strings.unitPrice)}}
+ & \\textbf{${escapeLatex(strings.amountHT)}}
+\\\\
 \\hline
 \\endhead
 ${sortedSessions
@@ -221,7 +263,7 @@ ${sortedSessions
     const unitPrice = session.price;
     const totalPrice = unitPrice * quantity;
     const durationText = session.duration ? ` (${session.duration} min)` : '';
-    let description = `Psychology consultation${durationText}`;
+    let description = `${strings.consultation}${durationText}`;
     if (quantity > 1) {
       description += ` (x${quantity})`;
     }
@@ -233,23 +275,26 @@ ${sortedSessions
     : `\\begin{longtable}{|p{8cm}|p{3cm}|p{3cm}|p{3cm}|}
 \\hline
 \\rowcolor{bluecolor!20}
-\\textbf{DESCRIPTION} & \\textbf{DATE} & \\textbf{Unit price} & \\textbf{Amount excl. VAT} \\\\
+\\textbf{DESCRIPTION} & \\textbf{DATE} & \\textbf{${escapeLatex(strings.unitPrice)}} & \\textbf{${escapeLatex(strings.amountHT)}}
+\\\\
 \\hline
 \\endfirsthead
 \\hline
 \\rowcolor{bluecolor!20}
-\\textbf{DESCRIPTION} & \\textbf{DATE} & \\textbf{Unit price} & \\textbf{Amount excl. VAT} \\\\
+\\textbf{DESCRIPTION} & \\textbf{DATE} & \\textbf{${escapeLatex(strings.unitPrice)}}
+ & \\textbf{${escapeLatex(strings.amountHT)}}
+\\\\
 \\hline
 \\endhead
 ${sortedSessions
   .map(session => {
     const sessionDate = new Date(session.date);
-    const dateText = sessionDate.toLocaleDateString('en-US', {
+    const dateText = sessionDate.toLocaleDateString(dateLocale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     });
-    return `Psychology consultation & ${escapeLatex(dateText)} & ${session.price.toFixed(2)} € & ${session.price.toFixed(2)} € \\\\`;
+    return `${escapeLatex(strings.consultation)} & ${escapeLatex(dateText)} & ${session.price.toFixed(2)} € & ${session.price.toFixed(2)} € \\\\`;
   })
   .join('\n\\hline\n')}
 \\hline
@@ -261,7 +306,7 @@ ${sortedSessions
 % Total
 \\begin{flushright}
 \\begin{tabular}{rl}
-\\textbf{Total excl. VAT:} & \\textbf{${billingInfo.totalAmount.toFixed(2)} €}
+\\textbf{${escapeLatex(strings.totalExclVat)}} & \\textbf{${billingInfo.totalAmount.toFixed(2)} €}
 \\end{tabular}
 \\end{flushright}
 
@@ -269,7 +314,7 @@ ${sortedSessions
 
 % TVA note
 \\begin{flushright}
-\\small VAT not applicable, Article 293 B of the French General Tax Code
+\\small ${escapeLatex(strings.vatNote)}
 \\end{flushright}
 
 ${
@@ -278,15 +323,15 @@ ${
 \\vspace{1cm}
 
 % Quote-specific legal information
-\\textcolor{bluecolor}{\\textbf{\\large LEGAL INFORMATION:}}\\\\
+\\textcolor{bluecolor}{\\textbf{\\large ${escapeLatex(strings.legalInformation)}}}\\\\
 
-${billingInfo.quoteValidityDays ? `\\textbf{Validity period:} This quote is valid for ${billingInfo.quoteValidityDays} day(s) from the date of issue.\\\\` : ''}
-${billingInfo.paymentConditions ? `\\vspace{0.5cm}\n\\textcolor{bluecolor}{\\textbf{\\large PAYMENT CONDITIONS:}}\\\\\n${escapeLatex(billingInfo.paymentConditions)}` : ''}
+${billingInfo.quoteValidityDays ? `\\textbf{${escapeLatex(strings.validityPeriod(billingInfo.quoteValidityDays))}}\\\\` : ''}
+${billingInfo.paymentConditions ? `\\vspace{0.5cm}\n\\textcolor{bluecolor}{\\textbf{\\large ${escapeLatex(strings.paymentConditions)}}}\\\\\n${escapeLatex(billingInfo.paymentConditions)}` : ''}
 `
     : ''
 }
 
-${billingInfo.documentType !== 'quote' && paymentConditions.length > 0 ? `\\vspace{1cm}\n\\textcolor{bluecolor}{\\textbf{\\large PAYMENT:}}\\\\\n${paymentConditions.map(p => escapeLatex(p)).join('\\\\\n')}` : ''}
+${billingInfo.documentType !== 'quote' && paymentConditions.length > 0 ? `\\vspace{1cm}\n\\textcolor{bluecolor}{\\textbf{\\large ${escapeLatex(strings.payment)}}}\\\\\n${paymentConditions.map(p => escapeLatex(p)).join('\\\\\n')}` : ''}
 
 ${billingInfo.signaturePath ? `\\vspace{2cm}\n\\begin{flushright}\n\\includegraphics[width=6cm,height=2.5cm]{signature_${timestamp}${path.extname(billingInfo.signaturePath)}}\n\\end{flushright}` : ''}
 
@@ -430,7 +475,7 @@ export async function generateBillingPDFWithLatex(billingInfo: BillingInfo): Pro
   const latexCheck = await checkLatexInstalled();
   if (!latexCheck.available) {
     throw new Error(
-      "LaTeX is not available. The application should include TinyTeX, but it appears to be missing. Please reinstall the application or install MiKTeX (Windows) / TeX Live (Linux/Mac)."
+      'LaTeX is not available. The application should include TinyTeX, but it appears to be missing. Please reinstall the application or install MiKTeX (Windows) / TeX Live (Linux/Mac).'
     );
   }
 
@@ -526,7 +571,7 @@ export async function generateBillingPDFWithLatex(billingInfo: BillingInfo): Pro
     }
 
     if (!fs.existsSync(pdfFile)) {
-      throw new Error("The PDF could not be generated");
+      throw new Error('The PDF could not be generated');
     }
 
     return pdfFile;

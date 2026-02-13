@@ -35,9 +35,7 @@ const ConsentCheckbox: React.FC<ConsentCheckboxProps> = ({
           disabled={disabled}
           style={{ marginTop: '0.2rem', flexShrink: 0 }}
         />
-        <span>
-          {t('gdpr.consent.label')}
-        </span>
+        <span>{t('gdpr.consent.label')}</span>
       </label>
       {consentDate && (
         <small

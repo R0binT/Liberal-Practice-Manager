@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type {
-  AuditLogEntry,
-  RetentionSettings,
-  DpiaData,
-  RopaData,
-} from '../../shared/types';
+import type { AuditLogEntry, RetentionSettings, DpiaData, RopaData } from '../../shared/types';
 import { DEFAULT_RETENTION_SETTINGS } from '../../shared/types/gdpr';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import '../styles/gdpr.css';
@@ -44,7 +39,10 @@ const GdprView: React.FC = () => {
   const loadAuditLog = async () => {
     try {
       const [entries, count] = await Promise.all([
-        window.electronAPI.gdpr.getAuditLog({ limit: auditPageSize, offset: auditPage * auditPageSize }),
+        window.electronAPI.gdpr.getAuditLog({
+          limit: auditPageSize,
+          offset: auditPage * auditPageSize,
+        }),
         window.electronAPI.gdpr.getAuditLogCount(),
       ]);
       setAuditLog(entries);
@@ -204,7 +202,9 @@ const GdprView: React.FC = () => {
         {/* Audit Log Tab */}
         {activeTab === 'audit' && (
           <div className="gdpr-section">
-            <p style={{ marginBottom: '1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            <p
+              style={{ marginBottom: '1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}
+            >
               {t('gdpr.audit.description', { count: auditLogCount })}
             </p>
             <div style={{ maxHeight: '400px', overflow: 'auto' }}>
@@ -221,7 +221,14 @@ const GdprView: React.FC = () => {
                 <tbody>
                   {auditLog.length === 0 ? (
                     <tr>
-                      <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>
+                      <td
+                        colSpan={5}
+                        style={{
+                          textAlign: 'center',
+                          padding: '2rem',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
                         {t('gdpr.audit.empty')}
                       </td>
                     </tr>
@@ -240,7 +247,14 @@ const GdprView: React.FC = () => {
               </table>
             </div>
             {auditLogCount > auditPageSize && (
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', justifyContent: 'center' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.5rem',
+                  marginTop: '1rem',
+                  justifyContent: 'center',
+                }}
+              >
                 <button
                   className="btn btn-secondary btn-small"
                   disabled={auditPage === 0}
@@ -266,9 +280,7 @@ const GdprView: React.FC = () => {
         {/* Retention Tab */}
         {activeTab === 'retention' && (
           <div className="gdpr-section">
-            <div className="gdpr-info-card">
-              {t('gdpr.retention.description')}
-            </div>
+            <div className="gdpr-info-card">{t('gdpr.retention.description')}</div>
             <div className="gdpr-retention-settings">
               <div className="gdpr-retention-row">
                 <label>{t('gdpr.retention.enabled')}</label>
@@ -287,7 +299,12 @@ const GdprView: React.FC = () => {
                   type="number"
                   min={1}
                   value={retention.patientRetentionMonths}
-                  onChange={e => setRetention(prev => ({ ...prev, patientRetentionMonths: parseInt(e.target.value) || 240 }))}
+                  onChange={e =>
+                    setRetention(prev => ({
+                      ...prev,
+                      patientRetentionMonths: parseInt(e.target.value) || 240,
+                    }))
+                  }
                 />
               </div>
               <div className="gdpr-retention-row">
@@ -296,7 +313,12 @@ const GdprView: React.FC = () => {
                   type="number"
                   min={1}
                   value={retention.invoiceRetentionMonths}
-                  onChange={e => setRetention(prev => ({ ...prev, invoiceRetentionMonths: parseInt(e.target.value) || 120 }))}
+                  onChange={e =>
+                    setRetention(prev => ({
+                      ...prev,
+                      invoiceRetentionMonths: parseInt(e.target.value) || 120,
+                    }))
+                  }
                 />
               </div>
               <div className="gdpr-retention-row">
@@ -305,12 +327,19 @@ const GdprView: React.FC = () => {
                   type="number"
                   min={1}
                   value={retention.auditLogRetentionMonths}
-                  onChange={e => setRetention(prev => ({ ...prev, auditLogRetentionMonths: parseInt(e.target.value) || 36 }))}
+                  onChange={e =>
+                    setRetention(prev => ({
+                      ...prev,
+                      auditLogRetentionMonths: parseInt(e.target.value) || 36,
+                    }))
+                  }
                 />
               </div>
               {retention.lastCleanupDate && (
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  {t('gdpr.retention.lastCleanup', { date: new Date(retention.lastCleanupDate).toLocaleDateString() })}
+                  {t('gdpr.retention.lastCleanup', {
+                    date: new Date(retention.lastCleanupDate).toLocaleDateString(),
+                  })}
                 </p>
               )}
             </div>
@@ -332,15 +361,27 @@ const GdprView: React.FC = () => {
           <div className="gdpr-section">
             <div className="gdpr-info-card">{t('gdpr.dpia.description')}</div>
             {dpia.lastUpdated && (
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                {t('gdpr.dpia.lastUpdated', { date: new Date(dpia.lastUpdated).toLocaleDateString() })}
+              <p
+                style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}
+              >
+                {t('gdpr.dpia.lastUpdated', {
+                  date: new Date(dpia.lastUpdated).toLocaleDateString(),
+                })}
               </p>
             )}
             {[
               { key: 'controllerName', label: t('gdpr.dpia.controllerName') },
               { key: 'controllerContact', label: t('gdpr.dpia.controllerContact') },
-              { key: 'processingDescription', label: t('gdpr.dpia.processingDescription'), textarea: true },
-              { key: 'processingPurposes', label: t('gdpr.dpia.processingPurposes'), textarea: true },
+              {
+                key: 'processingDescription',
+                label: t('gdpr.dpia.processingDescription'),
+                textarea: true,
+              },
+              {
+                key: 'processingPurposes',
+                label: t('gdpr.dpia.processingPurposes'),
+                textarea: true,
+              },
               { key: 'legalBasis', label: t('gdpr.dpia.legalBasis'), textarea: true },
               { key: 'dataCategories', label: t('gdpr.dpia.dataCategories'), textarea: true },
               { key: 'dataSubjects', label: t('gdpr.dpia.dataSubjects') },
@@ -367,7 +408,9 @@ const GdprView: React.FC = () => {
               </div>
             ))}
             <div className="gdpr-actions">
-              <button className="btn btn-primary" onClick={saveDpia}>{t('common.save')}</button>
+              <button className="btn btn-primary" onClick={saveDpia}>
+                {t('common.save')}
+              </button>
             </div>
           </div>
         )}
@@ -377,8 +420,12 @@ const GdprView: React.FC = () => {
           <div className="gdpr-section">
             <div className="gdpr-info-card">{t('gdpr.ropa.description')}</div>
             {ropa.lastUpdated && (
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                {t('gdpr.ropa.lastUpdated', { date: new Date(ropa.lastUpdated).toLocaleDateString() })}
+              <p
+                style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}
+              >
+                {t('gdpr.ropa.lastUpdated', {
+                  date: new Date(ropa.lastUpdated).toLocaleDateString(),
+                })}
               </p>
             )}
             {[
@@ -398,7 +445,9 @@ const GdprView: React.FC = () => {
               </div>
             ))}
             <div className="gdpr-actions">
-              <button className="btn btn-primary" onClick={saveRopa}>{t('common.save')}</button>
+              <button className="btn btn-primary" onClick={saveRopa}>
+                {t('common.save')}
+              </button>
             </div>
           </div>
         )}

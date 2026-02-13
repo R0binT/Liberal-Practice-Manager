@@ -254,10 +254,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               {t('invoices.regenerate')}
             </button>
             {invoice.savedPath && (
-              <button
-                className="btn btn-secondary"
-                onClick={() => setShowEmailModal(true)}
-              >
+              <button className="btn btn-secondary" onClick={() => setShowEmailModal(true)}>
                 ✉️ {t('email.sendByEmail')}
               </button>
             )}

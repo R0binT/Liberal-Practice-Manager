@@ -17,8 +17,8 @@ import type {
 } from '../../../shared/types/gdpr';
 import { DEFAULT_RETENTION_SETTINGS } from '../../../shared/types/gdpr';
 import { IPC_CHANNELS } from '../../config/constants';
-import { dbManager } from '../../services/data';
 import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
 import { logger } from '../../utils/logger';
 
 const RETENTION_SETTINGS_KEY = 'retention_settings';
@@ -46,14 +46,17 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_AUDIT_LOG_COUNT, async (_event, filters?: AuditLogFilters) => {
-    try {
-      return auditService.getLogCount(filters);
-    } catch (error) {
-      logger.error('Failed to get audit log count', error);
-      return 0;
+  ipcMain.handle(
+    IPC_CHANNELS.GDPR_GET_AUDIT_LOG_COUNT,
+    async (_event, filters?: AuditLogFilters) => {
+      try {
+        return auditService.getLogCount(filters);
+      } catch (error) {
+        logger.error('Failed to get audit log count', error);
+        return 0;
+      }
     }
-  });
+  );
 
   // --- Patient data export (Right to portability, Art. 20) ---
   ipcMain.handle(IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA, async (_event, patientId: number) => {
@@ -159,16 +162,19 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_UPDATE_RETENTION_SETTINGS, async (_event, settings: RetentionSettings) => {
-    try {
-      dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(settings));
-      auditService.log('update', 'system', undefined, 'Retention settings updated');
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to update retention settings', error);
-      return { success: false, error: 'Failed to save settings' };
+  ipcMain.handle(
+    IPC_CHANNELS.GDPR_UPDATE_RETENTION_SETTINGS,
+    async (_event, settings: RetentionSettings) => {
+      try {
+        dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(settings));
+        auditService.log('update', 'system', undefined, 'Retention settings updated');
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to update retention settings', error);
+        return { success: false, error: 'Failed to save settings' };
+      }
     }
-  });
+  );
 
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW, async (): Promise<RetentionPreview> => {
     try {
@@ -203,7 +209,12 @@ export function registerGdprHandlers(): void {
       settings.lastCleanupDate = new Date().toISOString();
       dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(settings));
 
-      auditService.log('delete', 'system', undefined, `Retention cleanup: ${purgedLogs} audit log entries purged`);
+      auditService.log(
+        'delete',
+        'system',
+        undefined,
+        `Retention cleanup: ${purgedLogs} audit log entries purged`
+      );
       return { success: true, purgedLogs };
     } catch (error) {
       logger.error('Failed to apply retention', error);
@@ -215,7 +226,7 @@ export function registerGdprHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_DPIA, async () => {
     try {
       const raw = dbManager.getMetaValue(DPIA_KEY);
-      return raw ? JSON.parse(raw) as DpiaData : null;
+      return raw ? (JSON.parse(raw) as DpiaData) : null;
     } catch (error) {
       logger.error('Failed to get DPIA', error);
       return null;
@@ -238,7 +249,7 @@ export function registerGdprHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_ROPA, async () => {
     try {
       const raw = dbManager.getMetaValue(ROPA_KEY);
-      return raw ? JSON.parse(raw) as RopaData : null;
+      return raw ? (JSON.parse(raw) as RopaData) : null;
     } catch (error) {
       logger.error('Failed to get ROPA', error);
       return null;

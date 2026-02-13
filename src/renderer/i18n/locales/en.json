@@ -418,6 +418,7 @@
     "subjectRequired": "Please enter a subject",
     "notConfigured": "Email sending is not configured.",
     "notConfiguredHint": "Go to My Profile to connect your Gmail account.",
+    "signatureHint": "Your Gmail signature will be added automatically. If it doesn't appear, disconnect and reconnect your account.",
     "defaultInvoiceSubject": "Invoice {{identifier}}",
     "defaultInvoiceBody": "Hello {{name}},\n\nPlease find attached invoice {{identifier}} for an amount of {{amount}} EUR.\n\nBest regards",
     "defaultQuoteSubject": "Quote {{identifier}}",

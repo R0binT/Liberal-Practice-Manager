@@ -5,7 +5,12 @@
  * Audit log entries must NOT contain PII - use entity IDs only.
  */
 
-import type { AuditAction, AuditEntityType, AuditLogEntry, AuditLogFilters } from '../../../shared/types/gdpr';
+import type {
+  AuditAction,
+  AuditEntityType,
+  AuditLogEntry,
+  AuditLogFilters,
+} from '../../../shared/types/gdpr';
 import { dbManager } from '../data';
 
 class AuditService {
@@ -17,12 +22,7 @@ class AuditService {
    * @param entityId - The ID of the entity (optional)
    * @param details - Additional non-PII details as a string (optional)
    */
-  log(
-    action: AuditAction,
-    entityType: AuditEntityType,
-    entityId?: number,
-    details?: string
-  ): void {
+  log(action: AuditAction, entityType: AuditEntityType, entityId?: number, details?: string): void {
     try {
       const now = new Date().toISOString();
       dbManager.insertAuditLog({

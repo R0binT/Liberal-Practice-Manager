@@ -33,7 +33,7 @@ function generateInvoiceNumber(invoiceDate?: string): string {
 
 // Generate payment conditions text from sessions
 // Returns an array of payment strings, one per payment method (merged)
-function generatePaymentConditions(sessions: BillingSession[]): string[] {
+function generatePaymentConditions(sessions: BillingSession[], locale?: string): string[] {
   const paidSessions = sessions.filter(
     s => s.paymentStatus === PaymentStatus.PAID && s.paidAt && s.paymentMethod
   );
@@ -98,13 +98,14 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 
       // Create payment string with all dates
       if (formattedDates.length === 1) {
-        paymentStrings.push(`Payment by ${methodText} on ${formattedDates[0]}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${formattedDates[0]}`);
       } else {
+        const datesAnd = locale?.startsWith('fr') ? ' et ' : ' and ';
         const datesText =
           formattedDates.slice(0, -1).join(', ') +
-          ' and ' +
+          datesAnd +
           formattedDates[formattedDates.length - 1];
-        paymentStrings.push(`Payment by ${methodText} on ${datesText}`);
+        paymentStrings.push(`Paiement par ${methodText} le ${datesText}`);
       }
     });
 
@@ -112,7 +113,7 @@ function generatePaymentConditions(sessions: BillingSession[]): string[] {
 }
 
 const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
   const [patientSearchQuery, setPatientSearchQuery] = useState<string>('');
@@ -468,6 +469,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       psychologistInfo,
       signaturePath: practitioner?.signaturePath,
       invoiceIdentifier: invoiceIdentifier || undefined,
+      locale: i18n.language,
     };
 
     console.log('BillingView - Generating PDF with invoiceIdentifier:', invoiceIdentifier);
@@ -542,35 +544,36 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           loadPreviewInvoiceIdentifier();
 
           // Prompt to send invoice by email (only if checkbox is checked)
-          if (sendByEmail) try {
-            const emailConfig = await window.electronAPI.email.getConfig();
-            if (emailConfig?.connected) {
-              const patientName = finalPatient
-                ? `${finalPatient.firstName} ${finalPatient.lastName}`
-                : manualRecipient.name || '';
-              const patientEmail = finalPatient?.email || '';
-              const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'facture.pdf';
+          if (sendByEmail)
+            try {
+              const emailConfig = await window.electronAPI.email.getConfig();
+              if (emailConfig?.connected) {
+                const patientName = finalPatient
+                  ? `${finalPatient.firstName} ${finalPatient.lastName}`
+                  : manualRecipient.name || '';
+                const patientEmail = finalPatient?.email || '';
+                const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'facture.pdf';
 
-              setEmailModalDefaults({
-                to: patientEmail,
-                subject: t('email.defaultInvoiceSubject', {
-                  identifier: invoiceIdentifier || '',
-                  defaultValue: `Facture ${invoiceIdentifier || ''}`,
-                }),
-                body: t('email.defaultInvoiceBody', {
-                  name: patientName,
-                  identifier: invoiceIdentifier || '',
-                  amount: totalAmount.toFixed(2),
-                }),
-                attachmentPath: saveResult.path,
-                attachmentName: pdfFileName,
-              });
-              setShowEmailModal(true);
+                setEmailModalDefaults({
+                  to: patientEmail,
+                  subject: t('email.defaultInvoiceSubject', {
+                    identifier: invoiceIdentifier || '',
+                    defaultValue: `Facture ${invoiceIdentifier || ''}`,
+                  }),
+                  body: t('email.defaultInvoiceBody', {
+                    name: patientName,
+                    identifier: invoiceIdentifier || '',
+                    amount: totalAmount.toFixed(2),
+                  }),
+                  attachmentPath: saveResult.path,
+                  attachmentName: pdfFileName,
+                });
+                setShowEmailModal(true);
+              }
+            } catch (emailErr) {
+              // Email config check failed silently – don't block the save success
+              console.error('Error checking email config after save:', emailErr);
             }
-          } catch (emailErr) {
-            // Email config check failed silently – don't block the save success
-            console.error('Error checking email config after save:', emailErr);
-          }
         } else if (saveResult.cancelled) {
           // User cancelled, that's fine
         } else {
@@ -619,7 +622,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   const sortedSessions = [...selectedSessions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
-  const paymentConditions = generatePaymentConditions(sortedSessions);
+  const paymentConditions = generatePaymentConditions(sortedSessions, i18n.language);
 
   return (
     <div className="view active">

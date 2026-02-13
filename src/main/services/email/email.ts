@@ -14,6 +14,7 @@ import type { Transporter } from 'nodemailer';
 
 import type { SendEmailInput, EmailResult } from '../../../shared/types/email';
 import { logger } from '../../utils/logger';
+
 import { refreshAccessToken, CLIENT_ID, CLIENT_SECRET } from './oauth2';
 
 interface OAuth2Config {
@@ -83,8 +84,14 @@ class EmailService {
       logger.error('Email connection test failed', error);
 
       // If the error is about an invalid grant, the refresh token may be revoked
-      if (message.includes('invalid_grant') || message.includes('Token has been expired or revoked')) {
-        return { success: false, error: 'Token expired or revoked. Please reconnect your Gmail account.' };
+      if (
+        message.includes('invalid_grant') ||
+        message.includes('Token has been expired or revoked')
+      ) {
+        return {
+          success: false,
+          error: 'Token expired or revoked. Please reconnect your Gmail account.',
+        };
       }
 
       return { success: false, error: message };
@@ -105,6 +112,7 @@ class EmailService {
         to: input.to,
         subject: input.subject,
         text: input.body,
+        ...(input.html && { html: input.html }),
       };
 
       // Attach PDF if provided

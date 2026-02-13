@@ -10,14 +10,18 @@ interface LogContext {
 
 /** Keys that contain PII and should be redacted from logs */
 const PII_KEYS = new Set([
-  'firstName', 'first_name',
-  'lastName', 'last_name',
+  'firstName',
+  'first_name',
+  'lastName',
+  'last_name',
   'email',
   'phone',
-  'socialSecurityNumber', 'social_security_number',
+  'socialSecurityNumber',
+  'social_security_number',
   'address',
   'name',
-  'dateOfBirth', 'date_of_birth',
+  'dateOfBirth',
+  'date_of_birth',
   'notes',
 ]);
 
@@ -30,7 +34,12 @@ class Logger {
     for (const [key, value] of Object.entries(context)) {
       if (PII_KEYS.has(key)) {
         sanitized[key] = '[REDACTED]';
-      } else if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Error)) {
+      } else if (
+        value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        !(value instanceof Error)
+      ) {
         sanitized[key] = this.sanitize(value as LogContext);
       } else {
         sanitized[key] = value;
