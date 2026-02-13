@@ -1,18 +1,20 @@
 # Liberal Practice Manager
 
-Desktop application for managing a liberal practice: patients, appointments, invoices and quotes, with PDF generation.
+Desktop application for managing a liberal practice: patients, appointments, invoices and quotes, with PDF generation, email sending, and GDPR compliance.
 
 ## What the app does
 
-- **Patients** — Create, edit, delete; detailed patient record (contact details, social security number, notes). Search and list.
-- **Appointments** — Create and edit appointments, duration and rate, payment status. List view of appointments.
-- **Billing** — Create invoices from selected sessions per patient; PDF generation; invoice history; re-issue.
+- **Patients** — Create, edit, delete; detailed patient record (contact details, social security number, notes). Search, list, and merge duplicate patients.
+- **Appointments** — Create and edit appointments, duration and rate, payment status. List view and calendar view.
+- **Billing** — Create invoices from selected sessions per patient; PDF generation; invoice history; re-issue. Payment selection workflow.
 - **Monthly revenue** — View revenue by month.
 - **Quotes** — Create quotes and quote history.
+- **Email** — Send invoices and quotes by email via Gmail (OAuth2). Compose modal with rich text, PDF attachments.
+- **GDPR compliance** — Audit logging (all data access and modifications), patient data export (right to portability), patient data erasure (right to erasure), data retention policies, DPIA and ROPA storage.
 - **Practitioner profile** — Configure profile (name, contact details, signature) on first launch.
 - **Settings** — Language (French / English), light/dark theme, data export/import (JSON), Doctolib import (patients and appointments from CSV).
 
-Data is stored locally in a SQLite database (`facturation.db` in the app’s user folder). PDFs are generated with PDFKit (Calibri fonts included).
+Data is stored locally in a SQLite database (`facturation.db` in the app's user folder). PDFs are generated with LaTeX (TinyTeX) when available, falling back to PDFKit (Calibri fonts included).
 
 ## Tech stack
 
@@ -21,13 +23,16 @@ Data is stored locally in a SQLite database (`facturation.db` in the app’s use
 - **TypeScript** — Typing across the project.
 - **Vite** — Build (main, preload, renderer) via Electron Forge (Vite plugin).
 - **SQLite** (better-sqlite3) — Local database (facturation.db).
-- **PDFKit** — Invoice and quote PDF generation.
+- **PDFKit** — Invoice and quote PDF generation (fallback engine).
+- **LaTeX / TinyTeX** — Primary PDF engine for professional-quality output. Automatically installed via `postinstall`. Falls back to PDFKit if unavailable.
+- **Nodemailer** — Email sending with Gmail OAuth2 authentication.
 - **ExcelJS** — Used on the main process for data import.
+- **date-fns** — Date manipulation and formatting.
 - **ESLint & Prettier** — Linting and formatting.
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 18+ (CI uses Node 20)
 - npm
 
 ## Installation and development
@@ -37,26 +42,37 @@ npm install
 npm start
 ```
 
+The `postinstall` script automatically rebuilds `better-sqlite3` for Electron and installs TinyTeX for LaTeX PDF generation.
+
+## Environment variables
+
+To enable email sending (Gmail OAuth2), copy `.env.example` to `.env` and fill in your Google OAuth2 credentials:
+
+```bash
+cp .env.example .env
+```
+
+See `.env.example` for setup instructions (Google Cloud Console, Gmail API, OAuth client ID).
+
+These secrets are also configured in GitHub Actions for CI builds (see `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the workflow).
+
 ## Useful scripts
 
-| Command               | Description                                                              |
-| --------------------- | ------------------------------------------------------------------------ |
-| `npm start`           | Run the app in development mode                                          |
-| `npm run seed`        | Populate the database with sample data                                   |
-| `npm run wipe`        | Clear all data (patients, sessions, invoices, quotes, practitioner)      |
-| `npm run lint`        | ESLint check                                                             |
-| `npm run lint:fix`    | Auto-fix ESLint issues                                                   |
-| `npm run format`      | Prettier formatting                                                      |
-| `npm run format:check`| Check formatting                                                         |
-| `npm run check`       | Lint + format:check                                                      |
-
-## Dependencies and `npm audit`
-
-After `npm install`, you may see **warnings** (deprecated dependencies) and **vulnerabilities** (security issues). Here’s the situation:
-
-- **Deprecated warnings**: many come from transitive dependencies (Electron Forge, ESLint, etc.). They do not affect app execution. They can be reduced by updating tooling (e.g. ESLint 9, Vite 6+) later.
-- **Vulnerabilities**: `npm audit fix` fixes what it can without major changes. The rest mainly concerns **development tools** (ESLint, Vite, Electron Forge / `tar`, `tmp`): they are not shipped to end users. The `overrides` field in `package.json` pins a newer `tar` version to limit risk during install.
-- To check: `npm audit` (status) and `npm audit fix` (automatic fixes without breaking changes).
+| Command                | Description                                                              |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm start`            | Run the app in development mode                                          |
+| `npm run dev`          | Run in development mode with database reset                              |
+| `npm run seed`         | Populate the database with sample data                                   |
+| `npm run wipe`         | Clear all data (patients, sessions, invoices, quotes, practitioner)      |
+| `npm run import-from-json` | Import data from a JSON file                                         |
+| `npm run lint`         | ESLint check                                                             |
+| `npm run lint:fix`     | Auto-fix ESLint issues                                                   |
+| `npm run format`       | Prettier formatting                                                      |
+| `npm run format:check` | Check formatting                                                         |
+| `npm run check`        | Lint + format:check                                                      |
+| `npm run rebuild`      | Rebuild native modules (better-sqlite3) for Electron                     |
+| `npm run install-tinytex` | Manually install TinyTeX for LaTeX PDF generation                     |
+| `npm run verify-setup` | Verify the setup wizard configuration                                    |
 
 ## Build
 
@@ -88,6 +104,33 @@ After `npm install`, you may see **warnings** (deprecated dependencies) and **vu
   npm run package
   ```
 
+- **Version-controlled builds**
+
+  ```bash
+  npm run make:patch   # bump patch version and build
+  npm run make:minor   # bump minor version and build
+  npm run make:major   # bump major version and build
+  ```
+
+## CI/CD and releases
+
+A **GitHub Actions** workflow (`.github/workflows/build-windows.yml`) handles Windows builds:
+
+- Triggered manually via `workflow_dispatch`.
+- Runs on `windows-latest` with Node.js 20.
+- Sets up WiX Toolset, builds MSI + ZIP installers.
+- Uploads build artifacts and creates GitHub releases with the build files.
+
+Release scripts for triggering builds from the command line:
+
+| Command                   | Description                                 |
+| ------------------------- | ------------------------------------------- |
+| `npm run release`         | Bump patch version, tag, push, trigger CI   |
+| `npm run release:patch`   | Same as `release` (patch bump)              |
+| `npm run release:minor`   | Bump minor version, tag, push, trigger CI   |
+| `npm run release:major`   | Bump major version, tag, push, trigger CI   |
+| `npm run release:current` | Tag and release the current version         |
+
 ## Project structure
 
 ```
@@ -95,31 +138,54 @@ src/
 ├── main/                    # Electron main process
 │   ├── main.ts              # Entry point, window creation, IPC registration
 │   ├── config/              # Constants (IPC channels, etc.)
+│   ├── fonts/               # Bundled fonts (Calibri regular + bold)
 │   ├── ipc/
 │   │   ├── index.ts         # Registration of all IPC handlers
-│   │   └── handlers/        # patients, billing, invoices, quotes, pdf, practitioner, data, doctolib, shell
+│   │   └── handlers/        # patients, billing, invoices, quotes, pdf, practitioner, data, doctolib, shell, email, gdpr
 │   ├── services/
+│   │   ├── audit/           # GDPR audit logging
 │   │   ├── data/            # SQLite (database.ts, schema.ts), load/save
-│   │   ├── pdf/             # PDF generation (PDFKit, optional LaTeX)
-│   │   └── import/          # Doctolib import (CSV)
+│   │   ├── email/           # Email sending (nodemailer) + Gmail OAuth2 authentication
+│   │   ├── import/          # Doctolib import (CSV)
+│   │   └── pdf/             # PDF generation (LaTeX primary, PDFKit fallback)
 │   ├── scripts/             # seed.ts, wipe.ts
 │   └── utils/               # logger, errors, window (window creation, context menu)
 ├── preload/
 │   └── preload.ts           # Secure API exposure to the renderer
 ├── renderer/                # Renderer process (React)
 │   ├── App.tsx              # View router, global state (patients, current view)
-│   ├── components/          # Views (Patients, PatientDetail, Appointments, Billing, InvoiceHistory, MonthlyRevenue, Quotes, QuotesHistory, Practitioner, Settings) + modals and shared components
+│   ├── components/          # Views and modals
+│   │   ├── PatientsView, PatientDetailView, PatientFormView
+│   │   ├── AppointmentsView, CalendarView
+│   │   ├── BillingView, InvoiceHistoryView, MonthlyRevenueView
+│   │   ├── QuotesView, QuotesHistoryView
+│   │   ├── GdprView                        # GDPR compliance tools
+│   │   ├── PractitionerView, SettingsView, Navigation
+│   │   ├── EmailComposeModal               # Email compose with rich text
+│   │   ├── PatientMergeModal               # Merge duplicate patients
+│   │   ├── CreateAppointmentModal, EditAppointmentModal
+│   │   ├── InvoiceDetailModal, PaymentSelectionModal
+│   │   └── shared/          # Reusable UI: Button, Badge, Modal, ConfirmDialog, FormInput, FormSelect, FormTextarea, FormGroup, DatePicker, DateTimePicker, SearchableSelect, RichTextEditor, ConsentCheckbox
 │   ├── contexts/            # NotificationContext
 │   ├── hooks/               # useNotification
 │   ├── i18n/                # config + locales (fr, en)
+│   ├── utils/               # Utility functions
 │   └── styles/              # Global CSS and design system
 └── shared/
-    └── types/               # Shared types (patient, billing, invoice, quote, practitioner, common)
+    └── types/               # Shared types (patient, billing, invoice, quote, practitioner, email, gdpr, pdf, common)
 ```
 
-- **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation, Doctolib import.
+- **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (Gmail OAuth2), GDPR audit, Doctolib import.
 - **Preload**: bridge between main and renderer via `window.electronAPI`.
 - **Renderer**: React, view-based navigation, calls to `electronAPI` for all operations.
+
+## Dependencies and `npm audit`
+
+After `npm install`, you may see **warnings** (deprecated dependencies) and **vulnerabilities** (security issues). Here's the situation:
+
+- **Deprecated warnings**: many come from transitive dependencies (Electron Forge, ESLint, etc.). They do not affect app execution. They can be reduced by updating tooling (e.g. ESLint 9, Vite 6+) later.
+- **Vulnerabilities**: `npm audit fix` fixes what it can without major changes. The rest mainly concerns **development tools** (ESLint, Vite, Electron Forge / `tar`, `tmp`): they are not shipped to end users. The `overrides` field in `package.json` pins a newer `tar` version to limit risk during install.
+- To check: `npm audit` (status) and `npm audit fix` (automatic fixes without breaking changes).
 
 ## Contributing
 
