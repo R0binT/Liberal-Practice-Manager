@@ -63,7 +63,8 @@ These secrets are also configured in GitHub Actions for CI builds (see `GOOGLE_C
 | `npm start`            | Run the app in development mode                                          |
 | `npm run dev`          | Run in development mode with database reset                              |
 | `npm run seed`         | Populate the database with sample data                                   |
-| `npm run wipe`         | Clear all data (patients, sessions, invoices, quotes, practitioner)      |
+| `npm run wipe`         | Delete `facturation.db` in all known user data folders (see docs)       |
+| `npm run reset-app-data -- --yes` | Factory reset: remove entire app user data dirs (+ keytar hint) |
 | `npm run import-from-json` | Import data from a JSON file                                         |
 | `npm run lint`         | ESLint check                                                             |
 | `npm run lint:fix`     | Auto-fix ESLint issues                                                   |
