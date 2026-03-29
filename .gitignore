@@ -97,5 +97,29 @@ doctolib/
 # TinyTeX (installed automatically via npm install)
 resources/tinytex/
 
-#VsCode
+# VS Code (local settings; keep shared config in-repo if you use .vscode/*.json for the team)
 .vscode/
+
+# Cursor / local agent rules (machine-specific)
+.cursor/
+
+# JetBrains
+.idea/
+
+# Windows junk
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Jest
+jest-results.json
+
+# Optional local overrides (never commit secrets)
+.env.local
+.env.*.local
+*.pem
+
+# Mobile workspace (Expo); full list also in packages/mobile/.gitignore
+packages/mobile/.expo/
+packages/mobile/dist/
+packages/mobile/web-build/
