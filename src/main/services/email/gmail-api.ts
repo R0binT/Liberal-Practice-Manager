@@ -5,8 +5,9 @@
  * and can be retrieved via users.settings.sendAs API.
  */
 
-import { refreshAccessToken } from './oauth2';
 import { logger } from '../../utils/logger';
+
+import { refreshAccessToken } from './oauth2';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users';
 
@@ -60,7 +61,8 @@ export async function fetchGmailSignature(
 
     return sendAs.signature.trim();
   } catch (error) {
-    logger.warn('Could not fetch Gmail signature', error);
+    const message = error instanceof Error ? error.message : String(error);
+    logger.warn('Could not fetch Gmail signature', { error: message });
     return null;
   }
 }

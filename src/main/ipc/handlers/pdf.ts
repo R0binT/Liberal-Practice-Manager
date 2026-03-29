@@ -10,12 +10,15 @@ import { ipcMain, app, BrowserWindow } from 'electron';
 import type { CreateInvoiceInput } from '../../../shared/types/invoice';
 import type { BillingInfo, PDFGenerationResult } from '../../../shared/types/pdf';
 import type { CreateQuoteInput } from '../../../shared/types/quote';
-import { dbManager } from '../../services/data';
-// Lazy load PDF services - they import heavy libraries (PDFKit, LaTeX)
-let pdfServices: typeof import('../../services/pdf') | null = null;
 import { IPC_CHANNELS } from '../../config/constants';
+import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
+import { ensureUnlocked } from '../../services/security';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+
+// Lazy load PDF services - they import heavy libraries (PDFKit, LaTeX)
+let pdfServices: typeof import('../../services/pdf') | null = null;
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -23,11 +26,75 @@ export function setMainWindow(window: BrowserWindow | null): void {
   mainWindow = window;
 }
 
+type FocusMainWindowOptions = Readonly<{
+  /**
+   * After Windows Hello / UserConsentVerifier the shell often leaves focus on a hidden
+   * PowerShell console or blocks foreground restore — repeat focus + steal on Windows.
+   */
+  aggressiveWindowsFocus: boolean;
+}>;
+
+const focusMainWindowCore = (options: FocusMainWindowOptions): void => {
+  const applyFocus = (): void => {
+    try {
+      const win = mainWindow;
+      if (!win || win.isDestroyed()) {
+        return;
+      }
+      if (win.isMinimized()) {
+        win.restore();
+      }
+      win.show();
+      if (process.platform === 'win32') {
+        if (typeof win.moveTop === 'function') {
+          win.moveTop();
+        }
+        try {
+          app.focus({ steal: true });
+        } catch {
+          /* Electron / OS may reject steal; ignore */
+        }
+      }
+      win.focus();
+      if (!win.webContents.isDestroyed()) {
+        win.webContents.focus();
+      }
+    } catch (error) {
+      logger.warn('focusMainWindow failed (non-fatal)', {
+        detail: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+  applyFocus();
+  if (options.aggressiveWindowsFocus && process.platform === 'win32') {
+    setTimeout(() => {
+      applyFocus();
+    }, 200);
+    setTimeout(() => {
+      applyFocus();
+    }, 600);
+  }
+};
+
+/**
+ * Brings the main window to the foreground and returns focus to the web contents.
+ * Needed after system credential UI (Windows Hello, etc.) so the app accepts input again.
+ */
+export function focusMainWindow(): void {
+  focusMainWindowCore({ aggressiveWindowsFocus: false });
+}
+
+/** Call after Windows UserConsentVerifier / Hello completes (unlock or enable OS unlock). */
+export function focusMainWindowAfterSystemCredential(): void {
+  focusMainWindowCore({ aggressiveWindowsFocus: true });
+}
+
 export function registerPDFHandlers(): void {
   ipcMain.handle(
     IPC_CHANNELS.PDF_GENERATE,
     async (_event, billingInfo: BillingInfo, useLatex = true): Promise<PDFGenerationResult> => {
       try {
+        ensureUnlocked();
         logger.info('Starting PDF generation', { useLatex });
 
         // Lazy load PDF services only when needed
@@ -86,6 +153,7 @@ export function registerPDFHandlers(): void {
       existingQuoteId?: number
     ) => {
       try {
+        ensureUnlocked();
         logger.info('Starting PDF save dialog', { sourcePath, hasInvoiceData: !!invoiceData });
 
         if (!fs.existsSync(sourcePath)) {
@@ -139,21 +207,20 @@ export function registerPDFHandlers(): void {
 
         // Save quote to history if quoteData is provided
         if (quoteData) {
-          let quoteId: number | undefined = existingQuoteId;
           if (existingQuoteId) {
             // Update existing quote (resave scenario)
             dbManager.updateQuote(existingQuoteId, {
               ...quoteData,
               savedPath: targetPath,
             });
-            quoteId = existingQuoteId;
+            auditService.log('update', 'quote', existingQuoteId);
           } else {
             // Create new quote (new quote scenario)
-            const newQuote = dbManager.createQuote({
+            const created = dbManager.createQuote({
               ...quoteData,
               savedPath: targetPath,
             });
-            quoteId = newQuote.id;
+            auditService.log('create', 'quote', created.id);
           }
 
           return {
@@ -171,6 +238,7 @@ export function registerPDFHandlers(): void {
               ...invoiceData,
               savedPath: targetPath,
             });
+            auditService.log('update', 'invoice', existingInvoiceId);
             invoiceId = existingInvoiceId;
           } else {
             // Create new invoice (new invoice scenario)
@@ -178,6 +246,7 @@ export function registerPDFHandlers(): void {
               ...invoiceData,
               savedPath: targetPath,
             });
+            auditService.log('create', 'invoice', newInvoice.id);
             invoiceId = newInvoice.id;
           }
 
@@ -208,6 +277,7 @@ export function registerPDFHandlers(): void {
                   recipientTopInfoSegments: invoice.recipientTopInfoSegments?.length
                     ? invoice.recipientTopInfoSegments
                     : undefined,
+                  recipientDisplayFields: invoice.recipientDisplayFields,
                   sessions: invoice.sessions,
                   totalAmount: invoice.totalAmount,
                   totalDuration: invoice.totalDuration,
@@ -233,17 +303,11 @@ export function registerPDFHandlers(): void {
 
                 fs.copyFileSync(newTempPath, targetPath);
 
-                // Clean up temp files
+                // Clean up only the newly generated temp file here.
+                // `sourcePath` is the preview temp PDF and is cleaned up in the outer `finally`.
                 try {
                   if (fs.existsSync(newTempPath)) {
                     fs.unlinkSync(newTempPath);
-                  }
-                } catch {
-                  // Ignore errors when deleting temp file
-                }
-                try {
-                  if (fs.existsSync(sourcePath)) {
-                    fs.unlinkSync(sourcePath);
                   }
                 } catch {
                   // Ignore errors when deleting temp file
@@ -254,20 +318,22 @@ export function registerPDFHandlers(): void {
         } else {
           // No invoice data, just copy the file
           fs.copyFileSync(sourcePath, targetPath);
-          // Clean up temp file
-          try {
-            if (fs.existsSync(sourcePath)) {
-              fs.unlinkSync(sourcePath);
-            }
-          } catch {
-            // Ignore errors when deleting temp file
-          }
         }
 
         return { success: true, path: targetPath };
       } catch (error) {
         logger.error('PDF save failed', error);
         return createErrorResponse(error);
+      } finally {
+        // `sourcePath` is a temp PDF generated for preview; always remove it,
+        // even when the user cancels the save dialog.
+        try {
+          if (fs.existsSync(sourcePath)) {
+            fs.unlinkSync(sourcePath);
+          }
+        } catch {
+          // Ignore cleanup errors
+        }
       }
     }
   );

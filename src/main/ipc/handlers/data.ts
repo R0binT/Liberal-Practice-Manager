@@ -9,16 +9,18 @@ import { ipcMain, app, dialog } from 'electron';
 
 // Lazy load ExcelJS - it's a heavy library, only load when needed
 let ExcelJS: typeof import('exceljs') | null = null;
-import type { Invoice, BillingSession, Patient } from '../../../shared/types';
+import type { BillingSession, Patient } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
-import { createErrorResponse, getErrorMessage } from '../../utils/errors';
+import { ensureUnlocked } from '../../services/security';
+import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
 export function registerDataHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.DATA_EXPORT, async () => {
     try {
+      ensureUnlocked();
       logger.info('Starting data export');
       const data = dbManager.exportData();
 
@@ -75,6 +77,7 @@ export function registerDataHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.DATA_IMPORT, async () => {
     try {
+      ensureUnlocked();
       logger.info('Starting data import');
 
       // Show open dialog
@@ -123,6 +126,7 @@ export function registerDataHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE, async (_event, invoiceIds: number[]) => {
     try {
+      ensureUnlocked();
       logger.info('Starting monthly revenue Excel export', { invoiceCount: invoiceIds.length });
 
       // Lazy load ExcelJS only when needed
@@ -209,7 +213,8 @@ export function registerDataHandlers(): void {
       const sortedMonths = Object.keys(filteredMonthlyData).sort();
 
       // Create Excel workbook
-      const workbook = new ExcelJS!.Workbook();
+      if (!ExcelJS) throw new Error('ExcelJS not loaded');
+      const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Monthly Revenue');
 
       // Set column headers
@@ -229,7 +234,7 @@ export function registerDataHandlers(): void {
       };
 
       // Add rows with patient breakdown per month
-      let rowNumber = 2;
+      let _rowNumber = 2;
       sortedMonths.forEach(monthKey => {
         const date = new Date(`${monthKey}-01`);
         const monthLabel = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
@@ -252,7 +257,7 @@ export function registerDataHandlers(): void {
           pattern: 'solid',
           fgColor: { argb: 'FFF0F0F0' },
         };
-        rowNumber++;
+        _rowNumber++;
 
         // Add patient rows for this month
         sortedPatients.forEach(patientName => {
@@ -263,7 +268,7 @@ export function registerDataHandlers(): void {
             appointments: patientInfo.appointments,
             amount: patientInfo.amount.toFixed(2),
           });
-          rowNumber++;
+          _rowNumber++;
         });
 
         // Add subtotal row for this month
@@ -279,11 +284,11 @@ export function registerDataHandlers(): void {
           pattern: 'solid',
           fgColor: { argb: 'FFE8E8E8' },
         };
-        rowNumber++;
+        _rowNumber++;
 
         // Add empty row for spacing
         worksheet.addRow({ month: '', patient: '', appointments: '', amount: '' });
-        rowNumber++;
+        _rowNumber++;
       });
 
       // Add grand total row (from filtered monthly data)
@@ -405,6 +410,7 @@ export function registerDataHandlers(): void {
     IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE_BY_MONTHS,
     async (_event, monthKeys: string[]) => {
       try {
+        ensureUnlocked();
         logger.info('Starting monthly revenue Excel export by months', {
           monthCount: monthKeys.length,
           months: monthKeys,
@@ -483,7 +489,8 @@ export function registerDataHandlers(): void {
         const sortedMonths = Object.keys(monthlyData).sort();
 
         // Create Excel workbook
-        const workbook = new ExcelJS!.Workbook();
+        if (!ExcelJS) throw new Error('ExcelJS not loaded');
+        const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Monthly Revenue');
 
         // Set column headers
@@ -503,7 +510,7 @@ export function registerDataHandlers(): void {
         };
 
         // Add rows with patient breakdown per month
-        let rowNumber = 2;
+        let _rowNumber = 2;
         sortedMonths.forEach(monthKey => {
           const date = new Date(`${monthKey}-01`);
           const monthLabel = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
@@ -526,7 +533,7 @@ export function registerDataHandlers(): void {
             pattern: 'solid',
             fgColor: { argb: 'FFF0F0F0' },
           };
-          rowNumber++;
+          _rowNumber++;
 
           // Add patient rows for this month
           sortedPatients.forEach(patientName => {
@@ -537,7 +544,7 @@ export function registerDataHandlers(): void {
               appointments: patientInfo.appointments,
               amount: patientInfo.amount.toFixed(2),
             });
-            rowNumber++;
+            _rowNumber++;
           });
 
           // Add subtotal row for this month
@@ -553,11 +560,11 @@ export function registerDataHandlers(): void {
             pattern: 'solid',
             fgColor: { argb: 'FFE8E8E8' },
           };
-          rowNumber++;
+          _rowNumber++;
 
           // Add empty row for spacing
           worksheet.addRow({ month: '', patient: '', appointments: '', amount: '' });
-          rowNumber++;
+          _rowNumber++;
         });
 
         // Add grand total row

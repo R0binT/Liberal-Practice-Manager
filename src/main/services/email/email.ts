@@ -15,7 +15,7 @@ import type { Transporter } from 'nodemailer';
 import type { SendEmailInput, EmailResult } from '../../../shared/types/email';
 import { logger } from '../../utils/logger';
 
-import { refreshAccessToken, CLIENT_ID, CLIENT_SECRET } from './oauth2';
+import { CLIENT_ID, CLIENT_SECRET } from './oauth2';
 
 interface OAuth2Config {
   email: string;

@@ -18,6 +18,27 @@ export const WINDOW_CONFIG = {
  * IPC Channel names
  */
 export const IPC_CHANNELS = {
+  // Auth
+  AUTH_GET_STATUS: 'auth:getStatus',
+  AUTH_GET_UNLOCK_KEY_FORMAT: 'auth:getUnlockKeyFormat',
+  AUTH_SETUP: 'auth:setup',
+  AUTH_SETUP_WITH_OS_UNLOCK: 'auth:setupWithOsUnlock',
+  AUTH_UNLOCK: 'auth:unlock',
+  AUTH_LOCK: 'auth:lock',
+  AUTH_MIGRATE_APP_PASSWORD: 'auth:migrateAppPassword',
+  AUTH_CHANGE_APP_PASSWORD: 'auth:changeAppPassword',
+  /** Main → renderer: session was locked from the OS (sleep, screen lock). */
+  AUTH_SESSION_LOCKED: 'auth:sessionLocked',
+  /** Main → renderer: auth status changed after unlock/lock/setup (keeps UI in sync). */
+  AUTH_STATUS_CHANGED: 'auth:statusChanged',
+  AUTH_GET_OS_UNLOCK_STATE: 'auth:getOsUnlockState',
+  AUTH_ENABLE_OS_UNLOCK: 'auth:enableOsUnlock',
+  AUTH_DISABLE_OS_UNLOCK: 'auth:disableOsUnlock',
+  AUTH_UNLOCK_WITH_OS: 'auth:unlockWithOs',
+
+  /** Renderer asks main to focus the BrowserWindow (e.g. after Windows Hello). */
+  WINDOW_FOCUS_MAIN: 'window:focusMain',
+
   // Patients
   PATIENTS_GET_ALL: 'patients:getAll',
   PATIENTS_GET_BY_ID: 'patients:getById',
@@ -27,6 +48,7 @@ export const IPC_CHANNELS = {
 
   // Billing
   BILLING_CREATE: 'billing:create',
+  BILLING_GET_BY_ID: 'billing:getById',
   BILLING_GET_BY_PATIENT: 'billing:getByPatient',
   BILLING_GET_ALL: 'billing:getAll',
   BILLING_UPDATE: 'billing:update',
@@ -74,6 +96,10 @@ export const IPC_CHANNELS = {
 
   // Email
   EMAIL_GET_CONFIG: 'email:getConfig',
+  EMAIL_SET_USE_GMAIL_SIGNATURE: 'email:setUseGmailSignature',
+  EMAIL_SET_CUSTOM_SIGNATURE: 'email:setCustomSignature',
+  EMAIL_GET_TEMPLATES: 'email:getTemplates',
+  EMAIL_SAVE_TEMPLATES: 'email:saveTemplates',
   EMAIL_CONNECT: 'email:connect',
   EMAIL_DISCONNECT: 'email:disconnect',
   EMAIL_TEST: 'email:test',
@@ -92,6 +118,11 @@ export const IPC_CHANNELS = {
   GDPR_SAVE_DPIA: 'gdpr:saveDpia',
   GDPR_GET_ROPA: 'gdpr:getRopa',
   GDPR_SAVE_ROPA: 'gdpr:saveRopa',
+
+  // Sync
+  SYNC_GET_STATUS: 'sync:getStatus',
+  SYNC_SAVE_CONFIG: 'sync:saveConfig',
+  SYNC_TRIGGER: 'sync:trigger',
 } as const;
 
 /**

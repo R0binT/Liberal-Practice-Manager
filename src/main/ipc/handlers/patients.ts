@@ -5,17 +5,21 @@
 import { ipcMain } from 'electron';
 
 import type { CreatePatientInput, UpdatePatientInput } from '../../../shared/types';
+import { patientRepositoryAdapter } from '../../adapters/patient-repository-adapter';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
-import { createErrorResponse } from '../../utils/errors';
+import { ensureUnlocked } from '../../services/security';
+import { executeGetAllPatientsUseCase } from '../../use-cases/patients/get-all-patients';
 import { logger } from '../../utils/logger';
 
 export function registerPatientHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.PATIENTS_GET_ALL, async () => {
     try {
+      ensureUnlocked();
       logger.debug('Getting all patients');
-      return dbManager.getAllPatients();
+      auditService.log('read', 'patient', undefined, 'Retrieved all patients');
+      return executeGetAllPatientsUseCase({ patientRepository: patientRepositoryAdapter });
     } catch (error) {
       logger.error('Failed to get all patients', error);
       throw error;
@@ -24,7 +28,9 @@ export function registerPatientHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.PATIENTS_GET_BY_ID, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.debug('Getting patient by ID', { id });
+      auditService.log('read', 'patient', id, 'Retrieved patient');
       return dbManager.getPatientById(id);
     } catch (error) {
       logger.error('Failed to get patient by ID', error, { id });
@@ -34,6 +40,7 @@ export function registerPatientHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.PATIENTS_CREATE, async (_event, patient: CreatePatientInput) => {
     try {
+      ensureUnlocked();
       logger.info('Creating patient');
       const created = dbManager.createPatient(patient);
       auditService.log('create', 'patient', created.id);
@@ -48,6 +55,7 @@ export function registerPatientHandlers(): void {
     IPC_CHANNELS.PATIENTS_UPDATE,
     async (_event, id: number, patient: UpdatePatientInput) => {
       try {
+        ensureUnlocked();
         logger.info('Updating patient', { id });
         const updated = dbManager.updatePatient(id, patient);
         auditService.log('update', 'patient', id);
@@ -61,6 +69,7 @@ export function registerPatientHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.PATIENTS_DELETE, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.info('Deleting patient (GDPR-compliant)', { id });
       // GDPR-compliant deletion: anonymize patient data in invoices/quotes before deleting
       dbManager.anonymizePatientInInvoices(id);

@@ -4,20 +4,24 @@
 
 import { ipcMain } from 'electron';
 
-import { dbManager } from '../../services/data';
-// Lazy load PDF services - they import heavy libraries
-let pdfServices: typeof import('../../services/pdf') | null = null;
-import { IPC_CHANNELS } from '../../config/constants';
-import { auditService } from '../../services/audit/audit';
-import { createErrorResponse, getErrorMessage } from '../../utils/errors';
-import { logger } from '../../utils/logger';
 import type { BillingInfo } from '../../../shared/types/pdf';
 import type { UpdateQuoteInput } from '../../../shared/types/quote';
+import { IPC_CHANNELS } from '../../config/constants';
+import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
+import { ensureUnlocked } from '../../services/security';
+import { createErrorResponse, getErrorMessage } from '../../utils/errors';
+import { logger } from '../../utils/logger';
+
+// Lazy load PDF services - they import heavy libraries
+let pdfServices: typeof import('../../services/pdf') | null = null;
 
 export function registerQuoteHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.QUOTES_GET_ALL, async () => {
     try {
+      ensureUnlocked();
       logger.debug('Getting all quotes');
+      auditService.log('read', 'quote', undefined, 'Retrieved all quotes');
       return dbManager.getAllQuotes();
     } catch (error) {
       logger.error('Failed to get all quotes', error);
@@ -27,7 +31,9 @@ export function registerQuoteHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.QUOTES_GET_BY_ID, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.debug('Getting quote by ID', { id });
+      auditService.log('read', 'quote', id, 'Retrieved quote');
       return dbManager.getQuoteById(id);
     } catch (error) {
       logger.error('Failed to get quote by ID', error, { id });
@@ -37,6 +43,7 @@ export function registerQuoteHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.QUOTES_GET_NEXT_IDENTIFIER, async () => {
     try {
+      ensureUnlocked();
       logger.debug('Getting next quote identifier');
       return dbManager.getNextQuoteIdentifier();
     } catch (error) {
@@ -49,6 +56,7 @@ export function registerQuoteHandlers(): void {
     IPC_CHANNELS.QUOTES_UPDATE,
     async (_event, id: number, quote: UpdateQuoteInput) => {
       try {
+        ensureUnlocked();
         logger.info('Updating quote', { id });
         const updated = dbManager.updateQuote(id, quote);
         auditService.log('update', 'quote', id);
@@ -62,6 +70,7 @@ export function registerQuoteHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.QUOTES_DELETE, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.info('Deleting quote', { id });
       const result = dbManager.deleteQuote(id);
       auditService.log('delete', 'quote', id);
@@ -74,6 +83,7 @@ export function registerQuoteHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.QUOTES_REGENERATE, async (_event, quoteId: number) => {
     try {
+      ensureUnlocked();
       logger.info('Regenerating quote PDF', { quoteId });
 
       // Lazy load PDF services
@@ -109,6 +119,7 @@ export function registerQuoteHandlers(): void {
       const billingInfo: BillingInfo = {
         patient,
         manualRecipient: quote.manualRecipient,
+        recipientDisplayFields: quote.recipientDisplayFields,
         sessions: quote.sessions,
         totalAmount: quote.totalAmount,
         totalDuration: quote.totalDuration,

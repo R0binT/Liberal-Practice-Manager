@@ -6,8 +6,13 @@ import { promisify } from 'util';
 import { app } from 'electron';
 
 import { PaymentMethod, PaymentStatus } from '../../../shared/types';
-import type { Patient, BillingSession } from '../../../shared/types/index';
-import type { BillingInfo, RecipientTopInfoSegment } from '../../../shared/types/pdf';
+import type { BillingSession } from '../../../shared/types/index';
+import type {
+  BillingInfo,
+  RecipientDisplayFields,
+  RecipientTopInfoSegment,
+} from '../../../shared/types/pdf';
+import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../../shared/types/pdf';
 
 const execAsync = promisify(exec);
 
@@ -101,7 +106,7 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
   const paymentStrings: string[] = [];
 
   Array.from(paymentGroups.entries())
-    .sort(([methodA, datesA], [methodB, datesB]) => {
+    .sort(([_methodA, datesA], [_methodB, datesB]) => {
       const earliestA = Math.min(...datesA.map(d => d.getTime()));
       const earliestB = Math.min(...datesB.map(d => d.getTime()));
       return earliestA - earliestB;
@@ -141,7 +146,8 @@ function generateLatexTemplate(billingInfo: BillingInfo, timestamp: number): str
   const strings = getLatexStrings(locale);
   const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
 
-  const sortedSessions = [...billingInfo.sessions].sort(
+  const nonCancelledSessions = billingInfo.sessions.filter(s => s.cancelled !== true);
+  const sortedSessions = [...nonCancelledSessions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
@@ -179,6 +185,56 @@ function generateLatexTemplate(billingInfo: BillingInfo, timestamp: number): str
         .map(line => line.map(seg => segmentToLatex(seg)).join(''))
         .join(' \\\\\n')
     : '';
+
+  const df: RecipientDisplayFields =
+    billingInfo.patient && billingInfo.recipientDisplayFields
+      ? { ...DEFAULT_RECIPIENT_DISPLAY_FIELDS, ...billingInfo.recipientDisplayFields }
+      : {
+          name: true,
+          address: true,
+          postalCodeCity: true,
+          phone: true,
+          email: true,
+          socialSecurityNumber: true,
+          dateOfBirth: true,
+        };
+
+  const recipientNameLatex = billingInfo.patient
+    ? df.name !== false
+      ? `\\textbf{${escapeLatex(billingInfo.patient.firstName)} ${escapeLatex(billingInfo.patient.lastName)}}\\\\`
+      : ''
+    : billingInfo.manualRecipient?.name
+      ? `\\textbf{${escapeLatex(billingInfo.manualRecipient.name)}}\\\\`
+      : '';
+  const recipientAddressLatex =
+    df.address !== false && (billingInfo.patient?.address || billingInfo.manualRecipient?.address)
+      ? `${escapeLatex(billingInfo.patient?.address || billingInfo.manualRecipient?.address || '')}\\\\`
+      : '';
+  const recipientPostalCityLatex =
+    df.postalCodeCity !== false &&
+    ((billingInfo.patient?.postalCode && billingInfo.patient?.city) ||
+      (billingInfo.manualRecipient?.postalCode && billingInfo.manualRecipient?.city))
+      ? `${escapeLatex((billingInfo.patient?.postalCode || billingInfo.manualRecipient?.postalCode || '') + ' ' + (billingInfo.patient?.city || billingInfo.manualRecipient?.city || ''))}`
+      : '';
+  const recipientPhoneLatex =
+    billingInfo.patient && df.phone && billingInfo.patient.phone
+      ? `${escapeLatex(billingInfo.patient.phone)}\\\\`
+      : '';
+  const recipientEmailLatex =
+    billingInfo.patient && df.email && billingInfo.patient.email
+      ? `${escapeLatex(billingInfo.patient.email)}\\\\`
+      : '';
+  const recipientSsLatex =
+    billingInfo.patient && df.socialSecurityNumber && billingInfo.patient.socialSecurityNumber
+      ? `${escapeLatex(billingInfo.patient.socialSecurityNumber)}\\\\`
+      : '';
+  const recipientDobLatex =
+    billingInfo.patient && df.dateOfBirth && billingInfo.patient.dateOfBirth
+      ? (() => {
+          const dob = new Date(billingInfo.patient!.dateOfBirth!);
+          return `${escapeLatex(dob.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }))}`;
+        })()
+      : '';
 
   const latex = `\\documentclass[a4paper,11pt]{article}
 \\usepackage[utf8]{inputenc}
@@ -225,12 +281,13 @@ ${billingInfo.psychologistInfo?.email ? `${escapeLatex(billingInfo.psychologistI
 \\begin{minipage}[t]{0.48\\textwidth}
 \\textcolor{bluecolor}{\\textbf{\\large DESTINATAIRE}}\\\\
 ${recipientTopInfoLatex ? `${recipientTopInfoLatex}\\\\ \\\\` : ''}
-${billingInfo.patient ? `\\textbf{${escapeLatex(billingInfo.patient.firstName)} ${escapeLatex(billingInfo.patient.lastName)}}\\\\` : ''}
-${billingInfo.manualRecipient?.name ? `\\textbf{${escapeLatex(billingInfo.manualRecipient.name)}}\\\\` : ''}
-${billingInfo.patient?.address ? `${escapeLatex(billingInfo.patient.address)}\\\\` : ''}
-${billingInfo.manualRecipient?.address ? `${escapeLatex(billingInfo.manualRecipient.address)}\\\\` : ''}
-${billingInfo.patient?.postalCode && billingInfo.patient?.city ? `${escapeLatex(billingInfo.patient.postalCode)} ${escapeLatex(billingInfo.patient.city)}` : ''}
-${billingInfo.manualRecipient?.postalCode && billingInfo.manualRecipient?.city ? `${escapeLatex(billingInfo.manualRecipient.postalCode)} ${escapeLatex(billingInfo.manualRecipient.city)}` : ''}
+${recipientNameLatex}
+${recipientAddressLatex}
+${recipientPostalCityLatex}
+${recipientPhoneLatex}
+${recipientEmailLatex}
+${recipientSsLatex}
+${recipientDobLatex}
 \\end{minipage}
 
 \\vspace{1cm}

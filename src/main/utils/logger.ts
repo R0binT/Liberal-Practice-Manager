@@ -2,6 +2,8 @@
  * Logger utility for consistent logging across the application
  */
 
+import { isApplicationLockedError } from '../services/security/context';
+
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 interface LogContext {
@@ -70,6 +72,10 @@ class Logger {
   }
 
   error(message: string, error?: Error | unknown, context?: LogContext): void {
+    if (isApplicationLockedError(error)) {
+      this.debug(`${message} (application locked)`, context);
+      return;
+    }
     const errorContext = {
       ...context,
       error:

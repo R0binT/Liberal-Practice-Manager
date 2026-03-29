@@ -14,14 +14,17 @@ import type {
   MissingAppointmentFromImport,
 } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
+import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { importPatientsFromCSV, importAppointmentsFromCSV } from '../../services/import';
-import { createErrorResponse, getErrorMessage } from '../../utils/errors';
+import { ensureUnlocked } from '../../services/security';
+import { getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
 export function registerDoctolibHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.DOCTOLIB_IMPORT_PATIENTS, async () => {
     try {
+      ensureUnlocked();
       logger.info('Starting Doctolib patients import');
 
       const result = await dialog.showOpenDialog({
@@ -159,6 +162,7 @@ export function registerDoctolibHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.DOCTOLIB_IMPORT_APPOINTMENTS, async () => {
     try {
+      ensureUnlocked();
       logger.info('Starting Doctolib appointments import');
 
       const result = await dialog.showOpenDialog({
@@ -279,10 +283,12 @@ export function registerDoctolibHandlers(): void {
               paymentMethod: appointment.paymentMethod,
               paidAt: appointment.paidAt,
             });
+            auditService.log('update', 'billing_session', existingSession.id, 'Doctolib import');
             updatedCount++;
           } else {
             // Create new appointment
-            dbManager.createBillingSession(appointment);
+            const created = dbManager.createBillingSession(appointment);
+            auditService.log('create', 'billing_session', created.id, 'Doctolib import');
             importedCount++;
           }
         } catch (error) {
@@ -344,6 +350,7 @@ export function registerDoctolibHandlers(): void {
     IPC_CHANNELS.DOCTOLIB_PROCESS_PATIENT,
     async (_event, patient: Patient, existingPatientId: number | null, shouldMerge: boolean) => {
       try {
+        ensureUnlocked();
         if (shouldMerge && existingPatientId) {
           // Merge: update existing patient
           const existingPatient = dbManager.getPatientById(existingPatientId);
@@ -366,6 +373,7 @@ export function registerDoctolibHandlers(): void {
               patient.socialSecurityNumber || existingPatient.socialSecurityNumber,
             doctolibId: patient.doctolibId || existingPatient.doctolibId, // Preserve or set Doctolib ID
           });
+          auditService.log('update', 'patient', existingPatientId, 'Doctolib import merge');
 
           logger.info('Patient merged', {
             existingId: existingPatientId,
@@ -390,6 +398,7 @@ export function registerDoctolibHandlers(): void {
             socialSecurityNumber: patient.socialSecurityNumber,
             doctolibId: patient.doctolibId,
           });
+          auditService.log('create', 'patient', newPatient.id, 'Doctolib import');
 
           logger.info('New patient created', {
             id: newPatient.id,

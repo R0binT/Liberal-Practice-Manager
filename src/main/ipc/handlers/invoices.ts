@@ -4,20 +4,24 @@
 
 import { ipcMain } from 'electron';
 
-import { dbManager } from '../../services/data';
-// Lazy load PDF services - they import heavy libraries
-let pdfServices: typeof import('../../services/pdf') | null = null;
+import type { UpdateInvoiceInput } from '../../../shared/types/invoice';
+import type { BillingInfo } from '../../../shared/types/pdf';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
+import { dbManager } from '../../services/data';
+import { ensureUnlocked } from '../../services/security';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
-import type { BillingInfo } from '../../../shared/types/pdf';
-import type { UpdateInvoiceInput } from '../../../shared/types/invoice';
+
+// Lazy load PDF services - they import heavy libraries
+let pdfServices: typeof import('../../services/pdf') | null = null;
 
 export function registerInvoiceHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.INVOICES_GET_ALL, async () => {
     try {
+      ensureUnlocked();
       logger.debug('Getting all invoices');
+      auditService.log('read', 'invoice', undefined, 'Retrieved all invoices');
       return dbManager.getAllInvoices();
     } catch (error) {
       logger.error('Failed to get all invoices', error);
@@ -27,7 +31,9 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.INVOICES_GET_BY_ID, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.debug('Getting invoice by ID', { id });
+      auditService.log('read', 'invoice', id, 'Retrieved invoice');
       return dbManager.getInvoiceById(id);
     } catch (error) {
       logger.error('Failed to get invoice by ID', error, { id });
@@ -37,6 +43,7 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.INVOICES_GET_NEXT_IDENTIFIER, async () => {
     try {
+      ensureUnlocked();
       logger.debug('Getting next invoice identifier');
       return dbManager.getNextInvoiceIdentifier();
     } catch (error) {
@@ -49,6 +56,7 @@ export function registerInvoiceHandlers(): void {
     IPC_CHANNELS.INVOICES_UPDATE,
     async (_event, id: number, invoice: UpdateInvoiceInput) => {
       try {
+        ensureUnlocked();
         logger.info('Updating invoice', { id });
         const updated = dbManager.updateInvoice(id, invoice);
         auditService.log('update', 'invoice', id);
@@ -62,6 +70,7 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.INVOICES_DELETE, async (_event, id: number) => {
     try {
+      ensureUnlocked();
       logger.info('Deleting invoice', { id });
       const result = dbManager.deleteInvoice(id);
       auditService.log('delete', 'invoice', id);
@@ -74,6 +83,7 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.INVOICES_REGENERATE, async (_event, invoiceId: number) => {
     try {
+      ensureUnlocked();
       logger.info('Regenerating invoice', { invoiceId });
 
       const invoice = dbManager.getInvoiceById(invoiceId);
@@ -107,6 +117,7 @@ export function registerInvoiceHandlers(): void {
         recipientTopInfoSegments: invoice.recipientTopInfoSegments?.length
           ? invoice.recipientTopInfoSegments
           : undefined,
+        recipientDisplayFields: invoice.recipientDisplayFields,
         sessions: invoice.sessions,
         totalAmount: invoice.totalAmount,
         totalDuration: invoice.totalDuration,

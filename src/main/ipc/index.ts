@@ -4,6 +4,7 @@
 
 import { BrowserWindow } from 'electron';
 
+import { registerAuthHandlers } from './handlers/auth';
 import { registerBillingHandlers } from './handlers/billing';
 import { registerDataHandlers } from './handlers/data';
 import { registerDoctolibHandlers } from './handlers/doctolib';
@@ -15,11 +16,13 @@ import { registerPDFHandlers, setMainWindow } from './handlers/pdf';
 import { registerPractitionerHandlers } from './handlers/practitioner';
 import { registerQuoteHandlers } from './handlers/quotes';
 import { registerShellHandlers } from './handlers/shell';
+import { registerSyncHandlers } from './handlers/sync';
 
 /**
  * Register all IPC handlers
  */
 export function registerAllHandlers(): void {
+  registerAuthHandlers();
   registerPatientHandlers();
   registerBillingHandlers();
   registerPDFHandlers();
@@ -31,6 +34,7 @@ export function registerAllHandlers(): void {
   registerShellHandlers();
   registerEmailHandlers();
   registerGdprHandlers();
+  registerSyncHandlers();
 }
 
 /**

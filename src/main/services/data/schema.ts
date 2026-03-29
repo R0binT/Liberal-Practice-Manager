@@ -1,138 +1,15 @@
 /**
  * SQLite schema for the application database.
- * Used by DatabaseManager and by scripts (seed, wipe) that need the DB path without Electron.
+ * Schema SQL from shared package; path logic is Electron/Node-specific.
  */
 
-import os from 'node:os';
-import path from 'node:path';
+import { DB_FILENAME, SCHEMA_MIGRATIONS, SCHEMA_SQL } from '@practice-manager/shared';
 
-export const DB_FILENAME = 'facturation.db';
+export { DB_FILENAME, SCHEMA_MIGRATIONS, SCHEMA_SQL };
 
-/**
- * Get the database file path for use in scripts (no Electron).
- * Matches Electron's app.getPath('userData') logic.
- */
-export function getDbPathForScripts(): string {
-  const userDataPath =
-    process.platform === 'win32'
-      ? path.join(os.homedir(), 'AppData', 'Roaming', 'Gestionnaire Cabinet Liberal')
-      : process.platform === 'darwin'
-        ? path.join(os.homedir(), 'Library', 'Application Support', 'Gestionnaire Cabinet Liberal')
-        : path.join(os.homedir(), '.config', 'Gestionnaire Cabinet Liberal');
-  return path.join(userDataPath, DB_FILENAME);
-}
-
-export const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS patients (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  first_name TEXT NOT NULL,
-  last_name TEXT NOT NULL,
-  date_of_birth TEXT,
-  address TEXT,
-  city TEXT,
-  postal_code TEXT,
-  phone TEXT,
-  email TEXT,
-  social_security_number TEXT,
-  doctolib_id TEXT,
-  notes TEXT,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS billing_sessions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  patient_id INTEGER NOT NULL,
-  date TEXT NOT NULL,
-  duration INTEGER NOT NULL,
-  price REAL NOT NULL,
-  quantity INTEGER,
-  notes TEXT,
-  payment_status TEXT,
-  payment_method TEXT,
-  paid_at TEXT,
-  cancelled INTEGER DEFAULT 0,
-  created_at TEXT NOT NULL,
-  FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS practitioner (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  name TEXT,
-  title TEXT,
-  address TEXT,
-  city TEXT,
-  postal_code TEXT,
-  phone TEXT,
-  email TEXT,
-  siret TEXT,
-  adeli TEXT,
-  signature_path TEXT,
-  updated_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS invoices (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  patient_id INTEGER,
-  patient_name TEXT,
-  manual_recipient TEXT,
-  recipient_top_info_segments TEXT,
-  sessions TEXT NOT NULL,
-  total_amount REAL NOT NULL,
-  total_duration INTEGER NOT NULL,
-  period_start TEXT,
-  period_end TEXT,
-  created_at TEXT NOT NULL,
-  saved_path TEXT,
-  payment_status TEXT,
-  payment_method TEXT,
-  paid_at TEXT,
-  invoice_identifier TEXT
-);
-
-CREATE TABLE IF NOT EXISTS quotes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  patient_id INTEGER,
-  patient_name TEXT,
-  manual_recipient TEXT,
-  sessions TEXT NOT NULL,
-  total_amount REAL NOT NULL,
-  total_duration INTEGER NOT NULL,
-  created_at TEXT NOT NULL,
-  saved_path TEXT,
-  quote_validity_days INTEGER,
-  payment_conditions TEXT,
-  quote_identifier TEXT
-);
-
-CREATE TABLE IF NOT EXISTS meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS audit_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  timestamp TEXT NOT NULL,
-  action TEXT NOT NULL,
-  entity_type TEXT NOT NULL,
-  entity_id INTEGER,
-  details TEXT,
-  created_at TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
-CREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);
-CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
-CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
-CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);
-CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
-`;
-
-/**
- * Schema migration SQL statements.
- * Each migration checks for existence before applying.
- */
-export const SCHEMA_MIGRATIONS: string[] = [
-  // Add consent_given_at column to patients table
-  `ALTER TABLE patients ADD COLUMN consent_given_at TEXT`,
-];
+export {
+  APP_USER_DATA_DIR_NAME,
+  getAllAppUserDataPathCandidates,
+  getCanonicalUserDataPath,
+  getDbPathForScripts,
+} from './user-data-locations';

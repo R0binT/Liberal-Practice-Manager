@@ -7,6 +7,11 @@ import started from 'electron-squirrel-startup';
 
 import { registerAllHandlers, setMainWindowForHandlers } from './ipc';
 import { dbManager } from './services/data';
+import {
+  getCanonicalUserDataPath,
+  migrateLegacyUserDataDirIfNeeded,
+} from './services/data/user-data-locations';
+import { registerOsTriggeredSessionLock } from './services/security/os-session-lock';
 import { logger } from './utils/logger';
 import { createMainWindow, createContextMenu } from './utils/window';
 
@@ -14,6 +19,11 @@ import { createMainWindow, createContextMenu } from './utils/window';
 if (started) {
   app.quit();
 }
+
+app.setPath('userData', getCanonicalUserDataPath());
+migrateLegacyUserDataDirIfNeeded((message, context) => {
+  logger.info(message, context);
+});
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -24,6 +34,7 @@ function createWindow(): void {
   try {
     mainWindow = createMainWindow();
     setMainWindowForHandlers(mainWindow);
+    registerOsTriggeredSessionLock(() => mainWindow);
 
     // Create and attach context menu for input fields
     // Defer context menu creation to not block window creation
@@ -80,11 +91,9 @@ async function initializeApp(): Promise<void> {
     // This prevents blocking the UI thread during startup
     setImmediate(async () => {
       try {
-        await dbManager.initialize();
+        await dbManager.ensureInitialized();
         logger.info('Database initialized');
-        // Notify the renderer that the database is ready so it can (re)load data
-        // This is critical after a legacy JSON migration where data is imported
-        // after the renderer has already mounted and fetched empty results
+        // Notify the renderer that the database is ready so it can load data
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('db:ready');
         }

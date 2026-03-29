@@ -5,9 +5,10 @@ import path from 'node:path';
 import { app, dialog, BrowserWindow } from 'electron';
 import PDFDocument from 'pdfkit';
 
-import type { Patient, BillingSession } from '../../../shared/types';
+import type { BillingSession } from '../../../shared/types';
 import { PaymentMethod, PaymentStatus } from '../../../shared/types';
-import type { BillingInfo } from '../../../shared/types/pdf';
+import type { BillingInfo, RecipientDisplayFields } from '../../../shared/types/pdf';
+import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../../shared/types/pdf';
 
 // Get font paths - prioritize local Calibri fonts in the project
 function getFontPaths(): { regular: string; bold: string } | null {
@@ -73,7 +74,7 @@ function getFontPaths(): { regular: string; bold: string } | null {
 
 // Note: Font registration is now done directly in generateBillingPDF
 // This function is kept for backwards compatibility but is no longer used
-function registerFonts(doc: PDFKit.PDFDocument): boolean {
+function _registerFonts(doc: PDFKit.PDFDocument): boolean {
   const fontPaths = getFontPaths();
 
   if (fontPaths) {
@@ -187,7 +188,7 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
   const paymentStrings: string[] = [];
 
   Array.from(paymentGroups.entries())
-    .sort(([methodA, datesA], [methodB, datesB]) => {
+    .sort(([_methodA, datesA], [_methodB, datesB]) => {
       // Sort by earliest date in each group
       const earliestA = Math.min(...datesA.map(d => d.getTime()));
       const earliestB = Math.min(...datesB.map(d => d.getTime()));
@@ -395,7 +396,8 @@ EndFontMetrics
         });
 
         // Sort sessions by date
-        const sortedSessions = [...billingInfo.sessions].sort(
+        const nonCancelledSessions = billingInfo.sessions.filter(s => s.cancelled !== true);
+        const sortedSessions = [...nonCancelledSessions].sort(
           (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
         );
 
@@ -405,7 +407,7 @@ EndFontMetrics
         const contentWidth = pageWidth - margin * 2;
 
         // Generate invoice number
-        const invoiceNumber = generateInvoiceNumber(billingInfo.invoiceDate);
+        const _invoiceNumber = generateInvoiceNumber(billingInfo.invoiceDate);
 
         // Blue color for headings (matching design)
         const blueColor = '#00a3c4'; // Blue/teal color for headings
@@ -435,7 +437,7 @@ EndFontMetrics
         const rightX = margin + columnWidth + 20;
 
         // Left column: EMETTEUR
-        const emitterStartY = currentY;
+        const _emitterStartY = currentY;
         const columnStartY = currentY; // Save for both columns to align
 
         doc.fillColor(blueColor).fontSize(12).font(fontBold).text('EMETTEUR', leftX, currentY);
@@ -502,19 +504,32 @@ EndFontMetrics
           currentY += 8;
         }
 
-        // Use patient or manual recipient
+        // Use patient or manual recipient - respect recipientDisplayFields when patient is selected
+        const df: RecipientDisplayFields =
+          billingInfo.patient && billingInfo.recipientDisplayFields
+            ? { ...DEFAULT_RECIPIENT_DISPLAY_FIELDS, ...billingInfo.recipientDisplayFields }
+            : {
+                name: true,
+                address: true,
+                postalCodeCity: true,
+                phone: true,
+                email: true,
+                socialSecurityNumber: true,
+                dateOfBirth: true,
+              };
+
         const recipientName = billingInfo.patient
           ? `${billingInfo.patient.firstName} ${billingInfo.patient.lastName}`
           : billingInfo.manualRecipient?.name || '';
 
-        if (recipientName) {
+        if (recipientName && df.name !== false) {
           doc.fillColor('black').font(fontBold).fontSize(10).text(recipientName, rightX, currentY);
           currentY += 15;
         }
 
         const recipientAddress =
           billingInfo.patient?.address || billingInfo.manualRecipient?.address;
-        if (recipientAddress) {
+        if (recipientAddress && df.address !== false) {
           doc
             .font(fontRegular)
             .fontSize(10)
@@ -526,13 +541,56 @@ EndFontMetrics
         const recipientPostalCode =
           billingInfo.patient?.postalCode || billingInfo.manualRecipient?.postalCode;
         const recipientCity = billingInfo.patient?.city || billingInfo.manualRecipient?.city;
-        if (recipientPostalCode && recipientCity) {
+        if (recipientPostalCode && recipientCity && df.postalCodeCity !== false) {
           doc
             .font(fontRegular)
             .fontSize(10)
             .fillColor('black')
             .text(`${recipientPostalCode} ${recipientCity}`, rightX, currentY);
           currentY += 15;
+        }
+
+        // Additional recipient fields (only for patient, when explicitly enabled)
+        if (billingInfo.patient) {
+          if (df.phone && billingInfo.patient.phone) {
+            doc
+              .font(fontRegular)
+              .fontSize(10)
+              .fillColor('black')
+              .text(billingInfo.patient.phone, rightX, currentY);
+            currentY += 15;
+          }
+          if (df.email && billingInfo.patient.email) {
+            doc
+              .font(fontRegular)
+              .fontSize(10)
+              .fillColor('black')
+              .text(billingInfo.patient.email, rightX, currentY);
+            currentY += 15;
+          }
+          if (df.socialSecurityNumber && billingInfo.patient.socialSecurityNumber) {
+            doc
+              .font(fontRegular)
+              .fontSize(10)
+              .fillColor('black')
+              .text(billingInfo.patient.socialSecurityNumber, rightX, currentY);
+            currentY += 15;
+          }
+          if (df.dateOfBirth && billingInfo.patient.dateOfBirth) {
+            const dob = new Date(billingInfo.patient.dateOfBirth);
+            const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
+            const formattedDob = dob.toLocaleDateString(dateLocale, {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            });
+            doc
+              .font(fontRegular)
+              .fontSize(10)
+              .fillColor('black')
+              .text(formattedDob, rightX, currentY);
+            currentY += 15;
+          }
         }
 
         // Date at fixed position below emitter info
@@ -558,7 +616,7 @@ EndFontMetrics
         // Fixed position to ensure consistent spacing regardless of content
         const tableStartY = 280; // Fixed Y position for table start
         currentY = tableStartY;
-        const tableWidth = contentWidth;
+        const _tableWidth = contentWidth;
 
         // Adjust column widths based on document type
         const isQuote = billingInfo.documentType === 'quote';

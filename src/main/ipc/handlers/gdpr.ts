@@ -19,6 +19,7 @@ import { DEFAULT_RETENTION_SETTINGS } from '../../../shared/types/gdpr';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
+import { ensureUnlocked } from '../../services/security';
 import { logger } from '../../utils/logger';
 
 const RETENTION_SETTINGS_KEY = 'retention_settings';
@@ -39,6 +40,7 @@ export function registerGdprHandlers(): void {
   // --- Audit log ---
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_AUDIT_LOG, async (_event, filters?: AuditLogFilters) => {
     try {
+      ensureUnlocked();
       return auditService.getLog(filters);
     } catch (error) {
       logger.error('Failed to get audit log', error);
@@ -50,6 +52,7 @@ export function registerGdprHandlers(): void {
     IPC_CHANNELS.GDPR_GET_AUDIT_LOG_COUNT,
     async (_event, filters?: AuditLogFilters) => {
       try {
+        ensureUnlocked();
         return auditService.getLogCount(filters);
       } catch (error) {
         logger.error('Failed to get audit log count', error);
@@ -61,6 +64,7 @@ export function registerGdprHandlers(): void {
   // --- Patient data export (Right to portability, Art. 20) ---
   ipcMain.handle(IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA, async (_event, patientId: number) => {
     try {
+      ensureUnlocked();
       logger.info('Exporting patient data for GDPR portability', { patientId });
 
       const patient = dbManager.getPatientById(patientId);
@@ -114,6 +118,7 @@ export function registerGdprHandlers(): void {
   // --- Patient data erasure (Right to erasure, Art. 17) ---
   ipcMain.handle(IPC_CHANNELS.GDPR_DELETE_PATIENT_DATA, async (_event, patientId: number) => {
     try {
+      ensureUnlocked();
       logger.info('GDPR erasure requested', { patientId });
 
       const patient = dbManager.getPatientById(patientId);
@@ -135,6 +140,8 @@ export function registerGdprHandlers(): void {
       }
 
       // Anonymize patient data in invoices and quotes (retain for legal obligations)
+      dbManager.anonymizePatientInInvoiceSessions(patientId);
+      dbManager.anonymizePatientInQuoteSessions(patientId);
       dbManager.anonymizePatientInInvoices(patientId);
       dbManager.anonymizePatientInQuotes(patientId);
 
@@ -155,6 +162,7 @@ export function registerGdprHandlers(): void {
   // --- Retention settings ---
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_RETENTION_SETTINGS, async () => {
     try {
+      ensureUnlocked();
       return getRetentionSettings();
     } catch (error) {
       logger.error('Failed to get retention settings', error);
@@ -166,6 +174,7 @@ export function registerGdprHandlers(): void {
     IPC_CHANNELS.GDPR_UPDATE_RETENTION_SETTINGS,
     async (_event, settings: RetentionSettings) => {
       try {
+        ensureUnlocked();
         dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(settings));
         auditService.log('update', 'system', undefined, 'Retention settings updated');
         return { success: true };
@@ -178,6 +187,7 @@ export function registerGdprHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW, async (): Promise<RetentionPreview> => {
     try {
+      ensureUnlocked();
       const settings = getRetentionSettings();
       if (!settings.enabled) {
         return { expiredPatientIds: [], expiredAuditLogCount: 0 };
@@ -197,25 +207,122 @@ export function registerGdprHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.GDPR_APPLY_RETENTION, async () => {
     try {
+      ensureUnlocked();
       const settings = getRetentionSettings();
       if (!settings.enabled) {
         return { success: false, error: 'Retention is not enabled' };
       }
 
+      // Compute expirations using configured retention periods
+      const expiredPatientIds = dbManager.getExpiredPatientIds(settings.patientRetentionMonths);
+
+      let deletedPatientsCount = 0;
+      let deletedInvoicePdfsCount = 0;
+      let deletedQuotePdfsCount = 0;
+
+      // Expire patient data by:
+      // 1) deleting the patient record (billing sessions cascade)
+      // 2) expiring patient-identifying data inside invoices/quotes that must be kept
+      //    for legal obligations (anonymize + delete saved PDFs)
+      for (const patientId of expiredPatientIds) {
+        // Delete PDF files associated with this patient's invoices and quotes.
+        // PDFs may still contain patient personal data, so they should be removed
+        // as soon as the patient record is retired by retention.
+        const invoicePaths = dbManager.getInvoiceSavedPathsByPatient(patientId);
+        const quotePaths = dbManager.getQuoteSavedPathsByPatient(patientId);
+        for (const filePath of invoicePaths) {
+          try {
+            if (fs.existsSync(filePath)) {
+              fs.unlinkSync(filePath);
+              deletedInvoicePdfsCount += 1;
+            }
+          } catch {
+            // Best-effort file deletion (PDF might already be removed)
+          }
+        }
+
+        for (const filePath of quotePaths) {
+          try {
+            if (fs.existsSync(filePath)) {
+              fs.unlinkSync(filePath);
+              deletedQuotePdfsCount += 1;
+            }
+          } catch {
+            // Best-effort file deletion (PDF might already be removed)
+          }
+        }
+
+        // Anonymize patient data inside invoices and quotes while keeping the records.
+        dbManager.anonymizePatientInInvoiceSessions(patientId);
+        dbManager.anonymizePatientInQuoteSessions(patientId);
+        dbManager.anonymizePatientInInvoices(patientId);
+        dbManager.anonymizePatientInQuotes(patientId);
+
+        // Delete patient (cascades to billing_sessions)
+        const deleted = dbManager.deletePatient(patientId);
+        if (deleted) deletedPatientsCount += 1;
+      }
+
+      // Delete expired invoices and quotes (and best-effort delete remaining PDFs)
+      const expiredInvoices = dbManager.getExpiredInvoiceRecords(settings.invoiceRetentionMonths);
+      const expiredQuotes = dbManager.getExpiredQuoteRecords(settings.invoiceRetentionMonths);
+
+      for (const invoice of expiredInvoices) {
+        if (!invoice.savedPath) continue;
+        try {
+          if (fs.existsSync(invoice.savedPath)) {
+            fs.unlinkSync(invoice.savedPath);
+            deletedInvoicePdfsCount += 1;
+          }
+        } catch {
+          // Best-effort file deletion (PDF might already be removed)
+        }
+      }
+
+      for (const quote of expiredQuotes) {
+        if (!quote.savedPath) continue;
+        try {
+          if (fs.existsSync(quote.savedPath)) {
+            fs.unlinkSync(quote.savedPath);
+            deletedQuotePdfsCount += 1;
+          }
+        } catch {
+          // Best-effort file deletion (PDF might already be removed)
+        }
+      }
+
+      const deletedInvoicesCount = dbManager.deleteInvoicesByIds(expiredInvoices.map(i => i.id));
+      const deletedQuotesCount = dbManager.deleteQuotesByIds(expiredQuotes.map(q => q.id));
+
       // Purge expired audit logs
       const purgedLogs = dbManager.purgeExpiredAuditLogs(settings.auditLogRetentionMonths);
 
       // Update last cleanup date
-      settings.lastCleanupDate = new Date().toISOString();
-      dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(settings));
+      const updatedSettings: RetentionSettings = {
+        ...settings,
+        lastCleanupDate: new Date().toISOString(),
+      };
+      dbManager.setMetaValue(RETENTION_SETTINGS_KEY, JSON.stringify(updatedSettings));
 
       auditService.log(
         'delete',
         'system',
         undefined,
-        `Retention cleanup: ${purgedLogs} audit log entries purged`
+        `Retention cleanup: deleted ${deletedPatientsCount} patients, ` +
+          `${deletedInvoicesCount} invoices, ${deletedQuotesCount} quotes; ` +
+          `purged ${purgedLogs} audit log entries; PDFs deleted: ` +
+          `invoices=${deletedInvoicePdfsCount}, quotes=${deletedQuotePdfsCount}`
       );
-      return { success: true, purgedLogs };
+
+      return {
+        success: true,
+        purgedLogs,
+        deletedPatientsCount,
+        deletedInvoicesCount,
+        deletedQuotesCount,
+        deletedInvoicePdfsCount,
+        deletedQuotePdfsCount,
+      };
     } catch (error) {
       logger.error('Failed to apply retention', error);
       return { success: false, error: 'Retention cleanup failed' };
@@ -225,6 +332,7 @@ export function registerGdprHandlers(): void {
   // --- DPIA ---
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_DPIA, async () => {
     try {
+      ensureUnlocked();
       const raw = dbManager.getMetaValue(DPIA_KEY);
       return raw ? (JSON.parse(raw) as DpiaData) : null;
     } catch (error) {
@@ -235,6 +343,7 @@ export function registerGdprHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.GDPR_SAVE_DPIA, async (_event, data: DpiaData) => {
     try {
+      ensureUnlocked();
       data.lastUpdated = new Date().toISOString();
       dbManager.setMetaValue(DPIA_KEY, JSON.stringify(data));
       auditService.log('update', 'system', undefined, 'DPIA updated');
@@ -248,6 +357,7 @@ export function registerGdprHandlers(): void {
   // --- ROPA ---
   ipcMain.handle(IPC_CHANNELS.GDPR_GET_ROPA, async () => {
     try {
+      ensureUnlocked();
       const raw = dbManager.getMetaValue(ROPA_KEY);
       return raw ? (JSON.parse(raw) as RopaData) : null;
     } catch (error) {
@@ -258,6 +368,7 @@ export function registerGdprHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.GDPR_SAVE_ROPA, async (_event, data: RopaData) => {
     try {
+      ensureUnlocked();
       data.lastUpdated = new Date().toISOString();
       dbManager.setMetaValue(ROPA_KEY, JSON.stringify(data));
       auditService.log('update', 'system', undefined, 'ROPA updated');
