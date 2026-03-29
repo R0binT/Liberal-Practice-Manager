@@ -1,5 +1,4 @@
 /**
- * @deprecated Use types from ./types/index instead
- * This file is kept for backward compatibility during migration
+ * Re-exports from shared package
  */
-export * from './types/index';
+export * from '@practice-manager/shared';
