@@ -1,0 +1,424 @@
+/**
+ * Patient domain types
+ */
+interface Patient {
+    id?: number;
+    firstName: string;
+    lastName: string;
+    dateOfBirth?: string;
+    address?: string;
+    city?: string;
+    postalCode?: string;
+    phone?: string;
+    email?: string;
+    socialSecurityNumber?: string;
+    doctolibId?: string;
+    notes?: string;
+    consentGivenAt?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+type CreatePatientInput = Omit<Patient, 'id' | 'createdAt' | 'updatedAt'>;
+type UpdatePatientInput = Partial<Omit<Patient, 'id' | 'createdAt'>>;
+
+/**
+ * Billing domain types
+ */
+declare const PaymentStatus: {
+    readonly UNPAID: "unpaid";
+    readonly PAID: "paid";
+};
+type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
+declare const PaymentMethod: {
+    readonly CASH: "cash";
+    readonly CREDIT_CARD: "credit_card";
+    readonly CHECK: "check";
+    readonly BANK_TRANSFER: "bank_transfer";
+    readonly OTHER: "other";
+};
+type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
+interface BillingSession {
+    id?: number;
+    patientId: number;
+    date: string;
+    duration: number;
+    price: number;
+    quantity?: number;
+    notes?: string;
+    createdAt?: string;
+    paymentStatus?: PaymentStatus;
+    paymentMethod?: PaymentMethod;
+    paidAt?: string;
+    cancelled?: boolean;
+}
+interface BillingSessionWithPatient extends BillingSession {
+    patient: {
+        id: number;
+        firstName: string;
+        lastName: string;
+    };
+}
+type CreateBillingSessionInput = Omit<BillingSession, 'id' | 'createdAt'>;
+type UpdateBillingSessionInput = Partial<Omit<BillingSession, 'id' | 'createdAt'>>;
+
+/**
+ * Practitioner domain types
+ */
+interface Practitioner {
+    id?: number;
+    name?: string;
+    title?: string;
+    address?: string;
+    city?: string;
+    postalCode?: string;
+    phone?: string;
+    email?: string;
+    siret?: string;
+    adeli?: string;
+    signaturePath?: string;
+    updatedAt?: string;
+}
+type UpdatePractitionerInput = Partial<Omit<Practitioner, 'id'>>;
+interface PractitionerInfo {
+    name?: string;
+    title?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    siret?: string;
+    adeli?: string;
+}
+
+/**
+ * PDF generation types
+ */
+
+interface ManualRecipientInfo {
+    name?: string;
+    address?: string;
+    postalCode?: string;
+    city?: string;
+}
+interface RecipientTopInfoSegment {
+    text: string;
+    bold?: boolean;
+    color?: string;
+}
+interface RecipientDisplayFields {
+    name?: boolean;
+    address?: boolean;
+    postalCodeCity?: boolean;
+    phone?: boolean;
+    email?: boolean;
+    socialSecurityNumber?: boolean;
+    dateOfBirth?: boolean;
+}
+declare const DEFAULT_RECIPIENT_DISPLAY_FIELDS: RecipientDisplayFields;
+interface BillingInfo {
+    patient?: Patient;
+    manualRecipient?: ManualRecipientInfo;
+    recipientTopInfoSegments?: RecipientTopInfoSegment[][];
+    recipientDisplayFields?: RecipientDisplayFields;
+    sessions: BillingSession[];
+    totalAmount: number;
+    totalDuration: number;
+    periodStart?: string;
+    periodEnd?: string;
+    psychologistInfo?: PractitionerInfo;
+    signaturePath?: string;
+    invoiceId?: number;
+    invoiceDate?: string;
+    invoiceIdentifier?: string;
+    documentType?: 'invoice' | 'quote';
+    locale?: string;
+    quoteValidityDays?: number;
+    paymentConditions?: string;
+}
+interface PDFGenerationResult {
+    success: boolean;
+    path?: string;
+    error?: string;
+}
+
+/**
+ * Invoice domain types
+ */
+
+interface Invoice {
+    id?: number;
+    patientId?: number;
+    patientName?: string;
+    manualRecipient?: ManualRecipientInfo;
+    recipientTopInfoSegments?: RecipientTopInfoSegment[][];
+    recipientDisplayFields?: RecipientDisplayFields;
+    sessions: BillingSession[];
+    totalAmount: number;
+    totalDuration: number;
+    periodStart?: string;
+    periodEnd?: string;
+    createdAt: string;
+    savedPath?: string;
+    paymentStatus?: PaymentStatus;
+    paymentMethod?: PaymentMethod;
+    paidAt?: string;
+    invoiceIdentifier?: string;
+}
+type CreateInvoiceInput = Omit<Invoice, 'id' | 'createdAt' | 'invoiceIdentifier'>;
+type UpdateInvoiceInput = Partial<Omit<Invoice, 'id' | 'createdAt' | 'invoiceIdentifier'>>;
+
+/**
+ * Quote domain types
+ */
+
+interface Quote {
+    id?: number;
+    patientId?: number;
+    patientName?: string;
+    manualRecipient?: ManualRecipientInfo;
+    recipientDisplayFields?: RecipientDisplayFields;
+    sessions: BillingSession[];
+    totalAmount: number;
+    totalDuration: number;
+    createdAt: string;
+    savedPath?: string;
+    quoteValidityDays?: number;
+    paymentConditions?: string;
+    quoteIdentifier?: string;
+}
+type CreateQuoteInput = Omit<Quote, 'id' | 'createdAt' | 'quoteIdentifier'>;
+type UpdateQuoteInput = Partial<Omit<Quote, 'id' | 'createdAt' | 'quoteIdentifier'>>;
+
+/**
+ * Common types and utilities
+ */
+
+declare const ViewName: {
+    readonly PATIENTS: "patients";
+    readonly PATIENT_FORM: "patient-form";
+    readonly PATIENT_DETAIL: "patient-detail";
+    readonly BILLING: "billing";
+    readonly QUOTES: "quotes";
+    readonly QUOTES_HISTORY: "quotes-history";
+    readonly PRACTITIONER: "practitioner";
+    readonly INVOICE_HISTORY: "invoice-history";
+    readonly APPOINTMENTS: "appointments";
+    readonly APPOINTMENT_FORM: "appointment-form";
+    readonly SETTINGS: "settings";
+    readonly EMAIL_CONFIG: "email-config";
+    readonly MONTHLY_REVENUE: "monthly-revenue";
+    readonly GDPR: "gdpr";
+};
+type ViewName = (typeof ViewName)[keyof typeof ViewName];
+interface ApiResponse<T = unknown> {
+    success: boolean;
+    data?: T;
+    error?: string;
+}
+interface FileOperationResult {
+    success: boolean;
+    path?: string;
+    cancelled?: boolean;
+    error?: string;
+}
+interface MissingAppointmentFromImport {
+    id: number;
+    patientId: number;
+    date: string;
+    duration: number;
+    price: number;
+    patient: {
+        id: number;
+        firstName: string;
+        lastName: string;
+    };
+}
+interface ImportResult {
+    success: boolean;
+    cancelled?: boolean;
+    imported?: number;
+    updated?: number;
+    errors?: number;
+    error?: string;
+    missingFromImport?: MissingAppointmentFromImport[];
+    matches?: PatientImportMatch[];
+}
+interface PatientImportMatch {
+    importedPatient: Patient;
+    existingPatient?: Patient;
+    matchType: 'doctolibId' | 'name' | 'none';
+}
+
+/**
+ * Email domain types
+ */
+interface EmailConfigStatus {
+    connected: boolean;
+    email?: string;
+}
+interface SendEmailInput {
+    to: string;
+    subject: string;
+    body: string;
+    html?: string;
+    attachmentPath?: string;
+    attachmentName?: string;
+    patientId?: number;
+}
+interface EmailResult {
+    success: boolean;
+    error?: string;
+}
+interface EmailTemplates {
+    invoice?: {
+        subject: string;
+        body: string;
+    };
+    quote?: {
+        subject: string;
+        body: string;
+    };
+}
+
+/**
+ * GDPR compliance types
+ */
+
+interface AuditLogEntry {
+    id: number;
+    timestamp: string;
+    action: AuditAction;
+    entityType: AuditEntityType;
+    entityId?: number;
+    details?: string;
+    createdAt: string;
+}
+type AuditAction = 'create' | 'read' | 'update' | 'delete' | 'export' | 'import' | 'login' | 'logout' | 'encrypt' | 'erasure';
+type AuditEntityType = 'patient' | 'billing_session' | 'invoice' | 'quote' | 'practitioner' | 'system' | 'auth';
+interface AuditLogFilters {
+    startDate?: string;
+    endDate?: string;
+    action?: AuditAction;
+    entityType?: AuditEntityType;
+    entityId?: number;
+    limit?: number;
+    offset?: number;
+}
+interface RetentionSettings {
+    enabled: boolean;
+    patientRetentionMonths: number;
+    invoiceRetentionMonths: number;
+    auditLogRetentionMonths: number;
+    autoDeleteEnabled: boolean;
+    lastCleanupDate?: string;
+}
+declare const DEFAULT_RETENTION_SETTINGS: RetentionSettings;
+interface RetentionPreview {
+    expiredPatientIds: number[];
+    expiredAuditLogCount: number;
+}
+interface PatientDataExport {
+    exportDate: string;
+    patient: Patient;
+    billingSessions: BillingSession[];
+    invoices: Invoice[];
+    quotes: Quote[];
+    auditLog: AuditLogEntry[];
+    consentGivenAt?: string;
+}
+interface DpiaData {
+    lastUpdated?: string;
+    controllerName?: string;
+    controllerContact?: string;
+    processingDescription?: string;
+    processingPurposes?: string;
+    legalBasis?: string;
+    dataCategories?: string;
+    dataSubjects?: string;
+    retentionPeriods?: string;
+    securityMeasures?: string;
+    riskAssessment?: string;
+    riskMitigation?: string;
+    dpoConsulted?: boolean;
+    dpoComments?: string;
+}
+interface RopaData {
+    lastUpdated?: string;
+    controllerName?: string;
+    controllerAddress?: string;
+    controllerContact?: string;
+    dpoName?: string;
+    dpoContact?: string;
+    processingActivities?: RopaActivity[];
+}
+interface RopaActivity {
+    id: string;
+    name: string;
+    purpose: string;
+    legalBasis: string;
+    dataCategories: string;
+    dataSubjects: string;
+    recipients: string;
+    transfers: string;
+    retentionPeriod: string;
+    securityMeasures: string;
+}
+
+type SyncProvider = 'none' | 'http-backend';
+type SyncEntityType = 'patient' | 'billing_session' | 'invoice' | 'quote' | 'practitioner';
+type SyncOperation = 'create' | 'update' | 'delete';
+interface SyncChangeRecord {
+    readonly id: number;
+    readonly entityType: SyncEntityType;
+    readonly entityId: string;
+    readonly operation: SyncOperation;
+    readonly payload?: Record<string, unknown>;
+    readonly baseUpdatedAt?: string;
+    readonly occurredAt: string;
+    readonly attemptCount: number;
+}
+interface RemoteSyncChange {
+    readonly changeId: string;
+    readonly entityType: SyncEntityType;
+    readonly entityId: string;
+    readonly operation: SyncOperation;
+    readonly payload?: Record<string, unknown>;
+    readonly updatedAt?: string;
+}
+interface SyncStatus {
+    readonly isConfigured: boolean;
+    readonly provider: SyncProvider;
+    readonly lastSyncAt: string | null;
+    readonly pendingChanges: number;
+    readonly state: 'idle' | 'syncing' | 'error';
+    readonly errorMessage?: string;
+}
+interface SyncConfig {
+    readonly provider: Exclude<SyncProvider, 'none'>;
+    readonly endpointUrl: string;
+    readonly deviceId: string;
+    readonly authToken: string;
+}
+interface TriggerSyncResult {
+    readonly success: boolean;
+    readonly syncedAt: string | null;
+    readonly error?: string;
+    readonly pushedChanges?: number;
+    readonly pulledChanges?: number;
+    readonly remainingPending?: number;
+}
+
+/**
+ * Cross-platform constants (Electron main, renderer, mobile).
+ */
+/** Minimum length for the in-app password that wraps the encryption master key. */
+declare const MIN_APP_PASSWORD_LENGTH = 10;
+
+/**
+ * SQLite schema - shared between Electron and React Native.
+ * Platform-specific path logic stays in each app.
+ */
+declare const DB_FILENAME = "facturation.db";
+declare const SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS patients (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  first_name TEXT NOT NULL,\n  last_name TEXT NOT NULL,\n  date_of_birth TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  social_security_number TEXT,\n  doctolib_id TEXT,\n  notes TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS billing_sessions (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER NOT NULL,\n  date TEXT NOT NULL,\n  duration INTEGER NOT NULL,\n  price REAL NOT NULL,\n  quantity INTEGER,\n  notes TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  cancelled INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL,\n  FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE\n);\n\nCREATE TABLE IF NOT EXISTS practitioner (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  name TEXT,\n  title TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  siret TEXT,\n  adeli TEXT,\n  signature_path TEXT,\n  updated_at TEXT\n);\n\nCREATE TABLE IF NOT EXISTS invoices (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  recipient_top_info_segments TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  period_start TEXT,\n  period_end TEXT,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  invoice_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS quotes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  quote_validity_days INTEGER,\n  payment_conditions TEXT,\n  quote_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS meta (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS audit_log (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  timestamp TEXT NOT NULL,\n  action TEXT NOT NULL,\n  entity_type TEXT NOT NULL,\n  entity_id INTEGER,\n  details TEXT,\n  created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS sync_changes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  entity_type TEXT NOT NULL,\n  entity_id TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  payload TEXT,\n  base_updated_at TEXT,\n  occurred_at TEXT NOT NULL,\n  status TEXT NOT NULL DEFAULT 'pending',\n  attempt_count INTEGER NOT NULL DEFAULT 0,\n  last_error TEXT\n);\n\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);\nCREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);\nCREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);\nCREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);\nCREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);\nCREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);\n";
+declare const SCHEMA_MIGRATIONS: string[];
+
+export { type ApiResponse, type AuditAction, type AuditEntityType, type AuditLogEntry, type AuditLogFilters, type BillingInfo, type BillingSession, type BillingSessionWithPatient, type CreateBillingSessionInput, type CreateInvoiceInput, type CreatePatientInput, type CreateQuoteInput, DB_FILENAME, DEFAULT_RECIPIENT_DISPLAY_FIELDS, DEFAULT_RETENTION_SETTINGS, type DpiaData, type EmailConfigStatus, type EmailResult, type EmailTemplates, type FileOperationResult, type ImportResult, type Invoice, MIN_APP_PASSWORD_LENGTH, type ManualRecipientInfo, type MissingAppointmentFromImport, type PDFGenerationResult, type Patient, type PatientDataExport, type PatientImportMatch, PaymentMethod, PaymentStatus, type Practitioner, type PractitionerInfo, type Quote, type RecipientDisplayFields, type RecipientTopInfoSegment, type RemoteSyncChange, type RetentionPreview, type RetentionSettings, type RopaActivity, type RopaData, SCHEMA_MIGRATIONS, SCHEMA_SQL, type SendEmailInput, type SyncChangeRecord, type SyncConfig, type SyncEntityType, type SyncOperation, type SyncProvider, type SyncStatus, type TriggerSyncResult, type UpdateBillingSessionInput, type UpdateInvoiceInput, type UpdatePatientInput, type UpdatePractitionerInput, type UpdateQuoteInput, ViewName };

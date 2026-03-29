@@ -1,0 +1,30 @@
+{
+  "name": "@practice-manager/mobile",
+  "version": "1.0.0",
+  "description": "Liberal Practice Manager - React Native mobile app",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "powershell -ExecutionPolicy Bypass -File ./run-android.ps1",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@practice-manager/shared": "*",
+    "expo": "~52.0.0",
+    "expo-status-bar": "~2.0.0",
+    "expo-router": "~4.0.0",
+    "react": "18.3.1",
+    "react-native": "0.76.9",
+    "react-native-safe-area-context": "4.12.0",
+    "react-native-screens": "~4.4.0",
+    "expo-local-authentication": "~15.0.2",
+    "expo-sqlite": "~15.1.4",
+    "date-fns": "^4.1.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.0",
+    "@types/react": "~18.3.3",
+    "typescript": "^5.4.5"
+  },
+  "private": true
+}

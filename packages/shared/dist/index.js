@@ -1,0 +1,239 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/index.ts
+var index_exports = {};
+__export(index_exports, {
+  DB_FILENAME: () => DB_FILENAME,
+  DEFAULT_RECIPIENT_DISPLAY_FIELDS: () => DEFAULT_RECIPIENT_DISPLAY_FIELDS,
+  DEFAULT_RETENTION_SETTINGS: () => DEFAULT_RETENTION_SETTINGS,
+  MIN_APP_PASSWORD_LENGTH: () => MIN_APP_PASSWORD_LENGTH,
+  PaymentMethod: () => PaymentMethod,
+  PaymentStatus: () => PaymentStatus,
+  SCHEMA_MIGRATIONS: () => SCHEMA_MIGRATIONS,
+  SCHEMA_SQL: () => SCHEMA_SQL,
+  ViewName: () => ViewName
+});
+module.exports = __toCommonJS(index_exports);
+
+// src/types/billing.ts
+var PaymentStatus = {
+  UNPAID: "unpaid",
+  PAID: "paid"
+};
+var PaymentMethod = {
+  CASH: "cash",
+  CREDIT_CARD: "credit_card",
+  CHECK: "check",
+  BANK_TRANSFER: "bank_transfer",
+  OTHER: "other"
+};
+
+// src/types/common.ts
+var ViewName = {
+  PATIENTS: "patients",
+  PATIENT_FORM: "patient-form",
+  PATIENT_DETAIL: "patient-detail",
+  BILLING: "billing",
+  QUOTES: "quotes",
+  QUOTES_HISTORY: "quotes-history",
+  PRACTITIONER: "practitioner",
+  INVOICE_HISTORY: "invoice-history",
+  APPOINTMENTS: "appointments",
+  APPOINTMENT_FORM: "appointment-form",
+  SETTINGS: "settings",
+  EMAIL_CONFIG: "email-config",
+  MONTHLY_REVENUE: "monthly-revenue",
+  GDPR: "gdpr"
+};
+
+// src/types/gdpr.ts
+var DEFAULT_RETENTION_SETTINGS = {
+  enabled: false,
+  patientRetentionMonths: 240,
+  invoiceRetentionMonths: 120,
+  auditLogRetentionMonths: 36,
+  autoDeleteEnabled: false
+};
+
+// src/types/pdf.ts
+var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
+  name: true,
+  address: true,
+  postalCodeCity: true,
+  phone: false,
+  email: false,
+  socialSecurityNumber: false,
+  dateOfBirth: false
+};
+
+// src/constants.ts
+var MIN_APP_PASSWORD_LENGTH = 10;
+
+// src/schema.ts
+var DB_FILENAME = "facturation.db";
+var SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS patients (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  date_of_birth TEXT,
+  address TEXT,
+  city TEXT,
+  postal_code TEXT,
+  phone TEXT,
+  email TEXT,
+  social_security_number TEXT,
+  doctolib_id TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS billing_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  duration INTEGER NOT NULL,
+  price REAL NOT NULL,
+  quantity INTEGER,
+  notes TEXT,
+  payment_status TEXT,
+  payment_method TEXT,
+  paid_at TEXT,
+  cancelled INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS practitioner (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT,
+  title TEXT,
+  address TEXT,
+  city TEXT,
+  postal_code TEXT,
+  phone TEXT,
+  email TEXT,
+  siret TEXT,
+  adeli TEXT,
+  signature_path TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS invoices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER,
+  patient_name TEXT,
+  manual_recipient TEXT,
+  recipient_top_info_segments TEXT,
+  sessions TEXT NOT NULL,
+  total_amount REAL NOT NULL,
+  total_duration INTEGER NOT NULL,
+  period_start TEXT,
+  period_end TEXT,
+  created_at TEXT NOT NULL,
+  saved_path TEXT,
+  payment_status TEXT,
+  payment_method TEXT,
+  paid_at TEXT,
+  invoice_identifier TEXT
+);
+
+CREATE TABLE IF NOT EXISTS quotes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  patient_id INTEGER,
+  patient_name TEXT,
+  manual_recipient TEXT,
+  sessions TEXT NOT NULL,
+  total_amount REAL NOT NULL,
+  total_duration INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  saved_path TEXT,
+  quote_validity_days INTEGER,
+  payment_conditions TEXT,
+  quote_identifier TEXT
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  timestamp TEXT NOT NULL,
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER,
+  details TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sync_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  payload TEXT,
+  base_updated_at TEXT,
+  occurred_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  attempt_count INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
+CREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);
+CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
+CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);
+CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);
+`;
+var SCHEMA_MIGRATIONS = [
+  `ALTER TABLE patients ADD COLUMN consent_given_at TEXT`,
+  `ALTER TABLE invoices ADD COLUMN recipient_display_fields TEXT`,
+  `ALTER TABLE quotes ADD COLUMN recipient_display_fields TEXT`,
+  `CREATE TABLE IF NOT EXISTS sync_changes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    operation TEXT NOT NULL,
+    payload TEXT,
+    base_updated_at TEXT,
+    occurred_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at)`
+];
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  DB_FILENAME,
+  DEFAULT_RECIPIENT_DISPLAY_FIELDS,
+  DEFAULT_RETENTION_SETTINGS,
+  MIN_APP_PASSWORD_LENGTH,
+  PaymentMethod,
+  PaymentStatus,
+  SCHEMA_MIGRATIONS,
+  SCHEMA_SQL,
+  ViewName
+});
