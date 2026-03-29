@@ -18,6 +18,7 @@ const config: ForgeConfig = {
       'src/main/fonts/calibri.ttf',
       'src/main/fonts/calibrib.ttf',
       'resources/tinytex',
+      'scripts/windows-user-consent.ps1',
     ],
     // Performance optimizations
     // Note: asarUnpack removed as it's not a valid option in current Electron Forge version

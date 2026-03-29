@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
     sourcemap: false, // Disable sourcemaps in production for faster builds
     rollupOptions: {
       // Native modules must be required at runtime, not bundled
-      external: ['better-sqlite3'],
+      external: ['better-sqlite3', 'keytar'],
       output: {
         // Ensure fonts directory is copied
         assetFileNames: assetInfo => {

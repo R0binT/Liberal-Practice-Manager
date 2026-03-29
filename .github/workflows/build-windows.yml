@@ -22,6 +22,15 @@ jobs:
       
       - name: Install dependencies
         run: npm install
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc -p tsconfig.json --noEmit
+
+      - name: Tests
+        run: npm run test:ci
       
       - name: Setup WiX Toolset
         shell: pwsh

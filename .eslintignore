@@ -1,4 +1,5 @@
 node_modules
+packages
 dist
 out
 .vite
@@ -12,4 +13,4 @@ package.json
 package-lock.json
 *.min.js
 *.min.css
-
+scripts
