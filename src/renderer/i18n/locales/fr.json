@@ -1,5 +1,14 @@
 {
   "appTitle": "Gestionnaire Cabinet Liberal",
+  "app": {
+    "productName": "Gestionnaire Cabinet Libéral",
+    "tagline": "Patients, facturation et gestion",
+    "sidebar": "Barre latérale de l’application",
+    "openMenu": "Ouvrir le menu de navigation",
+    "closeMenu": "Fermer le menu de navigation",
+    "expandSidebar": "Afficher la barre latérale",
+    "collapseSidebar": "Masquer la barre latérale"
+  },
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -24,9 +33,30 @@
     "loading": "Chargement...",
     "error": "Erreur",
     "success": "Succès",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "reload": "Recharger",
+    "loadingError": "Erreur de chargement",
+    "loadingErrorDescription": "Une erreur s'est produite lors du chargement de l'application.",
+    "errorDetails": "Détails de l'erreur",
+    "errorLoadingComponent": "Erreur lors du chargement du composant",
+    "signature": "Signature",
+    "signaturePreview": "Aperçu de la signature",
+    "bold": "Gras",
+    "searchAndSelect": "Rechercher et sélectionner...",
+    "search": "Rechercher...",
+    "noResults": "Aucun résultat",
+    "selectDate": "Sélectionner une date...",
+    "selectDateAndTime": "Sélectionner une date et une heure...",
+    "time": "Heure",
+    "skipToContent": "Aller au contenu (raccourci clavier)",
+    "skipToContentTitle": "Pour le clavier : place le focus dans la zone principale, après le menu latéral."
+  },
+  "errors": {
+    "startupError": "Erreur au démarrage",
+    "startupErrorDescription": "L'application n'a pas pu démarrer."
   },
   "navigation": {
+    "ariaLabel": "Navigation principale",
     "patients": "Patients",
     "appointments": "Rendez-vous",
     "billing": "Facturation",
@@ -35,6 +65,7 @@
     "invoiceHistory": "Historique Factures",
     "monthlyRevenue": "Revenus Mensuels",
     "profile": "Mon Profil",
+    "emailConfig": "Configuration Email",
     "settings": "Paramètres",
     "gdpr": "RGPD",
     "group": {
@@ -150,7 +181,12 @@
     "calendar": "Calendrier",
     "noAppointments": "Aucun rendez-vous enregistré",
     "noAppointmentsFiltered": "Aucun rendez-vous trouvé avec ces filtres",
-    "cancelled": "Annulé"
+    "cancelled": "Annulé",
+    "calendarPrev": "Précédent",
+    "calendarNext": "Suivant",
+    "calendarToday": "Aujourd'hui",
+    "calendarSeeAll": "Voir tout",
+    "calendarAppointmentsFor": "Rendez-vous du {{day}} {{month}} {{year}}"
   },
   "invoices": {
     "title": "Historique des Factures",
@@ -159,6 +195,7 @@
     "deleteMessage": "Êtes-vous sûr de vouloir supprimer cette facture de l'historique ?",
     "deleteDetailTitle": "Supprimer la facture",
     "deleteDetailMessage": "Êtes-vous sûr de vouloir supprimer cette facture ?",
+    "invoiceIdentifier": "Identifiant",
     "invoiceInfo": "Informations Facture",
     "regenerate": "Réenregistrer",
     "viewDetails": "Voir les détails",
@@ -243,6 +280,8 @@
     "totalHT": "Total HT",
     "vatNote": "TVA non applicable, article 293B du CGI",
     "paymentConditions": "CONDITION DE PAIEMENT",
+    "paymentByMethodOn": "Paiement par {{method}} le {{date}}",
+    "datesAnd": " et ",
     "billed": "Facturé",
     "billedIn": "Déjà facturé dans {{count}} facture(s)",
     "markAsPaid": "Marquer comme payé",
@@ -303,7 +342,15 @@
     "identifier": "Identifiant",
     "validity": "Validité",
     "days": "jours",
-    "openFile": "Ouvrir le fichier"
+    "openFile": "Ouvrir le fichier",
+    "displayFieldsLabel": "Informations à afficher sur le document",
+    "displayName": "Nom",
+    "displayAddress": "Adresse",
+    "displayPostalCodeCity": "Code postal et ville",
+    "displayPhone": "Téléphone",
+    "displayEmail": "Email",
+    "displaySocialSecurityNumber": "N° Sécurité Sociale",
+    "displayDateOfBirth": "Date de naissance"
   },
   "settings": {
     "title": "Paramètres",
@@ -318,6 +365,51 @@
       "french": "Français",
       "english": "Anglais"
     },
+    "appPassword": {
+      "title": "Mot de passe d’application",
+      "description": "Enveloppe la clé maître de chiffrement avec un mot de passe (scrypt + AES-GCM), en plus du stockage sécurisé du système. Les bases « legacy » peuvent migrer une fois.",
+      "legacyBadge": "Mode actuel : stockage OS uniquement (ancien format)",
+      "passwordBadge": "Mode actuel : mot de passe d’application activé",
+      "migrateTitle": "Ajouter un mot de passe d’application",
+      "migrateDescription": "Ensuite, vous devrez saisir ce mot de passe à chaque déverrouillage (après verrouillage de session).",
+      "migratePassword": "Nouveau mot de passe",
+      "migratePasswordConfirm": "Confirmer le mot de passe",
+      "migrateSubmit": "Activer le mot de passe",
+      "migrateSuccess": "Mot de passe activé. Il s’appliquera au prochain verrouillage de session.",
+      "changeTitle": "Changer le mot de passe",
+      "changeDescription": "Choisissez un nouveau mot de passe ; le prochain cycle verrouillage / déverrouillage l’exigera.",
+      "changePassword": "Nouveau mot de passe",
+      "changePasswordConfirm": "Confirmer le mot de passe",
+      "changeSubmit": "Mettre à jour",
+      "changeSuccess": "Mot de passe mis à jour.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "passwordTooShort": "Au moins {{min}} caractères.",
+      "loadError": "Impossible de lire le mode de sécurité.",
+      "migrateError": "Impossible d’activer le mot de passe.",
+      "changeError": "Impossible de changer le mot de passe."
+    },
+    "sessionLock": {
+      "title": "Verrouillage de session",
+      "description": "Verrouiller automatiquement l’application après une absence d’activité clavier ou pointeur. La clé de chiffrement est retirée de la mémoire jusqu’au prochain déverrouillage.",
+      "idleLabel": "Verrouiller après inactivité",
+      "idleHint": "S’applique lorsque l’application est déverrouillée. Le verrouillage manuel, la mise en veille et le verrouillage d’écran retirent immédiatement la clé.",
+      "idleSelectAria": "Minutes d’inactivité avant verrouillage",
+      "off": "Désactivé",
+      "minutes": "{{count}} minutes"
+    },
+    "osUnlock": {
+      "title": "Déverrouiller avec le système",
+      "description": "Utilisez Touch ID (Mac), Windows Hello, un code PIN ou une empreinte selon ce que propose le système. L’application conserve une copie chiffrée de la clé dans le stockage d’identifiants du système ; le mot de passe d’application reste utilisable en secours.",
+      "notSupported": "Cette plateforme ne prend pas en charge le déverrouillage système (pas de Touch ID sur ce Mac, ou Linux).",
+      "enabledBadge": "Déverrouillage système activé",
+      "disabledBadge": "Déverrouillage système désactivé",
+      "enable": "Activer le déverrouillage système",
+      "disable": "Désactiver le déverrouillage système",
+      "enableSuccess": "Déverrouillage système activé. Utilisez-le sur l’écran de verrouillage après avoir verrouillé la session.",
+      "disableSuccess": "Déverrouillage système désactivé.",
+      "enableError": "Impossible d’activer le déverrouillage système.",
+      "disableError": "Impossible de désactiver le déverrouillage système."
+    },
     "data": {
       "title": "Sauvegarde et Restauration",
       "description": "Exportez toutes vos données (patients, rendez-vous, factures, informations praticien) ou importez des données précédemment exportées.",
@@ -331,6 +423,45 @@
       "importConfirmTitle": "Confirmation d'importation",
       "importConfirmMessage": "L'importation mettra à jour les données existantes (patients, rendez-vous, informations praticien) et créera les nouvelles. Les données existantes ne seront pas supprimées. Voulez-vous continuer ?",
       "importConfirm": "Oui, importer"
+    },
+    "doctolib": {
+      "title": "Import depuis Doctolib",
+      "description": "Importez vos patients et rendez-vous depuis des fichiers CSV exportés par Doctolib.",
+      "importPatients": "Importer les patients (CSV)",
+      "importAppointments": "Importer les rendez-vous (CSV)",
+      "importOrderHint": "Importez d'abord les patients, puis les rendez-vous. Les rendez-vous seront automatiquement associés aux patients par nom."
+    },
+    "sync": {
+      "title": "Synchronisation",
+      "description": "Configurez votre backend de synchronisation et suivez l'etat de la synchronisation.",
+      "configured": "Configure",
+      "configuredYes": "Oui",
+      "configuredNo": "Non",
+      "provider": "Fournisseur",
+      "lastSyncAt": "Derniere synchronisation",
+      "pendingChanges": "Modifications en attente",
+      "state": "Etat de synchronisation",
+      "notAvailable": "Non disponible",
+      "lastResult": "Dernier resultat de synchronisation",
+      "endpointUrl": "URL du point de terminaison",
+      "endpointUrlPlaceholder": "https://votre-backend-sync.example.com",
+      "deviceId": "Identifiant appareil",
+      "deviceIdPlaceholder": "votre-identifiant-appareil",
+      "authToken": "Jeton d'authentification",
+      "authTokenPlaceholder": "Collez votre jeton de synchronisation",
+      "saveConfig": "Enregistrer la configuration",
+      "triggerSync": "Lancer la synchronisation",
+      "refreshStatus": "Actualiser le statut",
+      "saveSuccess": "Configuration de synchronisation enregistree",
+      "saveError": "Echec de l'enregistrement de la configuration: {{error}}",
+      "refreshError": "Echec de l'actualisation du statut de synchronisation: {{error}}",
+      "triggerSuccess": "Synchronisation terminee",
+      "triggerError": "Echec de la synchronisation: {{error}}",
+      "missingConfigFields": "L'URL, l'identifiant appareil et le jeton sont obligatoires.",
+      "resultSuccess": "Resultat: poussees {{pushed}}, recuperees {{pulled}}, restantes {{remaining}}.",
+      "resultWithPendingWarning": "Synchronisation terminee avec des changements en attente: poussees {{pushed}}, recuperees {{pulled}}, restantes {{remaining}}.",
+      "resultError": "Synchronisation echouee: {{error}}",
+      "unresolvedPendingWarning": "Des changements restent en attente apres la synchronisation. Verifiez les conflits ou la connectivite."
     },
     "import": {
       "mergePatient": {
@@ -351,7 +482,17 @@
         "validateDelete": "Supprimer les {{count}} sélectionné(s)",
         "done": "Terminer",
         "deletedSuccess": "{{count}} rendez-vous supprimé(s)"
-      }
+      },
+      "noPatientsToImport": "Aucun patient à importer",
+      "noPatientsImportedOrUpdated": "Aucun patient importé ou mis à jour",
+      "noAppointmentsImportedOrUpdated": "Aucun rendez-vous importé ou mis à jour",
+      "importSuccessfulPatientsAndUpdated": "Import réussi : {{imported}} patient(s) importé(s), {{updated}} patient(s) mis à jour",
+      "importSuccessfulPatientsImported": "Import réussi : {{imported}} patient(s) importé(s)",
+      "updateSuccessfulPatientsUpdated": "Mise à jour réussie : {{updated}} patient(s) mis à jour",
+      "importSuccessfulAppointmentsAndUpdated": "Import réussi : {{imported}} rendez-vous importé(s), {{updated}} rendez-vous mis à jour",
+      "importSuccessfulAppointmentsImported": "Import réussi : {{imported}} rendez-vous importé(s)",
+      "updateSuccessfulAppointmentsUpdated": "Mise à jour réussie : {{updated}} rendez-vous mis à jour",
+      "unknownError": "Erreur inconnue"
     }
   },
   "monthlyRevenue": {
@@ -417,12 +558,41 @@
     "recipientRequired": "Veuillez saisir une adresse email destinataire",
     "subjectRequired": "Veuillez saisir un objet",
     "notConfigured": "L'envoi d'email n'est pas configuré.",
-    "notConfiguredHint": "Rendez-vous dans Mon Profil pour connecter votre compte Gmail.",
+    "notConfiguredHint": "Rendez-vous dans Configuration Email pour connecter votre compte Gmail.",
+    "signatureInfo": "Par défaut, la signature configurée dans votre compte Gmail (Paramètres Gmail > Général > Signature) est ajoutée automatiquement à la fin de chaque email envoyé depuis l'application.",
     "signatureHint": "Votre signature Gmail sera ajoutée automatiquement. Si ce n'est pas le cas, déconnectez puis reconnectez votre compte.",
+    "useGmailSignature": "Utiliser ma signature Gmail dans les emails envoyés",
     "defaultInvoiceSubject": "Facture consultation psychologie",
     "defaultInvoiceBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint la facture demandée.\n\nCordialement",
     "defaultQuoteSubject": "Devis consultation psychologie",
     "defaultQuoteBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint le devis demandé.\n\nCordialement"
+  },
+  "emailConfig": {
+    "title": "Configuration Email",
+    "description": "Connectez votre compte Gmail et personnalisez les modèles d'email pour les factures et devis.",
+    "templatesTitle": "Modèles d'email",
+    "templatesDescription": "Personnalisez l'objet et le corps des emails envoyés avec les factures et devis. Laissez vide pour utiliser les modèles par défaut de l'application.",
+    "placeholdersHint": "Variables disponibles : {{name}} (nom complet), {{firstName}} (prénom), {{lastName}} (nom), {{identifier}} (référence facture/devis), {{amount}} (montant en euros).",
+    "variablesReference": "Variables disponibles",
+    "variablesReferenceDesc": "Copiez ces variables dans vos templates. Elles seront remplacées automatiquement à l'envoi.",
+    "varName": "Nom complet du patient ou destinataire",
+    "varFirstName": "Prénom du patient ou destinataire",
+    "varLastName": "Nom de famille du patient ou destinataire",
+    "varIdentifier": "Référence de la facture ou du devis (ex. facture-2026-001)",
+    "varAmount": "Montant total en euros",
+    "invoiceTemplate": "Modèle pour les factures",
+    "quoteTemplate": "Modèle pour les devis",
+    "invoiceLabel": "facture",
+    "quoteLabel": "devis",
+    "resetToDefault": "Modèle par défaut",
+    "useAppDefaults": "Utiliser les modèles de l'application",
+    "templatesSaved": "Modèles enregistrés",
+    "templatesSaveError": "Erreur lors de l'enregistrement des modèles",
+    "signatureSettingSaved": "Préférence de signature enregistrée",
+    "signatureSettingSaveError": "Erreur lors de l'enregistrement de la préférence",
+    "customSignatureLabel": "Signature personnalisée",
+    "customSignaturePlaceholder": "Saisissez votre signature (nom, coordonnées, etc.)...",
+    "saveCustomSignature": "Enregistrer la signature"
   },
   "gdpr": {
     "title": "RGPD / Conformité",
@@ -483,7 +653,7 @@
       },
       "security": {
         "title": "Mesures de sécurité",
-        "description": "Les données sensibles (N° de sécurité sociale, notes, coordonnées) sont chiffrées avec AES-256-GCM. L'accès à l'application est protégé par mot de passe ou code PIN. Toutes les opérations sont enregistrées dans un journal d'audit. Les données sont stockées localement sur votre ordinateur, jamais transmises à des serveurs externes."
+        "description": "Les données sensibles (N° de sécurité sociale, notes, noms, coordonnées) sont chiffrées au repos dans la base locale. L'accès aux opérations sensibles est bloqué tant que l'application n'est pas déverrouillée via le stockage sécurisé du système. Toutes les opérations sont enregistrées dans un journal d'audit. Les PDF exportés/enregistrés par l'utilisateur restent des PDF standards pour l'envoi aux patients."
       },
       "thirdParty": {
         "title": "Services tiers",
@@ -497,7 +667,28 @@
       "entityType": "Type",
       "entityId": "ID",
       "details": "Détails",
-      "empty": "Aucune entrée dans le journal d'audit"
+      "empty": "Aucune entrée dans le journal d'audit",
+      "entityTypes": {
+        "patient": "Patient",
+        "billing_session": "Rendez-vous",
+        "invoice": "Facture",
+        "quote": "Devis",
+        "practitioner": "Praticien",
+        "system": "Système",
+        "auth": "Authentification"
+      },
+      "actions": {
+        "create": "Création",
+        "update": "Modification",
+        "delete": "Suppression",
+        "read": "Consultation",
+        "export": "Export",
+        "import": "Import",
+        "erasure": "Effacement RGPD",
+        "login": "Connexion",
+        "logout": "Déconnexion",
+        "encrypt": "Chiffrement"
+      }
     },
     "retention": {
       "description": "Configurez les durées de conservation des données. Les données expirées peuvent être supprimées manuellement après vérification.",
@@ -508,7 +699,11 @@
       "lastCleanup": "Dernier nettoyage : {{date}}",
       "runCleanup": "Exécuter le nettoyage",
       "saveSuccess": "Paramètres de conservation enregistrés",
-      "cleanupSuccess": "Nettoyage effectué : {{count}} entrées supprimées"
+      "cleanupSuccess": "Nettoyage effectué : {{count}} entrées supprimées",
+      "previewTitle": "Aperçu du nettoyage",
+      "previewExpiredPatients": "Patients à expirer : {{count}}",
+      "previewExpiredPatientIds": "Identifiants des patients expirés : {{ids}}",
+      "previewExpiredAuditLogs": "Écritures du journal d'audit à purger : {{count}}"
     },
     "dpia": {
       "description": "Analyse d'Impact relative à la Protection des Données (AIPD). Remplissez ce formulaire pour documenter votre analyse d'impact conformément à l'Article 35 du RGPD.",
@@ -536,5 +731,47 @@
       "dpoName": "Nom du DPO (si applicable)",
       "dpoContact": "Contact du DPO"
     }
+  },
+  "auth": {
+    "ariaLabel": "Accès à l’application",
+    "checkingSecurity": "Vérification de la sécurité…",
+    "setup": "Activer le chiffrement",
+    "setupTitle": "Bienvenue",
+    "setupDescription": "Configuration unique : création d’une clé locale pour les données patients. Choisissez un mot de passe d’application (au moins {{min}} caractères). La clé enveloppée est stockée via le stockage sécurisé du système (p. ex. Windows ou Trousseau macOS). Vous devrez saisir ce mot de passe après chaque verrouillage de session.",
+    "setupWithOsTitle": "Déverrouiller avec votre appareil",
+    "setupWithOsDescription": "Au lieu d’un mot de passe d’application, vous pouvez utiliser le déverrouillage de votre appareil (Windows Hello / Touch ID / code PIN). L’application configure le chiffrement et demande une vérification via l’appareil.",
+    "setupWithOsButton": "Utiliser Windows Hello / Touch ID / code PIN",
+    "unlock": "Continuer vers l’application",
+    "unlockTitle": "Session verrouillée",
+    "unlockDescriptionLegacy": "Les clés ont été retirées de la mémoire. Continuer les recharge via le stockage sécurisé du système uniquement (mode ancien sans mot de passe d’application).",
+    "unlockDescriptionLegacyOsGate": "Les clés ont été retirées de la mémoire. Vous avez activé le déverrouillage avec cet appareil (Windows Hello, Touch ID, etc.). Utilisez le bouton de déverrouillage système — le raccourci « Continuer » en un clic est désactivé tant que cette protection est active.",
+    "unlockDescriptionPassword": "Saisissez votre mot de passe d’application pour recharger les clés en mémoire. Elles restent protégées par ce mot de passe et le stockage sécurisé du système.",
+    "passwordLabel": "Mot de passe d’application",
+    "passwordConfirmLabel": "Confirmer le mot de passe",
+    "passwordHint": "Au moins {{min}} caractères.",
+    "passwordMismatch": "Les mots de passe ne correspondent pas.",
+    "passwordTooShort": "Au moins {{min}} caractères.",
+    "passwordInvalid": "Mot de passe incorrect.",
+    "passwordRequired": "Saisissez votre mot de passe d’application.",
+    "genericError": "Une erreur s’est produite. Réessayez.",
+    "unlockFormatLoadError": "Impossible de détecter le format de stockage de la clé. Vérifiez le stockage sécurisé du système, puis rechargez.",
+    "unlockKeyStorageUnknown": "L’application ne peut pas déterminer comment votre clé est stockée (métadonnées endommagées ou problème de stockage sécurisé du système). Restaurez une sauvegarde si besoin, vérifiez le stockage sécurisé, puis rechargez.",
+    "lockApp": "Verrouiller la session",
+    "lockFailed": "Impossible de verrouiller la session. Réessayez.",
+    "autoLockedIdle": "Session verrouillée après inactivité.",
+    "autoLockedOs": "Session verrouillée (mise en veille ou verrouillage d’écran du système).",
+    "idleLockFailed": "Verrouillage automatique impossible. Utilisez « Verrouiller la session » dans le menu latéral.",
+    "unlockWithOsButton": "Déverrouiller avec Touch ID / Windows Hello / code PIN",
+    "unlockWithOsOrPassword": "Ou saisissez votre mot de passe d’application ci-dessous puis « Continuer vers l’application ».",
+    "unlockWithOsOrContinue": "Ou continuez avec le bouton de stockage sécurisé ci-dessous si vous n’utilisez pas de mot de passe d’application.",
+    "unlockWithOsOnlyLegacy": "Utilisez le bouton de déverrouillage système ci-dessous. Le déverrouillage rapide sans vérification sur l’appareil est désactivé tant que le déverrouillage système est activé.",
+    "unlockUseOsInstead": "Utilisez d’abord le bouton de déverrouillage système. Le déverrouillage rapide est désactivé tant que le déverrouillage sur l’appareil est activé.",
+    "osUnlockWaitingForWindows": "Une fenêtre PowerShell peut brièvement s’afficher, puis suivez l’invite Windows (Hello, code PIN ou mot de passe). Si rien n’apparaît, essayez Alt+Tab ou la barre des tâches.",
+    "osUnlockSystemPromptReason": "Déverrouiller Liberal Practice Manager",
+    "osUnlockFailed": "Échec du déverrouillage système. Utilisez votre mot de passe d’application ou réessayez.",
+    "osUnlockCancelled": "Déverrouillage système annulé.",
+    "osUnlockNotEnabled": "Le déverrouillage système n’est pas configuré. Activez-le dans Réglages pendant que l’application est déverrouillée.",
+    "osUnlockNotAvailable": "Le déverrouillage système n’est pas disponible sur cet appareil.",
+    "osUnlockKeyMissing": "Données de déverrouillage système absentes (nouveau PC ou trousseau effacé). Utilisez votre mot de passe d’application, puis désactivez et réactivez le déverrouillage système dans Réglages."
   }
 }

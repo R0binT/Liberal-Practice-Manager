@@ -19,7 +19,7 @@ const InvoiceContextMenu: React.FC<InvoiceContextMenuProps> = ({
   y,
   isOpen,
   isPaid,
-  currentPaymentMethod,
+  currentPaymentMethod: _currentPaymentMethod,
   onClose,
   onMarkAsPaid,
   onMarkAsUnpaid,

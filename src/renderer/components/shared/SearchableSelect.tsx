@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface SearchableSelectOption {
   value: string | number;
@@ -22,16 +23,20 @@ interface SearchableSelectProps {
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   id,
   label,
-  placeholder = 'Search and select...',
+  placeholder,
   value,
   options,
   onSelect,
   onSearch,
   required = false,
   error,
-  searchPlaceholder = 'Search...',
-  emptyMessage = 'No results found',
+  searchPlaceholder,
+  emptyMessage,
 }) => {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t('common.searchAndSelect');
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t('common.search');
+  const resolvedEmptyMessage = emptyMessage ?? t('common.noResults');
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -142,7 +147,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               ref={inputRef}
               type="text"
               className="searchable-select-input"
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               value={searchQuery}
               onChange={handleSearchChange}
               onKeyDown={handleKeyDown}
@@ -150,7 +155,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             />
           ) : (
             <div className="searchable-select-display">
-              {displayValue || <span className="searchable-select-placeholder">{placeholder}</span>}
+              {displayValue || (
+                <span className="searchable-select-placeholder">{resolvedPlaceholder}</span>
+              )}
             </div>
           )}
           <span className="searchable-select-arrow">▼</span>
@@ -158,7 +165,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         {isOpen && (
           <ul className="searchable-select-dropdown" ref={listRef}>
             {filteredOptions.length === 0 ? (
-              <li className="searchable-select-option empty">{emptyMessage}</li>
+              <li className="searchable-select-option empty">{resolvedEmptyMessage}</li>
             ) : (
               filteredOptions.map((option, index) => (
                 <li

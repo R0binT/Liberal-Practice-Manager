@@ -1,11 +1,13 @@
+import type { Locale } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
 import React from 'react';
 import DatePicker, { registerLocale } from 'react-datepicker';
+import { useTranslation } from 'react-i18next';
 import 'react-datepicker/dist/react-datepicker.css';
 
 // Register French locale (only register once, but safe to call multiple times)
 try {
-  registerLocale('fr', fr as any);
+  registerLocale('fr', fr as Locale);
 } catch {
   // Already registered
 }
@@ -29,8 +31,9 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
   onChange,
   required = false,
   error,
-  placeholder = 'Select a date...',
+  placeholder,
 }) => {
+  const { t } = useTranslation();
   // Convert YYYY-MM-DD string to Date object
   const dateValue = value ? new Date(value + 'T00:00:00') : null;
   const isValidDate = dateValue && !isNaN(dateValue.getTime());
@@ -60,7 +63,7 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
         dateFormat="dd/MM/yyyy"
         locale="fr"
         className={`datetime-picker-input ${error ? 'error' : ''}`}
-        placeholderText={placeholder}
+        placeholderText={placeholder ?? t('common.selectDate')}
         required={required}
         popperPlacement="bottom-start"
         showYearDropdown

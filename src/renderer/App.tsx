@@ -1,7 +1,9 @@
+/* eslint-disable import/order -- App has ErrorBoundary and lazy imports interspersed */
 import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   Suspense,
   lazy,
   Component,
@@ -13,10 +15,12 @@ import { useTranslation } from 'react-i18next';
 import { ViewName } from '../shared/types';
 import type { Patient } from '../shared/types';
 
+import i18n from './i18n/config';
+import AuthView from './components/AuthView';
+import EmailConfigView from './components/EmailConfigView';
 import Navigation from './components/Navigation';
 import { NotificationContainer } from './components/Notification';
 import './styles/index.css';
-
 // Error boundary component to catch lazy loading errors
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -39,12 +43,12 @@ class ErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <div style={{ padding: '2rem', textAlign: 'center' }}>
-          <h2>Loading error</h2>
-          <p>An error occurred while loading the application.</p>
-          <button onClick={() => window.location.reload()}>Reload</button>
+          <h2>{i18n.t('common.loadingError')}</h2>
+          <p>{i18n.t('common.loadingErrorDescription')}</p>
+          <button onClick={() => window.location.reload()}>{i18n.t('common.reload')}</button>
           {this.state.error && (
             <details style={{ marginTop: '1rem', textAlign: 'left' }}>
-              <summary>Error details</summary>
+              <summary>{i18n.t('common.errorDetails')}</summary>
               <pre style={{ fontSize: '0.8rem', overflow: 'auto' }}>
                 {this.state.error.toString()}
               </pre>
@@ -62,13 +66,17 @@ class ErrorBoundary extends Component<
 // This prevents white screen if lazy loading has issues
 import PatientFormView from './components/PatientFormView';
 import PatientsView from './components/PatientsView';
-import PractitionerView from './components/PractitionerView'; // First-time setup view
+import PractitionerView from './components/PractitionerView';
+import {
+  readSessionIdleLockMinutes,
+  SESSION_AUTO_LOCK_PREF_CHANGED,
+} from './config/session-auto-lock';
 import { NotificationContext } from './contexts/NotificationContext';
 import { useNotification } from './hooks/useNotification';
 
 // Lazy load other view components for code splitting
 // Add error handling for failed imports
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- lazy views have different prop types
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- lazy views have different prop types; ComponentType<unknown> fails assignability
 const lazyWithErrorHandling = (importFn: () => Promise<{ default: React.ComponentType<any> }>) => {
   return lazy(() =>
     importFn().catch((error: unknown) => {
@@ -77,8 +85,8 @@ const lazyWithErrorHandling = (importFn: () => Promise<{ default: React.Componen
       return {
         default: () => (
           <div style={{ padding: '2rem', textAlign: 'center' }}>
-            <p>Error loading component</p>
-            <button onClick={() => window.location.reload()}>Reload</button>
+            <p>{i18n.t('common.errorLoadingComponent')}</p>
+            <button onClick={() => window.location.reload()}>{i18n.t('common.reload')}</button>
           </div>
         ),
       };
@@ -97,9 +105,18 @@ const SettingsView = lazyWithErrorHandling(() => import('./components/SettingsVi
 const GdprView = lazyWithErrorHandling(() => import('./components/GdprView'));
 
 // Loading fallback component
-const ViewLoadingFallback = () => (
-  <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>
-);
+const ViewLoadingFallback = () => {
+  const { t } = useTranslation();
+  return <div style={{ padding: '2rem', textAlign: 'center' }}>{t('common.loading')}</div>;
+};
+
+/** Minimal state stored per history entry (~50 bytes) - browser manages the stack */
+interface HistoryState {
+  view: ViewName;
+  viewingPatientId?: number | null;
+}
+
+type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -109,8 +126,175 @@ function App() {
   const [editingPatientId, setEditingPatientId] = useState<number | null>(null);
   const [showPatientEditModal, setShowPatientEditModal] = useState(false);
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const showPatientEditModalRef = useRef(false);
   const { notifications, removeNotification, showNotification, showSuccess, showError, showInfo } =
     useNotification();
+
+  const refreshAuthStatus = useCallback(async () => {
+    try {
+      const status = await window.electronAPI.auth.getStatus();
+      setAuthStatus(status);
+    } catch (error) {
+      console.error('Failed to read auth status:', error);
+      setAuthStatus('uninitialized');
+    }
+  }, []);
+
+  useEffect(() => {
+    const run = async () => {
+      await refreshAuthStatus();
+    };
+    void run();
+  }, [refreshAuthStatus]);
+
+  const handleLockSession = useCallback(async () => {
+    try {
+      await window.electronAPI.auth.lock();
+      await refreshAuthStatus();
+    } catch (error) {
+      console.error('Failed to lock session:', error);
+      showError(t('auth.lockFailed'));
+    }
+  }, [refreshAuthStatus, showError, t]);
+
+  const refreshAuthStatusRef = useRef(refreshAuthStatus);
+  const showInfoRef = useRef(showInfo);
+  const showErrorRef = useRef(showError);
+  const tRef = useRef(t);
+
+  useEffect(() => {
+    refreshAuthStatusRef.current = refreshAuthStatus;
+    showInfoRef.current = showInfo;
+    showErrorRef.current = showError;
+    tRef.current = t;
+  }, [refreshAuthStatus, showInfo, showError, t]);
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.onSessionLocked(() => {
+      void refreshAuthStatusRef.current();
+      showInfoRef.current(tRef.current('auth.autoLockedOs'));
+    });
+    return cleanup;
+  }, []);
+
+  useEffect(() => {
+    const cleanup = window.electronAPI.onAuthStatusChanged(status => {
+      if (status === 'uninitialized' || status === 'locked' || status === 'unlocked') {
+        setAuthStatus(status);
+      }
+    });
+    return cleanup;
+  }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'unlocked') {
+      return;
+    }
+    const THROTTLE_MS = 1000;
+    let throttleUntil = 0;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    const clearScheduledLock = (): void => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+    const scheduleLockFromNow = (): void => {
+      clearScheduledLock();
+      const minutes = readSessionIdleLockMinutes();
+      if (minutes <= 0) {
+        return;
+      }
+      const delayMs = minutes * 60 * 1000;
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        void (async () => {
+          try {
+            await window.electronAPI.auth.lock();
+            await refreshAuthStatusRef.current();
+            showInfoRef.current(tRef.current('auth.autoLockedIdle'));
+          } catch (error) {
+            console.error('Idle auto-lock failed:', error);
+            showErrorRef.current(tRef.current('auth.idleLockFailed'));
+          }
+        })();
+      }, delayMs);
+    };
+    const onActivity = (): void => {
+      const now = Date.now();
+      if (now < throttleUntil) {
+        return;
+      }
+      throttleUntil = now + THROTTLE_MS;
+      scheduleLockFromNow();
+    };
+    const onPrefChanged = (): void => {
+      scheduleLockFromNow();
+    };
+    scheduleLockFromNow();
+    window.addEventListener(SESSION_AUTO_LOCK_PREF_CHANGED, onPrefChanged);
+    const activityOptions = { capture: true, passive: true } as const;
+    window.addEventListener('pointerdown', onActivity, activityOptions);
+    window.addEventListener('keydown', onActivity, activityOptions);
+    window.addEventListener('wheel', onActivity, activityOptions);
+    window.addEventListener('touchstart', onActivity, activityOptions);
+    return () => {
+      clearScheduledLock();
+      window.removeEventListener(SESSION_AUTO_LOCK_PREF_CHANGED, onPrefChanged);
+      window.removeEventListener('pointerdown', onActivity, activityOptions);
+      window.removeEventListener('keydown', onActivity, activityOptions);
+      window.removeEventListener('wheel', onActivity, activityOptions);
+      window.removeEventListener('touchstart', onActivity, activityOptions);
+    };
+  }, [authStatus]);
+
+  useEffect(() => {
+    showPatientEditModalRef.current = showPatientEditModal;
+  }, [showPatientEditModal]);
+
+  /** Sync nav state with History API for mouse back button (lightweight: ~50 bytes/entry) */
+  const navigate = useCallback((view: ViewName, patientId?: number | null, replace = false) => {
+    const state: HistoryState = { view, viewingPatientId: patientId ?? null };
+    setCurrentView(view);
+    setViewingPatientId(patientId ?? null);
+    if (replace) {
+      history.replaceState(state, '', window.location.href);
+    } else {
+      history.pushState(state, '', window.location.href);
+    }
+  }, []);
+
+  /** Handle mouse back button / Alt+Left */
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (showPatientEditModalRef.current) {
+        setShowPatientEditModal(false);
+        setEditingPatientId(null);
+        history.forward();
+        return;
+      }
+      const state = event.state as HistoryState | null;
+      if (state) {
+        setCurrentView(state.view);
+        setViewingPatientId(state.viewingPatientId ?? null);
+      } else {
+        setCurrentView(ViewName.PATIENTS);
+        setViewingPatientId(null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  /** Initial history entry (replace, don't push) */
+  useEffect(() => {
+    history.replaceState(
+      { view: ViewName.PATIENTS, viewingPatientId: null } satisfies HistoryState,
+      '',
+      window.location.href
+    );
+  }, []);
 
   // Load and apply user preferences on startup
   useEffect(() => {
@@ -129,13 +313,7 @@ function App() {
     }
   }, [i18n]);
 
-  // Load data on startup
-  useEffect(() => {
-    loadPatientsInner();
-    checkFirstTime();
-  }, []);
-
-  const checkFirstTime = async () => {
+  const checkFirstTime = useCallback(async () => {
     try {
       const practitioner = await window.electronAPI.practitioner.get();
       if (practitioner && practitioner.name) {
@@ -144,18 +322,18 @@ function App() {
     } catch (error) {
       console.error('Error checking practitioner:', error);
     }
-  };
+  }, []);
 
-  const loadPatientsInner = async () => {
+  const loadPatientsInner = useCallback(async () => {
     try {
       const loadedPatients = await window.electronAPI.patients.getAll();
       setPatients(loadedPatients);
     } catch (error) {
       console.error('Error loading patients:', error);
     }
-  };
+  }, []);
 
-  const loadPatients = async () => {
+  const loadPatients = useCallback(async () => {
     try {
       const loadedPatients = await window.electronAPI.patients.getAll();
       setPatients(loadedPatients);
@@ -163,7 +341,28 @@ function App() {
       console.error('Error loading patients:', error);
       showError(t('patients.loadError'));
     }
-  };
+  }, [t, showError]);
+
+  // Load data on startup (defer to avoid set-state-in-effect rule; async setState is safe)
+  useEffect(() => {
+    const run = async () => {
+      await loadPatientsInner();
+      await checkFirstTime();
+    };
+    void run();
+  }, [loadPatientsInner, checkFirstTime]);
+
+  // After unlock, patient/practitioner IPC was blocked — refresh lists when we become unlocked.
+  useEffect(() => {
+    if (authStatus !== 'unlocked') {
+      return;
+    }
+    const run = async () => {
+      await loadPatientsInner();
+      await checkFirstTime();
+    };
+    void run();
+  }, [authStatus, loadPatientsInner, checkFirstTime]);
 
   // Re-load data when the database signals it's ready (e.g. after legacy JSON migration)
   useEffect(() => {
@@ -171,122 +370,141 @@ function App() {
       loadPatients();
     });
     return cleanup;
-  }, []);
+  }, [loadPatients]);
 
-  const showView = (viewName: ViewName) => {
-    setCurrentView(viewName);
-  };
+  const showView = useCallback((viewName: ViewName) => navigate(viewName, null), [navigate]);
 
   return (
     <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
-      <div id="app">
-        <aside className="sidebar">
-          <Navigation currentView={currentView} onNavigate={showView} />
-        </aside>
+      {authStatus === null ? (
+        <div className="auth-main" role="status" aria-live="polite">
+          <div className="auth-shell">
+            <p className="auth-loading-row">{t('common.loading')}</p>
+          </div>
+        </div>
+      ) : authStatus !== 'unlocked' ? (
+        <AuthView authStatus={authStatus} onAuthStatusChange={refreshAuthStatus} />
+      ) : (
+        <div id="app">
+          <aside className="sidebar" aria-label={t('app.sidebar')}>
+            <div className="sidebar-brand">
+              <div className="sidebar-brand-row">
+                <div className="sidebar-brand-mark" aria-hidden />
+                <div className="sidebar-brand-text">
+                  <span className="sidebar-brand-title">{t('app.productName')}</span>
+                  <span className="sidebar-brand-subtitle">{t('app.tagline')}</span>
+                </div>
+              </div>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+              <Navigation currentView={currentView} onNavigate={showView} />
+            </div>
+            <div className="sidebar-footer">
+              <button
+                type="button"
+                className="sidebar-lock-btn"
+                onClick={() => void handleLockSession()}
+                aria-label={t('auth.lockApp')}
+              >
+                {t('auth.lockApp')}
+              </button>
+            </div>
+          </aside>
 
-        <main>
-          <ErrorBoundary>
-            <Suspense fallback={<ViewLoadingFallback />}>
-              {currentView === ViewName.PATIENTS && (
-                <PatientsView
-                  patients={patients}
-                  onRefresh={loadPatients}
-                  onNewPatient={() => {
+          <main id="main-content" tabIndex={-1}>
+            <ErrorBoundary>
+              <Suspense fallback={<ViewLoadingFallback />}>
+                {currentView === ViewName.PATIENTS && (
+                  <PatientsView
+                    patients={patients}
+                    onRefresh={loadPatients}
+                    onNewPatient={() => {
+                      setEditingPatientId(null);
+                      setShowPatientEditModal(true);
+                    }}
+                    onViewPatient={id => navigate(ViewName.PATIENT_DETAIL, id)}
+                    onEditPatient={id => {
+                      setEditingPatientId(id);
+                      setShowPatientEditModal(true);
+                    }}
+                  />
+                )}
+
+                {currentView === ViewName.PATIENT_DETAIL && (
+                  <PatientDetailView
+                    patientId={viewingPatientId}
+                    refreshDetailKey={refreshDetailKey}
+                    onBack={() => history.back()}
+                    onEdit={(id: number) => {
+                      setEditingPatientId(id);
+                      setShowPatientEditModal(true);
+                    }}
+                  />
+                )}
+
+                {currentView === ViewName.APPOINTMENTS && <AppointmentsView />}
+
+                {currentView === ViewName.BILLING && (
+                  <BillingView patients={patients} onRefreshPatients={loadPatients} />
+                )}
+
+                {currentView === ViewName.QUOTES && (
+                  <QuotesView patients={patients} onRefreshPatients={loadPatients} />
+                )}
+
+                {currentView === ViewName.QUOTES_HISTORY && (
+                  <QuotesHistoryView
+                    onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
+                  />
+                )}
+
+                {currentView === ViewName.INVOICE_HISTORY && (
+                  <InvoiceHistoryView
+                    onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
+                  />
+                )}
+
+                {currentView === ViewName.MONTHLY_REVENUE && (
+                  <MonthlyRevenueView
+                    onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
+                  />
+                )}
+
+                {currentView === ViewName.PRACTITIONER && <PractitionerView />}
+
+                {currentView === ViewName.EMAIL_CONFIG && <EmailConfigView />}
+
+                {currentView === ViewName.GDPR && <GdprView />}
+
+                {currentView === ViewName.SETTINGS && (
+                  <SettingsView onRefreshPatients={loadPatients} />
+                )}
+
+                <PatientFormView
+                  patientId={editingPatientId}
+                  isOpen={showPatientEditModal}
+                  onSave={() => {
+                    loadPatients();
+                    if (
+                      currentView === ViewName.PATIENT_DETAIL &&
+                      viewingPatientId === editingPatientId
+                    ) {
+                      setRefreshDetailKey(k => k + 1);
+                    }
+                    setShowPatientEditModal(false);
                     setEditingPatientId(null);
-                    setShowPatientEditModal(true);
                   }}
-                  onViewPatient={id => {
-                    setViewingPatientId(id);
-                    setCurrentView(ViewName.PATIENT_DETAIL);
-                  }}
-                  onEditPatient={id => {
-                    setEditingPatientId(id);
-                    setShowPatientEditModal(true);
+                  onClose={() => {
+                    setShowPatientEditModal(false);
+                    setEditingPatientId(null);
                   }}
                 />
-              )}
-
-              {currentView === ViewName.PATIENT_DETAIL && (
-                <PatientDetailView
-                  patientId={viewingPatientId}
-                  refreshDetailKey={refreshDetailKey}
-                  onBack={() => setCurrentView(ViewName.PATIENTS)}
-                  onEdit={(id: number) => {
-                    setEditingPatientId(id);
-                    setShowPatientEditModal(true);
-                  }}
-                />
-              )}
-
-              {currentView === ViewName.APPOINTMENTS && <AppointmentsView />}
-
-              {currentView === ViewName.BILLING && (
-                <BillingView patients={patients} onRefreshPatients={loadPatients} />
-              )}
-
-              {currentView === ViewName.QUOTES && (
-                <QuotesView patients={patients} onRefreshPatients={loadPatients} />
-              )}
-
-              {currentView === ViewName.QUOTES_HISTORY && (
-                <QuotesHistoryView
-                  onViewPatient={(id: number) => {
-                    setViewingPatientId(id);
-                    setCurrentView(ViewName.PATIENT_DETAIL);
-                  }}
-                />
-              )}
-
-              {currentView === ViewName.INVOICE_HISTORY && (
-                <InvoiceHistoryView
-                  onViewPatient={(id: number) => {
-                    setViewingPatientId(id);
-                    setCurrentView(ViewName.PATIENT_DETAIL);
-                  }}
-                />
-              )}
-
-              {currentView === ViewName.MONTHLY_REVENUE && (
-                <MonthlyRevenueView
-                  onViewPatient={(id: number) => {
-                    setViewingPatientId(id);
-                    setCurrentView(ViewName.PATIENT_DETAIL);
-                  }}
-                />
-              )}
-
-              {currentView === ViewName.PRACTITIONER && <PractitionerView />}
-
-              {currentView === ViewName.GDPR && <GdprView />}
-
-              {currentView === ViewName.SETTINGS && (
-                <SettingsView onRefreshPatients={loadPatients} />
-              )}
-
-              <PatientFormView
-                patientId={editingPatientId}
-                isOpen={showPatientEditModal}
-                onSave={() => {
-                  loadPatients();
-                  if (
-                    currentView === ViewName.PATIENT_DETAIL &&
-                    viewingPatientId === editingPatientId
-                  ) {
-                    setRefreshDetailKey(k => k + 1);
-                  }
-                  setShowPatientEditModal(false);
-                  setEditingPatientId(null);
-                }}
-                onClose={() => {
-                  setShowPatientEditModal(false);
-                  setEditingPatientId(null);
-                }}
-              />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
-        <NotificationContainer notifications={notifications} onClose={removeNotification} />
-      </div>
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+          <NotificationContainer notifications={notifications} onClose={removeNotification} />
+        </div>
+      )}
     </NotificationContext.Provider>
   );
 }

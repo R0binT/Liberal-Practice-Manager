@@ -8,7 +8,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import CalendarView from './CalendarView';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
-import { ConfirmDialog, DatePicker } from './shared';
+import { ConfirmDialog, DatePicker, EmptyState } from './shared';
 
 const AppointmentsView: React.FC = () => {
   const { t } = useTranslation();
@@ -80,7 +80,7 @@ const AppointmentsView: React.FC = () => {
     setEditingAppointment(appointment);
   };
 
-  const handleAppointmentUpdated = async (updatedAppointment: BillingSession) => {
+  const handleAppointmentUpdated = async (_updatedAppointment: BillingSession) => {
     await loadAppointments();
     setEditingAppointment(null);
   };
@@ -195,13 +195,13 @@ const AppointmentsView: React.FC = () => {
           {viewMode === 'list' ? (
             <div className="list-container">
               {sortedAppointments.length === 0 ? (
-                <div className="empty-state">
-                  <p>
-                    {filterPatientId || filterDateStart || filterDateEnd
+                <EmptyState
+                  description={
+                    filterPatientId || filterDateStart || filterDateEnd
                       ? t('appointments.noAppointmentsFiltered')
-                      : t('appointments.noAppointments')}
-                  </p>
-                </div>
+                      : t('appointments.noAppointments')
+                  }
+                />
               ) : (
                 sortedAppointments.map(appointment => {
                   const date = new Date(appointment.date);
@@ -225,7 +225,20 @@ const AppointmentsView: React.FC = () => {
                     <div
                       key={appointment.id}
                       className="appointment-item"
-                      style={isCancelled ? { opacity: 0.7, borderLeft: '4px solid #dc3545' } : {}}
+                      style={
+                        isCancelled
+                          ? { opacity: 0.7, borderLeft: '4px solid #dc3545', cursor: 'pointer' }
+                          : { cursor: 'pointer' }
+                      }
+                      onClick={() => appointment.id && handleEdit(appointment)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          appointment.id && handleEdit(appointment);
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
                     >
                       <div className="appointment-info">
                         <div
@@ -279,7 +292,7 @@ const AppointmentsView: React.FC = () => {
                           {appointment.notes && <span>• {appointment.notes}</span>}
                         </div>
                       </div>
-                      <div className="appointment-actions">
+                      <div className="appointment-actions" onClick={e => e.stopPropagation()}>
                         <button
                           className="btn btn-primary btn-small"
                           onClick={() => appointment.id && handleEdit(appointment)}

@@ -11,3 +11,4 @@ export { DateTimePicker } from './DateTimePicker';
 export { DatePickerComponent as DatePicker } from './DatePicker';
 export { ConfirmDialog } from './ConfirmDialog';
 export { default as ConsentCheckbox } from './ConsentCheckbox';
+export { EmptyState } from './EmptyState';

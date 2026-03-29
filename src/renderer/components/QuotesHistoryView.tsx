@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { Quote } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 
 import EmailComposeModal from './EmailComposeModal';
-import { ConfirmDialog } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface QuotesHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -20,6 +21,52 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
     null
   );
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailModalDefaults, setEmailModalDefaults] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+    attachmentPath?: string;
+    attachmentName?: string;
+    patientId?: number;
+  }>({ to: '', subject: '', body: '' });
+
+  const handleOpenEmailModal = async () => {
+    if (!viewingQuote) return;
+    const fullName = viewingQuote.patientName || viewingQuote.manualRecipient?.name || '';
+    const { firstName, lastName } = splitFullName(fullName);
+    const vars = {
+      name: fullName,
+      firstName,
+      lastName,
+      identifier: viewingQuote.quoteIdentifier || '',
+      amount: viewingQuote.totalAmount.toFixed(2),
+    };
+    const resolved = await getResolvedEmailTemplate('quote', vars);
+    let patientEmail = '';
+    if (viewingQuote.patientId) {
+      try {
+        const patient = await window.electronAPI.patients.getById(viewingQuote.patientId);
+        patientEmail = patient?.email ?? '';
+      } catch {
+        // ignore
+      }
+    }
+    setEmailModalDefaults({
+      to: patientEmail,
+      subject:
+        resolved?.subject ??
+        (viewingQuote.quoteIdentifier
+          ? `${t('quotes.title')} ${viewingQuote.quoteIdentifier.toUpperCase()}`
+          : `${t('quotes.title')} - ${viewingQuote.patientName || ''}`),
+      body: resolved?.body ?? t('email.defaultQuoteBody', vars),
+      attachmentPath: viewingQuote.savedPath,
+      attachmentName: viewingQuote.quoteIdentifier
+        ? `${viewingQuote.quoteIdentifier}.pdf`
+        : `devis-${viewingQuote.patientName || 'document'}.pdf`,
+      patientId: viewingQuote.patientId ?? undefined,
+    });
+    setShowEmailModal(true);
+  };
 
   const loadQuoteHistory = async () => {
     try {
@@ -120,7 +167,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
       </div>
       <div className="list-container list-container--page-bg">
         {quotes.length === 0 ? (
-          <p className="empty-state">{t('quotes.noQuotes')}</p>
+          <EmptyState description={t('quotes.noQuotes')} />
         ) : (
           quotes.map(quote => {
             const date = new Date(quote.createdAt);
@@ -135,7 +182,20 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
             const recipientName = quote.patientName || quote.manualRecipient?.name || '';
 
             return (
-              <div key={quote.id} className="invoice-item">
+              <div
+                key={quote.id}
+                className="invoice-item"
+                onClick={() => quote.id && handleViewDetails(quote)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    quote.id && handleViewDetails(quote);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer' }}
+              >
                 <div className="invoice-header">
                   <div className="invoice-info">
                     <div
@@ -170,7 +230,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     </p>
                   </div>
                 </div>
-                <div className="invoice-actions">
+                <div className="invoice-actions" onClick={e => e.stopPropagation()}>
                   <button
                     className="btn btn-primary btn-small"
                     onClick={() => quote.id && handleViewDetails(quote)}
@@ -295,8 +355,10 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                       {viewingQuote.sessions.map((session, index) => {
                         const quantity = (session as { quantity?: number }).quantity || 1;
                         const totalPrice = session.price * quantity;
+                        const rowKey =
+                          session.id ?? `session-${index}-${session.date}-${session.duration}`;
                         return (
-                          <tr key={index}>
+                          <tr key={rowKey}>
                             <td>
                               {session.duration} {t('invoices.min')}
                             </td>
@@ -375,7 +437,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                   {t('invoices.regenerate')}
                 </button>
                 {viewingQuote.savedPath && (
-                  <button className="btn btn-secondary" onClick={() => setShowEmailModal(true)}>
+                  <button className="btn btn-secondary" onClick={handleOpenEmailModal}>
                     ✉️ {t('email.sendByEmail')}
                   </button>
                 )}
@@ -408,22 +470,12 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
         <EmailComposeModal
           isOpen={showEmailModal}
           onClose={() => setShowEmailModal(false)}
-          defaultSubject={
-            viewingQuote.quoteIdentifier
-              ? `${t('quotes.title')} ${viewingQuote.quoteIdentifier.toUpperCase()}`
-              : `${t('quotes.title')} - ${viewingQuote.patientName || ''}`
-          }
-          defaultBody={t('email.defaultQuoteBody', {
-            name: viewingQuote.patientName || viewingQuote.manualRecipient?.name || '',
-            amount: viewingQuote.totalAmount.toFixed(2),
-            identifier: viewingQuote.quoteIdentifier || '',
-          })}
-          attachmentPath={viewingQuote.savedPath}
-          attachmentName={
-            viewingQuote.quoteIdentifier
-              ? `${viewingQuote.quoteIdentifier}.pdf`
-              : `devis-${viewingQuote.patientName || 'document'}.pdf`
-          }
+          defaultTo={emailModalDefaults.to}
+          defaultSubject={emailModalDefaults.subject}
+          defaultBody={emailModalDefaults.body}
+          attachmentPath={emailModalDefaults.attachmentPath}
+          attachmentName={emailModalDefaults.attachmentName}
+          patientId={emailModalDefaults.patientId}
         />
       )}
     </div>

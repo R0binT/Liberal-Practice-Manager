@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
-import './i18n/config'; // Initialize i18n before rendering App
 import App from './App';
+import i18n from './i18n/config'; // Initialize i18n before rendering App
 
 // Global error handler for uncaught errors
 window.addEventListener('error', event => {
@@ -42,12 +42,12 @@ try {
   console.error('Failed to render app:', error);
   container.innerHTML = `
     <div style="padding: 2rem; text-align: center; font-family: sans-serif;">
-      <h2>Startup error</h2>
-      <p>L'application n'a pas pu démarrer.</p>
+      <h2>${i18n.t('errors.startupError')}</h2>
+      <p>${i18n.t('errors.startupErrorDescription')}</p>
       <pre style="text-align: left; background: #f0f0f0; padding: 1rem; border-radius: 4px; overflow: auto;">
         ${error instanceof Error ? error.toString() : String(error)}
       </pre>
-      <button onclick="window.location.reload()" style="margin-top: 1rem; padding: 0.5rem 1rem;">Recharger</button>
+      <button onclick="window.location.reload()" style="margin-top: 1rem; padding: 0.5rem 1rem;">${i18n.t('common.reload')}</button>
     </div>
   `;
 }

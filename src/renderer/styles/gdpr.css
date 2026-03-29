@@ -126,7 +126,7 @@
   flex: 1;
 }
 
-.gdpr-retention-row input[type="number"] {
+.gdpr-retention-row input[type='number'] {
   width: 100px;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--border-color, #ddd);

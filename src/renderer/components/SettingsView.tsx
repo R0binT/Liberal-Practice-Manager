@@ -1,13 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Patient, PatientImportMatch, MissingAppointmentFromImport } from '../../shared/types';
+import {
+  MIN_APP_PASSWORD_LENGTH,
+  type MissingAppointmentFromImport,
+  type PatientImportMatch,
+  type SyncConfig,
+  type SyncStatus,
+  type TriggerSyncResult,
+} from '../../shared/types';
+import {
+  readSessionIdleLockMinutes,
+  SESSION_IDLE_LOCK_ALLOWED_MINUTES,
+  writeSessionIdleLockMinutes,
+  type SessionIdleLockMinutes,
+} from '../config/session-auto-lock';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportModal';
 import PatientMergeModal from './PatientMergeModal';
-import { ConfirmDialog, FormSelect } from './shared';
+import { Button, ConfirmDialog, FormInput, FormSelect } from './shared';
 import '../styles/settings.css';
+
+type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
 
 interface SettingsViewProps {
   onRefreshPatients?: () => void;
@@ -16,8 +31,17 @@ interface SettingsViewProps {
 const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
+  // Backend sync is not available yet; hide the whole section until it's ready.
+  const isBackendSyncAvailable = false;
   const [darkMode, setDarkMode] = useState(false);
   const [language, setLanguage] = useState('fr');
+  const [idleLockMinutes, setIdleLockMinutes] = useState<SessionIdleLockMinutes>(() =>
+    readSessionIdleLockMinutes()
+  );
+  const [osUnlockUi, setOsUnlockUi] = useState<{ supported: boolean; enabled: boolean } | null>(
+    null
+  );
+  const [isOsUnlockActionPending, setIsOsUnlockActionPending] = useState(false);
   const [showImportConfirm, setShowImportConfirm] = useState(false);
   const [importMatches, setImportMatches] = useState<PatientImportMatch[]>([]);
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
@@ -27,6 +51,27 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     []
   );
   const [showMissingAppointmentsModal, setShowMissingAppointmentsModal] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [syncConfigForm, setSyncConfigForm] = useState<{
+    endpointUrl: string;
+    deviceId: string;
+    authToken: string;
+  }>({
+    endpointUrl: '',
+    deviceId: '',
+    authToken: '',
+  });
+  const [isSyncStatusLoading, setIsSyncStatusLoading] = useState(false);
+  const [isSyncActionLoading, setIsSyncActionLoading] = useState(false);
+  const [lastSyncResult, setLastSyncResult] = useState<TriggerSyncResult | null>(null);
+  const [syncResultMessage, setSyncResultMessage] = useState<string | null>(null);
+  const [unlockKeyFormat, setUnlockKeyFormat] = useState<UnlockKeyFormat | null>(null);
+  const [isAppPasswordLoading, setIsAppPasswordLoading] = useState<boolean>(true);
+  const [migratePassword, setMigratePassword] = useState('');
+  const [migratePasswordConfirm, setMigratePasswordConfirm] = useState('');
+  const [changePassword, setChangePassword] = useState('');
+  const [changePasswordConfirm, setChangePasswordConfirm] = useState('');
+  const [appPasswordFormError, setAppPasswordFormError] = useState('');
 
   useEffect(() => {
     // Load saved preferences
@@ -41,6 +86,118 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       document.documentElement.classList.add('dark-mode');
     }
   }, []);
+
+  const refreshUnlockKeyFormat = useCallback(async (): Promise<void> => {
+    setIsAppPasswordLoading(true);
+    try {
+      const format = await window.electronAPI.auth.getUnlockKeyFormat();
+      setUnlockKeyFormat(format);
+    } catch (error) {
+      console.error('getUnlockKeyFormat:', error);
+      showError(t('settings.appPassword.loadError'));
+      setUnlockKeyFormat(null);
+    } finally {
+      setIsAppPasswordLoading(false);
+    }
+  }, [showError, t]);
+
+  useEffect(() => {
+    void refreshUnlockKeyFormat();
+  }, [refreshUnlockKeyFormat]);
+
+  const refreshOsUnlockUi = useCallback(async (): Promise<void> => {
+    try {
+      const state = await window.electronAPI.auth.getOsUnlockState();
+      setOsUnlockUi(state);
+    } catch (error) {
+      console.error('getOsUnlockState:', error);
+      setOsUnlockUi(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (unlockKeyFormat !== 'legacy' && unlockKeyFormat !== 'password') {
+      setOsUnlockUi(null);
+      return;
+    }
+    void refreshOsUnlockUi();
+  }, [unlockKeyFormat, refreshOsUnlockUi]);
+
+  const handleEnableOsUnlock = async (): Promise<void> => {
+    setIsOsUnlockActionPending(true);
+    try {
+      await window.electronAPI.auth.enableOsUnlock();
+      showSuccess(t('settings.osUnlock.enableSuccess'));
+      await refreshOsUnlockUi();
+    } catch (error) {
+      console.error('enableOsUnlock:', error);
+      showError(t('settings.osUnlock.enableError'));
+    } finally {
+      setIsOsUnlockActionPending(false);
+    }
+  };
+
+  const handleDisableOsUnlock = async (): Promise<void> => {
+    setIsOsUnlockActionPending(true);
+    try {
+      await window.electronAPI.auth.disableOsUnlock();
+      showSuccess(t('settings.osUnlock.disableSuccess'));
+      await refreshOsUnlockUi();
+    } catch (error) {
+      console.error('disableOsUnlock:', error);
+      showError(t('settings.osUnlock.disableError'));
+    } finally {
+      setIsOsUnlockActionPending(false);
+    }
+  };
+
+  const handleMigrateAppPassword = async (): Promise<void> => {
+    setAppPasswordFormError('');
+    if (migratePassword.length < MIN_APP_PASSWORD_LENGTH) {
+      setAppPasswordFormError(
+        t('settings.appPassword.passwordTooShort', { min: MIN_APP_PASSWORD_LENGTH })
+      );
+      return;
+    }
+    if (migratePassword !== migratePasswordConfirm) {
+      setAppPasswordFormError(t('settings.appPassword.passwordMismatch'));
+      return;
+    }
+    try {
+      await window.electronAPI.auth.migrateToAppPassword(migratePassword);
+      setMigratePassword('');
+      setMigratePasswordConfirm('');
+      showSuccess(t('settings.appPassword.migrateSuccess'));
+      await refreshUnlockKeyFormat();
+    } catch (error) {
+      console.error('migrateToAppPassword:', error);
+      showError(t('settings.appPassword.migrateError'));
+    }
+  };
+
+  const handleChangeAppPassword = async (): Promise<void> => {
+    setAppPasswordFormError('');
+    if (changePassword.length < MIN_APP_PASSWORD_LENGTH) {
+      setAppPasswordFormError(
+        t('settings.appPassword.passwordTooShort', { min: MIN_APP_PASSWORD_LENGTH })
+      );
+      return;
+    }
+    if (changePassword !== changePasswordConfirm) {
+      setAppPasswordFormError(t('settings.appPassword.passwordMismatch'));
+      return;
+    }
+    try {
+      await window.electronAPI.auth.changeAppPassword(changePassword);
+      setChangePassword('');
+      setChangePasswordConfirm('');
+      showSuccess(t('settings.appPassword.changeSuccess'));
+      await refreshUnlockKeyFormat();
+    } catch (error) {
+      console.error('changeAppPassword:', error);
+      showError(t('settings.appPassword.changeError'));
+    }
+  };
 
   const handleDarkModeToggle = (enabled: boolean) => {
     setDarkMode(enabled);
@@ -59,6 +216,141 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     localStorage.setItem('app-language', newLanguage);
   };
 
+  const idleLockSelectOptions = useMemo(
+    () =>
+      SESSION_IDLE_LOCK_ALLOWED_MINUTES.map(minutes => ({
+        value: String(minutes),
+        label:
+          minutes === 0
+            ? t('settings.sessionLock.off')
+            : t('settings.sessionLock.minutes', { count: minutes }),
+      })),
+    [t]
+  );
+
+  const handleIdleLockChange = (value: string): void => {
+    const parsed = Number.parseInt(value, 10);
+    const next: SessionIdleLockMinutes =
+      SESSION_IDLE_LOCK_ALLOWED_MINUTES.find(m => m === parsed) ?? 0;
+    writeSessionIdleLockMinutes(next);
+    setIdleLockMinutes(next);
+  };
+
+  const handleSyncFormChange = (field: 'endpointUrl' | 'deviceId' | 'authToken', value: string) => {
+    setSyncConfigForm(previous => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const formatSyncDateTime = (value: string | null): string => {
+    if (!value) {
+      return t('settings.sync.notAvailable');
+    }
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return value;
+    }
+    return parsedDate.toLocaleString(i18n.language === 'fr' ? 'fr-FR' : 'en-US');
+  };
+
+  const buildSyncResultMessage = (result: TriggerSyncResult): string => {
+    if (!result.success) {
+      return t('settings.sync.resultError', {
+        error: result.error || t('settings.import.unknownError'),
+      });
+    }
+    const pushedChanges = result.pushedChanges ?? 0;
+    const pulledChanges = result.pulledChanges ?? 0;
+    const remainingPending = result.remainingPending ?? 0;
+    if (remainingPending > 0) {
+      return t('settings.sync.resultWithPendingWarning', {
+        pushed: pushedChanges,
+        pulled: pulledChanges,
+        remaining: remainingPending,
+      });
+    }
+    return t('settings.sync.resultSuccess', {
+      pushed: pushedChanges,
+      pulled: pulledChanges,
+      remaining: remainingPending,
+    });
+  };
+
+  const handleRefreshSyncStatus = useCallback(async () => {
+    setIsSyncStatusLoading(true);
+    try {
+      const status = await window.electronAPI.sync.getStatus();
+      setSyncStatus(status);
+    } catch (error) {
+      console.error('Error refreshing sync status:', error);
+      showError(t('settings.sync.refreshError', { error: t('settings.import.unknownError') }));
+    } finally {
+      setIsSyncStatusLoading(false);
+    }
+  }, [showError, t]);
+
+  useEffect(() => {
+    void handleRefreshSyncStatus();
+  }, [handleRefreshSyncStatus]);
+
+  const handleSaveSyncConfig = async () => {
+    const endpointUrl = syncConfigForm.endpointUrl.trim();
+    const deviceId = syncConfigForm.deviceId.trim();
+    const authToken = syncConfigForm.authToken.trim();
+    if (!endpointUrl || !deviceId || !authToken) {
+      showError(t('settings.sync.missingConfigFields'));
+      return;
+    }
+    const config: SyncConfig = {
+      provider: 'http-backend',
+      endpointUrl,
+      deviceId,
+      authToken,
+    };
+    setIsSyncActionLoading(true);
+    try {
+      const status = await window.electronAPI.sync.saveConfig(config);
+      setSyncStatus(status);
+      setSyncResultMessage(null);
+      setLastSyncResult(null);
+      showSuccess(t('settings.sync.saveSuccess'));
+      setSyncConfigForm(previous => ({
+        ...previous,
+        authToken: '',
+      }));
+    } catch (error) {
+      console.error('Error saving sync config:', error);
+      showError(t('settings.sync.saveError', { error: t('settings.import.unknownError') }));
+    } finally {
+      setIsSyncActionLoading(false);
+    }
+  };
+
+  const handleTriggerSync = async () => {
+    setIsSyncActionLoading(true);
+    try {
+      const result = await window.electronAPI.sync.trigger();
+      setLastSyncResult(result);
+      setSyncResultMessage(buildSyncResultMessage(result));
+      await handleRefreshSyncStatus();
+      if (!result.success) {
+        showError(
+          t('settings.sync.triggerError', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
+        return;
+      }
+      showSuccess(t('settings.sync.triggerSuccess'));
+    } catch (error) {
+      console.error('Error triggering sync:', error);
+      showError(t('settings.sync.triggerError', { error: t('settings.import.unknownError') }));
+    } finally {
+      setIsSyncActionLoading(false);
+    }
+  };
+
   const handleExport = async () => {
     try {
       const result = await window.electronAPI.data.export();
@@ -68,11 +360,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       if (result.success && result.path) {
         showSuccess(t('settings.data.exportSuccess', { path: result.path }), result.path);
       } else {
-        showError(t('settings.data.exportError', { error: result.error || 'Unknown error' }));
+        showError(
+          t('settings.data.exportError', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
       }
     } catch (error) {
       console.error('Error exporting data:', error);
-      showError(t('settings.data.exportError', { error: 'Unknown error' }));
+      showError(t('settings.data.exportError', { error: t('settings.import.unknownError') }));
     }
   };
 
@@ -91,11 +387,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         showSuccess(t('settings.data.importSuccess'));
         // Note: Data will be refreshed when user navigates to other views
       } else {
-        showError(t('settings.data.importError', { error: result.error || 'Unknown error' }));
+        showError(
+          t('settings.data.importError', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
       }
     } catch (error) {
       console.error('Error importing data:', error);
-      showError(t('settings.data.importError', { error: 'Unknown error' }));
+      showError(t('settings.data.importError', { error: t('settings.import.unknownError') }));
     }
   };
 
@@ -114,13 +414,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         processNextMatch(result.matches, 0, initialStats);
       } else if (result.success) {
         // No matches to process (empty file)
-        showSuccess('No patients to import');
+        showSuccess(t('settings.import.noPatientsToImport'));
       } else {
-        showError(t('settings.data.importError', { error: result.error || 'Unknown error' }));
+        showError(
+          t('settings.data.importError', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
       }
     } catch (error) {
       console.error('Error importing patients from Doctolib:', error);
-      showError(t('settings.data.importError', { error: 'Unknown error' }));
+      showError(t('settings.data.importError', { error: t('settings.import.unknownError') }));
     }
   };
 
@@ -133,13 +437,20 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       // All matches processed
       let message = '';
       if (stats.imported > 0 && stats.updated > 0) {
-        message = `Import successful: ${stats.imported} patient(s) imported, ${stats.updated} patient(s) updated`;
+        message = t('settings.import.importSuccessfulPatientsAndUpdated', {
+          imported: stats.imported,
+          updated: stats.updated,
+        });
       } else if (stats.imported > 0) {
-        message = `Import successful: ${stats.imported} patient(s) imported`;
+        message = t('settings.import.importSuccessfulPatientsImported', {
+          imported: stats.imported,
+        });
       } else if (stats.updated > 0) {
-        message = `Update successful: ${stats.updated} patient(s) updated`;
+        message = t('settings.import.updateSuccessfulPatientsUpdated', {
+          updated: stats.updated,
+        });
       } else {
-        message = 'No patients imported or updated';
+        message = t('settings.import.noPatientsImportedOrUpdated');
       }
       showSuccess(message);
       setImportMatches([]);
@@ -229,13 +540,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         const updated = result.updated || 0;
         let message = '';
         if (imported > 0 && updated > 0) {
-          message = `Import successful: ${imported} appointment(s) imported, ${updated} appointment(s) updated`;
+          message = t('settings.import.importSuccessfulAppointmentsAndUpdated', {
+            imported,
+            updated,
+          });
         } else if (imported > 0) {
-          message = `Import successful: ${imported} appointment(s) imported`;
+          message = t('settings.import.importSuccessfulAppointmentsImported', { imported });
         } else if (updated > 0) {
-          message = `Update successful: ${updated} appointment(s) updated`;
+          message = t('settings.import.updateSuccessfulAppointmentsUpdated', { updated });
         } else {
-          message = 'No appointments imported or updated';
+          message = t('settings.import.noAppointmentsImportedOrUpdated');
         }
         if (result.errors) {
           message += ` (${result.errors})`;
@@ -246,11 +560,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           setShowMissingAppointmentsModal(true);
         }
       } else {
-        showError(t('settings.data.importError', { error: result.error || 'Unknown error' }));
+        showError(
+          t('settings.data.importError', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
       }
     } catch (error) {
       console.error('Error importing appointments from Doctolib:', error);
-      showError(t('settings.data.importError', { error: 'Unknown error' }));
+      showError(t('settings.data.importError', { error: t('settings.import.unknownError') }));
     }
   };
 
@@ -266,7 +584,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       }
     } catch (error) {
       console.error('Error deleting missing appointments:', error);
-      showError(t('settings.data.importError', { error: 'Unknown error' }));
+      showError(t('settings.data.importError', { error: t('settings.import.unknownError') }));
     } finally {
       setMissingAppointments([]);
       setShowMissingAppointmentsModal(false);
@@ -333,6 +651,293 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           </div>
         </div>
 
+        <div className="settings-section">
+          <h3 className="settings-section-title">{t('settings.appPassword.title')}</h3>
+          <p className="settings-description">{t('settings.appPassword.description')}</p>
+          {isAppPasswordLoading ? (
+            <p className="settings-description">{t('common.loading')}</p>
+          ) : unlockKeyFormat === 'legacy' ? (
+            <>
+              <p className="settings-label">{t('settings.appPassword.legacyBadge')}</p>
+              <h4 className="settings-label" style={{ marginTop: '1rem' }}>
+                {t('settings.appPassword.migrateTitle')}
+              </h4>
+              <p className="settings-description">{t('settings.appPassword.migrateDescription')}</p>
+              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                <FormInput
+                  id="settings-migrate-app-password"
+                  name="settings-migrate-app-password"
+                  type="password"
+                  autoComplete="new-password"
+                  label={t('settings.appPassword.migratePassword')}
+                  value={migratePassword}
+                  onChange={event => setMigratePassword(event.target.value)}
+                />
+                <FormInput
+                  id="settings-migrate-app-password-confirm"
+                  name="settings-migrate-app-password-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  label={t('settings.appPassword.migratePasswordConfirm')}
+                  value={migratePasswordConfirm}
+                  onChange={event => setMigratePasswordConfirm(event.target.value)}
+                />
+                {appPasswordFormError ? (
+                  <p className="form-error" role="alert">
+                    {appPasswordFormError}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="primary"
+                  style={{ marginTop: '0.75rem' }}
+                  onClick={() => void handleMigrateAppPassword()}
+                >
+                  {t('settings.appPassword.migrateSubmit')}
+                </Button>
+              </div>
+            </>
+          ) : unlockKeyFormat === 'password' ? (
+            <>
+              <p className="settings-label">{t('settings.appPassword.passwordBadge')}</p>
+              <h4 className="settings-label" style={{ marginTop: '1rem' }}>
+                {t('settings.appPassword.changeTitle')}
+              </h4>
+              <p className="settings-description">{t('settings.appPassword.changeDescription')}</p>
+              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                <FormInput
+                  id="settings-change-app-password"
+                  name="settings-change-app-password"
+                  type="password"
+                  autoComplete="new-password"
+                  label={t('settings.appPassword.changePassword')}
+                  value={changePassword}
+                  onChange={event => setChangePassword(event.target.value)}
+                />
+                <FormInput
+                  id="settings-change-app-password-confirm"
+                  name="settings-change-app-password-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  label={t('settings.appPassword.changePasswordConfirm')}
+                  value={changePasswordConfirm}
+                  onChange={event => setChangePasswordConfirm(event.target.value)}
+                />
+                {appPasswordFormError ? (
+                  <p className="form-error" role="alert">
+                    {appPasswordFormError}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="primary"
+                  style={{ marginTop: '0.75rem' }}
+                  onClick={() => void handleChangeAppPassword()}
+                >
+                  {t('settings.appPassword.changeSubmit')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="settings-description">{t('settings.appPassword.loadError')}</p>
+          )}
+        </div>
+
+        <div className="settings-section">
+          <h3 className="settings-section-title">{t('settings.sessionLock.title')}</h3>
+          <p className="settings-description">{t('settings.sessionLock.description')}</p>
+          <div className="settings-item">
+            <div className="settings-item-content">
+              <label htmlFor="session-idle-lock-select" className="settings-label">
+                {t('settings.sessionLock.idleLabel')}
+              </label>
+              <p className="settings-description">{t('settings.sessionLock.idleHint')}</p>
+            </div>
+            <div className="settings-item-control">
+              <FormSelect
+                id="session-idle-lock-select"
+                name="session-idle-lock-minutes"
+                value={String(idleLockMinutes)}
+                onChange={event => handleIdleLockChange(event.target.value)}
+                options={idleLockSelectOptions}
+                aria-label={t('settings.sessionLock.idleSelectAria')}
+              />
+            </div>
+          </div>
+        </div>
+
+        {!isAppPasswordLoading &&
+        (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
+          <div className="settings-section">
+            <h3 className="settings-section-title">{t('settings.osUnlock.title')}</h3>
+            <p className="settings-description">{t('settings.osUnlock.description')}</p>
+            {osUnlockUi === null ? (
+              <p className="settings-description">{t('common.loading')}</p>
+            ) : !osUnlockUi.supported ? (
+              <p className="settings-description">{t('settings.osUnlock.notSupported')}</p>
+            ) : (
+              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                <p className="settings-label">
+                  {osUnlockUi.enabled
+                    ? t('settings.osUnlock.enabledBadge')
+                    : t('settings.osUnlock.disabledBadge')}
+                </p>
+                {osUnlockUi.enabled ? (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    style={{ marginTop: '0.75rem' }}
+                    disabled={isOsUnlockActionPending}
+                    onClick={() => void handleDisableOsUnlock()}
+                  >
+                    {t('settings.osUnlock.disable')}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    style={{ marginTop: '0.75rem' }}
+                    disabled={isOsUnlockActionPending}
+                    onClick={() => void handleEnableOsUnlock()}
+                  >
+                    {t('settings.osUnlock.enable')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {isBackendSyncAvailable ? (
+          <div className="settings-section">
+            <h3 className="settings-section-title">{t('settings.sync.title')}</h3>
+            <p className="settings-description">{t('settings.sync.description')}</p>
+            <div className="settings-item">
+              <div className="settings-item-content">
+                <span className="settings-label">{t('settings.sync.configured')}</span>
+                <p className="settings-description">
+                  {syncStatus?.isConfigured
+                    ? t('settings.sync.configuredYes')
+                    : t('settings.sync.configuredNo')}
+                </p>
+              </div>
+            </div>
+            <div className="settings-item">
+              <div className="settings-item-content">
+                <span className="settings-label">{t('settings.sync.provider')}</span>
+                <p className="settings-description">
+                  {syncStatus?.provider ?? t('settings.sync.notAvailable')}
+                </p>
+              </div>
+            </div>
+            <div className="settings-item">
+              <div className="settings-item-content">
+                <span className="settings-label">{t('settings.sync.lastSyncAt')}</span>
+                <p className="settings-description">
+                  {formatSyncDateTime(syncStatus?.lastSyncAt ?? null)}
+                </p>
+              </div>
+            </div>
+            <div className="settings-item">
+              <div className="settings-item-content">
+                <span className="settings-label">{t('settings.sync.pendingChanges')}</span>
+                <p className="settings-description">{syncStatus?.pendingChanges ?? 0}</p>
+              </div>
+            </div>
+            <div className="settings-item">
+              <div className="settings-item-content">
+                <span className="settings-label">{t('settings.sync.state')}</span>
+                <p className="settings-description">
+                  {syncStatus?.state ?? t('settings.sync.notAvailable')}
+                  {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
+                </p>
+              </div>
+            </div>
+            {syncResultMessage && (
+              <div className="settings-item">
+                <div className="settings-item-content">
+                  <span className="settings-label">{t('settings.sync.lastResult')}</span>
+                  <p className="settings-description">{syncResultMessage}</p>
+                </div>
+              </div>
+            )}
+            {lastSyncResult?.success && (lastSyncResult.remainingPending ?? 0) > 0 && (
+              <small
+                style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}
+              >
+                ⚠️ {t('settings.sync.unresolvedPendingWarning')}
+              </small>
+            )}
+            <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
+              <label htmlFor="sync-endpoint-url" className="settings-label">
+                {t('settings.sync.endpointUrl')}
+              </label>
+              <input
+                id="sync-endpoint-url"
+                type="url"
+                className="form-input"
+                value={syncConfigForm.endpointUrl}
+                onChange={event => handleSyncFormChange('endpointUrl', event.target.value)}
+                placeholder={t('settings.sync.endpointUrlPlaceholder')}
+                aria-label={t('settings.sync.endpointUrl')}
+              />
+              <label htmlFor="sync-device-id" className="settings-label">
+                {t('settings.sync.deviceId')}
+              </label>
+              <input
+                id="sync-device-id"
+                type="text"
+                className="form-input"
+                value={syncConfigForm.deviceId}
+                onChange={event => handleSyncFormChange('deviceId', event.target.value)}
+                placeholder={t('settings.sync.deviceIdPlaceholder')}
+                aria-label={t('settings.sync.deviceId')}
+              />
+              <label htmlFor="sync-auth-token" className="settings-label">
+                {t('settings.sync.authToken')}
+              </label>
+              <input
+                id="sync-auth-token"
+                type="password"
+                className="form-input"
+                value={syncConfigForm.authToken}
+                onChange={event => handleSyncFormChange('authToken', event.target.value)}
+                placeholder={t('settings.sync.authTokenPlaceholder')}
+                aria-label={t('settings.sync.authToken')}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleSaveSyncConfig}
+                disabled={isSyncActionLoading}
+                aria-label={t('settings.sync.saveConfig')}
+              >
+                {t('settings.sync.saveConfig')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleTriggerSync}
+                disabled={isSyncActionLoading || !syncStatus?.isConfigured}
+                aria-label={t('settings.sync.triggerSync')}
+              >
+                {t('settings.sync.triggerSync')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleRefreshSyncStatus}
+                disabled={isSyncStatusLoading || isSyncActionLoading}
+                aria-label={t('settings.sync.refreshStatus')}
+              >
+                {t('settings.sync.refreshStatus')}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Data Export/Import Section */}
         <div className="settings-section">
           <h3 className="settings-section-title">{t('settings.data.title')}</h3>
@@ -354,9 +959,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               borderTop: '1px solid var(--border-color)',
             }}
           >
-            <h4 style={{ marginBottom: '0.5rem' }}>🔗 Import from Doctolib</h4>
+            <h4 style={{ marginBottom: '0.5rem' }}>🔗 {t('settings.doctolib.title')}</h4>
             <p className="settings-description" style={{ marginBottom: '1rem' }}>
-              Import your patients and appointments from CSV files exported by Doctolib.
+              {t('settings.doctolib.description')}
             </p>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               <button
@@ -364,19 +969,18 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 className="btn btn-primary"
                 onClick={handleDoctolibImportPatients}
               >
-                👥 Import patients (CSV)
+                👥 {t('settings.doctolib.importPatients')}
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={handleDoctolibImportAppointments}
               >
-                📅 Import appointments (CSV)
+                📅 {t('settings.doctolib.importAppointments')}
               </button>
             </div>
             <small style={{ color: 'var(--color-info)', display: 'block', marginTop: '0.5rem' }}>
-              💡 Import patients first, then appointments. Appointments will be automatically
-              matched to patients by name.
+              💡 {t('settings.doctolib.importOrderHint')}
             </small>
           </div>
           <small style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}>

@@ -32,7 +32,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
       },
       {
         label: t('navigation.group.settings'),
-        views: [ViewName.PRACTITIONER, ViewName.SETTINGS],
+        views: [ViewName.PRACTITIONER, ViewName.EMAIL_CONFIG, ViewName.SETTINGS],
       },
       {
         label: t('navigation.group.gdpr'),
@@ -65,6 +65,8 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
         return t('navigation.quotesHistory');
       case ViewName.PRACTITIONER:
         return t('navigation.profile');
+      case ViewName.EMAIL_CONFIG:
+        return t('navigation.emailConfig', { defaultValue: 'Email Configuration' });
       case ViewName.SETTINGS:
         return t('navigation.settings');
       case ViewName.GDPR:
@@ -82,7 +84,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
   };
 
   return (
-    <nav className="sidebar-nav" role="navigation" aria-label="Navigation principale">
+    <nav className="sidebar-nav" role="navigation" aria-label={t('navigation.ariaLabel')}>
       {navGroups.map((group, groupIndex) => {
         const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;

@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface RichTextEditorProps {
   id?: string;
@@ -53,6 +54,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const handleBold = useCallback(() => execCommand('bold'), [execCommand]);
 
   const editorId = id || 'rich-text-editor';
+  const { t } = useTranslation();
 
   return (
     <div className={`form-group rich-text-editor ${className}`}>
@@ -62,8 +64,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           type="button"
           className="rich-text-editor-toolbar-btn"
           onClick={handleBold}
-          title="Bold"
-          aria-label="Bold"
+          title={t('common.bold')}
+          aria-label={t('common.bold')}
         >
           <strong>B</strong>
         </button>

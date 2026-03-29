@@ -16,6 +16,8 @@ interface EmailComposeModalProps {
   attachmentPath?: string;
   /** Display name for the attachment */
   attachmentName?: string;
+  /** When patient had no email, save the address we send to in the patient record */
+  patientId?: number;
 }
 
 const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
@@ -26,6 +28,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
   defaultBody = '',
   attachmentPath,
   attachmentName,
+  patientId,
 }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
@@ -71,6 +74,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
         body: body.trim(),
         attachmentPath,
         attachmentName,
+        patientId: !defaultTo && patientId ? patientId : undefined,
       });
 
       if (result.success) {

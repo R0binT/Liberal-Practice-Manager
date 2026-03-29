@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
-import { PaymentMethod, PaymentStatus } from '../../shared/types';
-import type { ManualRecipientInfo } from '../../shared/types/pdf';
+import { PaymentStatus } from '../../shared/types';
+import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
+import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
 
 import EmailComposeModal from './EmailComposeModal';
-import { SearchableSelect, DatePicker, RichTextEditor } from './shared';
+import { EmptyState, SearchableSelect, RichTextEditor } from './shared';
 
 interface QuotesViewProps {
   patients: Patient[];
@@ -20,7 +22,10 @@ interface QuoteSession extends BillingSession {
   quantity?: number;
 }
 
-const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) => {
+const QuotesView: React.FC<QuotesViewProps> = ({
+  patients,
+  onRefreshPatients: _onRefreshPatients,
+}) => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   const [recipientMode, setRecipientMode] = useState<'patient' | 'manual'>('patient');
@@ -38,6 +43,9 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
   const [quoteValidityDays, setQuoteValidityDays] = useState<number>(30); // Default validity: 30 days
   const [paymentConditions, setPaymentConditions] = useState<string>('');
   const [recipientTopInfo, setRecipientTopInfo] = useState<string>('');
+  const [recipientDisplayFields, setRecipientDisplayFields] = useState<RecipientDisplayFields>({
+    ...DEFAULT_RECIPIENT_DISPLAY_FIELDS,
+  });
   const [previewQuoteIdentifier, setPreviewQuoteIdentifier] = useState<string>('');
 
   // Email-after-save state
@@ -49,6 +57,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
     body: string;
     attachmentPath: string;
     attachmentName: string;
+    patientId?: number;
   } | null>(null);
 
   const loadPreviewQuoteIdentifier = async () => {
@@ -173,6 +182,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
       recipientTopInfoSegments: recipientTopInfoSegments?.length
         ? recipientTopInfoSegments
         : undefined,
+      recipientDisplayFields:
+        recipientMode === 'patient' && selectedPatientId ? recipientDisplayFields : undefined,
       sessions: sessionsForPDF,
       totalAmount,
       totalDuration,
@@ -205,6 +216,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
                 ? manualRecipient.name
                 : undefined,
           manualRecipient: recipientMode === 'manual' ? manualRecipient : undefined,
+          recipientDisplayFields:
+            recipientMode === 'patient' && selectedPatientId ? recipientDisplayFields : undefined,
           sessions: sessionsForPDF,
           totalAmount,
           totalDuration,
@@ -221,6 +234,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
         );
         if (saveResult.success && !saveResult.cancelled && saveResult.path) {
           showSuccess(t('quotes.generateSuccess'), saveResult.path);
+          // Reload so the next generated quote uses the correct identifier.
+          await loadPreviewQuoteIdentifier();
 
           // Prompt to send quote by email (only if checkbox is checked)
           if (sendByEmail)
@@ -234,22 +249,32 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
                 const patientName = patient
                   ? `${patient.firstName} ${patient.lastName}`
                   : manualRecipient.name || '';
+                const { firstName, lastName } = patient
+                  ? { firstName: patient.firstName, lastName: patient.lastName }
+                  : splitFullName(manualRecipient.name || '');
                 const patientEmail = patient?.email || '';
                 const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'devis.pdf';
+                const vars = {
+                  name: patientName,
+                  firstName,
+                  lastName,
+                  identifier: quoteIdentifier || '',
+                  amount: totalAmount.toFixed(2),
+                };
+                const resolved = await getResolvedEmailTemplate('quote', vars);
+                const subject =
+                  resolved?.subject ??
+                  t('email.defaultQuoteSubject', { identifier: vars.identifier });
+                const body = resolved?.body ?? t('email.defaultQuoteBody', vars);
 
                 setEmailModalDefaults({
                   to: patientEmail,
-                  subject: t('email.defaultQuoteSubject', {
-                    identifier: quoteIdentifier || '',
-                    defaultValue: `Devis ${quoteIdentifier || ''}`,
-                  }),
-                  body: t('email.defaultQuoteBody', {
-                    name: patientName,
-                    identifier: quoteIdentifier || '',
-                    amount: totalAmount.toFixed(2),
-                  }),
+                  subject,
+                  body,
                   attachmentPath: saveResult.path,
                   attachmentName: pdfFileName,
+                  patientId:
+                    recipientMode === 'patient' ? (selectedPatientId ?? undefined) : undefined,
                 });
                 setShowEmailModal(true);
               }
@@ -327,7 +352,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
                     name="recipientMode"
                     value="patient"
                     checked={recipientMode === 'patient'}
-                    onChange={e => {
+                    onChange={_e => {
                       setRecipientMode('patient');
                       setManualRecipient({ name: '', address: '', postalCode: '', city: '' });
                     }}
@@ -347,9 +372,10 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
                     name="recipientMode"
                     value="manual"
                     checked={recipientMode === 'manual'}
-                    onChange={e => {
+                    onChange={_e => {
                       setRecipientMode('manual');
                       setSelectedPatientId(null);
+                      setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
                     }}
                   />
                   {t('quotes.manualEntry')}
@@ -358,32 +384,81 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
             </div>
 
             {recipientMode === 'patient' ? (
-              <SearchableSelect
-                id="quote-patient"
-                label={t('common.patient')}
-                placeholder={t('quotes.selectPatient')}
-                searchPlaceholder={t('patients.searchPlaceholder')}
-                value={selectedPatientId}
-                options={filteredPatients.map(p => ({
-                  value: p.id!,
-                  label: `${p.firstName} ${p.lastName}`,
-                }))}
-                onSelect={value =>
-                  setSelectedPatientId(
-                    value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
-                  )
-                }
-                onSearch={query => setPatientSearchQuery(query)}
-                required
-                emptyMessage={t('patients.noPatients')}
-              />
+              <>
+                <SearchableSelect
+                  id="quote-patient"
+                  label={t('common.patient')}
+                  placeholder={t('quotes.selectPatient')}
+                  searchPlaceholder={t('patients.searchPlaceholder')}
+                  value={selectedPatientId}
+                  options={filteredPatients.map(p => ({
+                    value: p.id!,
+                    label: `${p.firstName} ${p.lastName}`,
+                  }))}
+                  onSelect={value =>
+                    setSelectedPatientId(
+                      value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
+                    )
+                  }
+                  onSearch={query => setPatientSearchQuery(query)}
+                  required
+                  emptyMessage={t('patients.noPatients')}
+                />
+                {selectedPatientId && (
+                  <div className="form-group">
+                    <label>{t('quotes.displayFieldsLabel')}</label>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '0.75rem 1.5rem',
+                        marginTop: '0.25rem',
+                      }}
+                    >
+                      {(
+                        [
+                          ['name', 'quotes.displayName'],
+                          ['address', 'quotes.displayAddress'],
+                          ['postalCodeCity', 'quotes.displayPostalCodeCity'],
+                          ['phone', 'quotes.displayPhone'],
+                          ['email', 'quotes.displayEmail'],
+                          ['socialSecurityNumber', 'quotes.displaySocialSecurityNumber'],
+                          ['dateOfBirth', 'quotes.displayDateOfBirth'],
+                        ] as [keyof RecipientDisplayFields, string][]
+                      ).map(([field, labelKey]) => (
+                        <label
+                          key={field}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={recipientDisplayFields[field] ?? false}
+                            onChange={e =>
+                              setRecipientDisplayFields(prev => ({
+                                ...prev,
+                                [field]: e.target.checked,
+                              }))
+                            }
+                          />
+                          {t(labelKey)}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className="form-group">
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
-                  <input
-                    type="text"
+                  <textarea
                     id="manual-name"
+                    rows={3}
                     value={manualRecipient.name || ''}
                     onChange={e => setManualRecipient({ ...manualRecipient, name: e.target.value })}
                     placeholder={t('quotes.recipientNamePlaceholder')}
@@ -485,7 +560,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
               </button>
 
               {sessions.length === 0 ? (
-                <p className="empty-state">{t('quotes.noSessions')}</p>
+                <EmptyState variant="inline" description={t('quotes.noSessions')} />
               ) : (
                 <>
                   {sessions.map((session, index) => (
@@ -579,7 +654,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
           <h3>{t('quotes.generateQuote')}</h3>
           <div className="invoice-preview">
             {sessions.length === 0 ? (
-              <p className="empty-state">{t('quotes.addSessionsFirst')}</p>
+              <EmptyState variant="inline" description={t('quotes.addSessionsFirst')} />
             ) : (
               <div className="invoice-preview-content">
                 {/* Quote number at top center */}
@@ -726,7 +801,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
                 {/* Signature at bottom right */}
                 {signaturePreview && (
                   <div className="invoice-preview-signature">
-                    <img src={signaturePreview} alt="Signature" />
+                    <img src={signaturePreview} alt={t('common.signature')} />
                   </div>
                 )}
 
@@ -792,6 +867,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({ patients, onRefreshPatients }) 
           defaultBody={emailModalDefaults.body}
           attachmentPath={emailModalDefaults.attachmentPath}
           attachmentName={emailModalDefaults.attachmentName}
+          patientId={emailModalDefaults.patientId}
         />
       )}
     </div>

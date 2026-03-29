@@ -5,7 +5,7 @@ import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
-import { ConfirmDialog } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface PatientDetailViewProps {
   patientId: number | null;
@@ -140,9 +140,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             ← {t('patients.back')}
           </button>
         </div>
-        <div className="empty-state">
-          <p>{t('patients.loading')}</p>
-        </div>
+        <EmptyState description={t('patients.loading')} />
       </div>
     );
   }
@@ -218,7 +216,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           </div>
           <div className="appointments-list">
             {appointments.length === 0 ? (
-              <p className="empty-state">{t('patients.noAppointments')}</p>
+              <EmptyState variant="inline" description={t('patients.noAppointments')} />
             ) : (
               appointments.map(appointment => {
                 const date = new Date(appointment.date);

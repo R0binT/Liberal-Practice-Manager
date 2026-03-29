@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { BillingSession, Patient } from '../../shared/types';
 
@@ -17,6 +18,9 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   onMonthChange,
   onAppointmentClick,
 }) => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('fr') ? 'fr-FR' : 'en-GB';
+
   const [selectedDay, setSelectedDay] = useState<{
     day: number;
     appointments: (BillingSession & { patient: Patient })[];
@@ -61,22 +65,18 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     onMonthChange(new Date());
   };
 
-  const monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  const monthNames = useMemo(() => {
+    return Array.from({ length: 12 }, (_, i) =>
+      new Date(2024, i, 1).toLocaleDateString(locale, { month: 'long' })
+    );
+  }, [locale]);
 
-  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const dayNames = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(2024, 0, 6 + i);
+      return day.toLocaleDateString(locale, { weekday: 'short' });
+    });
+  }, [locale]);
 
   const renderDay = (day: number) => {
     const dayAppointments = appointmentsByDay.get(day) || [];
@@ -101,7 +101,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="calendar-day-number">{day}</div>
         <div className="calendar-day-appointments">
           {displayedAppointments.map(apt => {
-            const time = new Date(apt.date).toLocaleTimeString('fr-FR', {
+            const time = new Date(apt.date).toLocaleTimeString(locale, {
               hour: '2-digit',
               minute: '2-digit',
             });
@@ -113,7 +113,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                   e.stopPropagation();
                   onAppointmentClick(apt);
                 }}
-                title={`${apt.patient.firstName} ${apt.patient.lastName} - ${time} - ${apt.duration}min - ${apt.price.toFixed(2)}€${apt.cancelled ? ' (Annulé)' : ''}`}
+                title={`${apt.patient.firstName} ${apt.patient.lastName} - ${time} - ${apt.duration}min - ${apt.price.toFixed(2)}€${apt.cancelled ? ` (${t('appointments.cancelled')})` : ''}`}
                 style={apt.cancelled ? { opacity: 0.6, textDecoration: 'line-through' } : {}}
               >
                 <span className="calendar-appointment-time">{time}</span>
@@ -131,7 +131,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                 setSelectedDay({ day, appointments: sortedAppointments });
               }}
             >
-              Voir tout ({sortedAppointments.length})
+              {t('appointments.calendarSeeAll')} ({sortedAppointments.length})
             </button>
           )}
         </div>
@@ -143,18 +143,18 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     <div className="calendar-view">
       <div className="calendar-header">
         <button className="btn btn-secondary btn-small" onClick={handlePreviousMonth}>
-          ← Précédent
+          ← {t('appointments.calendarPrev')}
         </button>
         <div className="calendar-month-year">
           <h3>
             {monthNames[month]} {year}
           </h3>
           <button className="btn btn-secondary btn-small" onClick={handleToday}>
-            Aujourd&apos;hui
+            {t('appointments.calendarToday')}
           </button>
         </div>
         <button className="btn btn-secondary btn-small" onClick={handleNextMonth}>
-          Suivant →
+          {t('appointments.calendarNext')} →
         </button>
       </div>
 
@@ -182,7 +182,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
         <Modal
           isOpen={true}
           onClose={() => setSelectedDay(null)}
-          title={`Appointments for ${selectedDay.day} ${monthNames[month]} ${year}`}
+          title={t('appointments.calendarAppointmentsFor', {
+            day: selectedDay.day,
+            month: monthNames[month],
+            year,
+          })}
           maxWidth="700px"
         >
           <div className="calendar-day-appointments-list">
@@ -190,7 +194,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
               .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
               .map(apt => {
                 const date = new Date(apt.date);
-                const time = date.toLocaleTimeString('en-US', {
+                const time = date.toLocaleTimeString(locale, {
                   hour: '2-digit',
                   minute: '2-digit',
                 });
@@ -209,7 +213,9 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                       <div className="calendar-appointment-item-patient">
                         {apt.patient.firstName} {apt.patient.lastName}
                         {apt.cancelled && (
-                          <span style={{ color: '#dc3545', marginLeft: '0.5rem' }}>(Annulé)</span>
+                          <span style={{ color: '#dc3545', marginLeft: '0.5rem' }}>
+                            ({t('appointments.cancelled')})
+                          </span>
                         )}
                       </div>
                       <div className="calendar-appointment-item-info">

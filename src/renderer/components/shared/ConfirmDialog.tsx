@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Modal, Button } from './index';
 
@@ -17,23 +18,24 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isOpen,
   title,
   message,
-  confirmText = 'Confirmer',
-  cancelText = 'Annuler',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
   variant = 'info',
 }) => {
+  const { t } = useTranslation();
   const footer = (
     <>
       <Button type="button" variant="secondary" onClick={onCancel}>
-        {cancelText}
+        {cancelText ?? t('common.cancel')}
       </Button>
       <Button
         type="button"
         variant={variant === 'danger' ? 'danger' : 'primary'}
         onClick={onConfirm}
       >
-        {confirmText}
+        {confirmText ?? t('common.confirm')}
       </Button>
     </>
   );

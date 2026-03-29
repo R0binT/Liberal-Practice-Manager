@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Modal } from './shared';
+import { EmptyState, Modal } from './shared';
 
 interface PatientDetailModalProps {
   patientId: number | null;
@@ -26,25 +26,26 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isOpen && patientId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reset then load when modal opens
-      setLoading(true);
-      setPatient(null);
-      setAppointments([]);
-      Promise.all([
-        window.electronAPI.patients.getById(patientId),
-        window.electronAPI.billing.getByPatient(patientId),
-      ])
-        .then(([loadedPatient, loadedAppointments]) => {
-          setPatient(loadedPatient ?? null);
-          setAppointments(loadedAppointments ?? []);
-        })
-        .catch(error => {
-          console.error('Error loading patient:', error);
-          showError(t('patients.loadError'));
-        })
-        .finally(() => setLoading(false));
-    }
+    if (!isOpen || !patientId) return;
+    setLoading(true);
+    setPatient(null);
+    setAppointments([]);
+    const loadPatientAndAppointments = async () => {
+      try {
+        const [loadedPatient, loadedAppointments] = await Promise.all([
+          window.electronAPI.patients.getById(patientId),
+          window.electronAPI.billing.getByPatient(patientId),
+        ]);
+        setPatient(loadedPatient ?? null);
+        setAppointments(loadedAppointments ?? []);
+      } catch (error) {
+        console.error('Error loading patient:', error);
+        showError(t('patients.loadError'));
+      } finally {
+        setLoading(false);
+      }
+    };
+    void loadPatientAndAppointments();
   }, [isOpen, patientId, showError, t]);
 
   const handleOpenFullProfile = () => {
@@ -76,7 +77,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
       }
     >
       {loading ? (
-        <p className="empty-state">{t('patients.loading')}</p>
+        <EmptyState variant="inline" description={t('patients.loading')} />
       ) : patient ? (
         <div id="patient-detail-modal-content">
           <div className="patient-detail-info" style={{ marginBottom: '1.5rem' }}>
@@ -124,7 +125,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
             <h3>{t('patients.appointments')}</h3>
             <div className="appointments-list">
               {appointments.length === 0 ? (
-                <p className="empty-state">{t('patients.noAppointments')}</p>
+                <EmptyState variant="inline" description={t('patients.noAppointments')} />
               ) : (
                 appointments.map(appointment => {
                   const date = new Date(appointment.date);
@@ -174,7 +175,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
           </div>
         </div>
       ) : (
-        !loading && <p className="empty-state">{t('patients.loadError')}</p>
+        !loading && <EmptyState variant="inline" description={t('patients.loadError')} />
       )}
     </Modal>
   );

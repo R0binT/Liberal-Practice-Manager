@@ -1,7 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AuditLogEntry, RetentionSettings, DpiaData, RopaData } from '../../shared/types';
+import type {
+  AuditLogEntry,
+  RetentionPreview,
+  RetentionSettings,
+  DpiaData,
+  RopaData,
+} from '../../shared/types';
 import { DEFAULT_RETENTION_SETTINGS } from '../../shared/types/gdpr';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import '../styles/gdpr.css';
@@ -21,6 +27,10 @@ const GdprView: React.FC = () => {
 
   // Retention state
   const [retention, setRetention] = useState<RetentionSettings>({ ...DEFAULT_RETENTION_SETTINGS });
+  const [retentionPreview, setRetentionPreview] = useState<RetentionPreview>({
+    expiredPatientIds: [],
+    expiredAuditLogCount: 0,
+  });
 
   // DPIA state
   const [dpia, setDpia] = useState<DpiaData>({});
@@ -28,15 +38,8 @@ const GdprView: React.FC = () => {
   // ROPA state
   const [ropa, setRopa] = useState<RopaData>({});
 
-  useEffect(() => {
-    if (activeTab === 'audit') loadAuditLog();
-    if (activeTab === 'retention') loadRetention();
-    if (activeTab === 'dpia') loadDpia();
-    if (activeTab === 'ropa') loadRopa();
-  }, [activeTab]);
-
   // --- Audit log ---
-  const loadAuditLog = async () => {
+  const loadAuditLog = useCallback(async () => {
     try {
       const [entries, count] = await Promise.all([
         window.electronAPI.gdpr.getAuditLog({
@@ -50,21 +53,26 @@ const GdprView: React.FC = () => {
     } catch (error) {
       console.error('Error loading audit log:', error);
     }
-  };
-
-  useEffect(() => {
-    if (activeTab === 'audit') loadAuditLog();
   }, [auditPage]);
 
   // --- Retention ---
-  const loadRetention = async () => {
+  const loadRetention = useCallback(async () => {
     try {
       const settings = await window.electronAPI.gdpr.getRetentionSettings();
       setRetention(settings);
     } catch (error) {
       console.error('Error loading retention settings:', error);
     }
-  };
+  }, []);
+
+  const loadRetentionPreview = useCallback(async () => {
+    try {
+      const preview = await window.electronAPI.gdpr.getRetentionPreview();
+      setRetentionPreview(preview);
+    } catch (error) {
+      console.error('Error loading retention preview:', error);
+    }
+  }, []);
 
   const saveRetention = async () => {
     try {
@@ -90,15 +98,24 @@ const GdprView: React.FC = () => {
     }
   };
 
+  const retentionPreviewExpiredPatientIdsCount: number = retentionPreview.expiredPatientIds.length;
+  const retentionPreviewExpiredPatientIdsText: string =
+    retentionPreviewExpiredPatientIdsCount === 0
+      ? '-'
+      : retentionPreview.expiredPatientIds.slice(0, 25).join(', ') +
+        (retentionPreviewExpiredPatientIdsCount > 25
+          ? `... (+${retentionPreviewExpiredPatientIdsCount - 25} more)`
+          : '');
+
   // --- DPIA ---
-  const loadDpia = async () => {
+  const loadDpia = useCallback(async () => {
     try {
       const data = await window.electronAPI.gdpr.getDpia();
       if (data) setDpia(data);
     } catch (error) {
       console.error('Error loading DPIA:', error);
     }
-  };
+  }, []);
 
   const saveDpia = async () => {
     try {
@@ -111,14 +128,14 @@ const GdprView: React.FC = () => {
   };
 
   // --- ROPA ---
-  const loadRopa = async () => {
+  const loadRopa = useCallback(async () => {
     try {
       const data = await window.electronAPI.gdpr.getRopa();
       if (data) setRopa(data);
     } catch (error) {
       console.error('Error loading ROPA:', error);
     }
-  };
+  }, []);
 
   const saveRopa = async () => {
     try {
@@ -129,6 +146,25 @@ const GdprView: React.FC = () => {
       showError(t('common.error'));
     }
   };
+
+  useEffect(() => {
+    const load = async () => {
+      if (activeTab === 'audit') await loadAuditLog();
+      else if (activeTab === 'retention') {
+        await loadRetention();
+        await loadRetentionPreview();
+      } else if (activeTab === 'dpia') await loadDpia();
+      else if (activeTab === 'ropa') await loadRopa();
+    };
+    void load();
+  }, [activeTab, loadAuditLog, loadRetention, loadRetentionPreview, loadDpia, loadRopa]);
+
+  useEffect(() => {
+    if (activeTab === 'audit') {
+      const id = setTimeout(() => void loadAuditLog(), 0);
+      return () => clearTimeout(id);
+    }
+  }, [activeTab, auditPage, loadAuditLog]);
 
   const tabs: { id: GdprTab; label: string }[] = [
     { id: 'privacy', label: t('gdpr.tabs.privacy') },
@@ -236,8 +272,16 @@ const GdprView: React.FC = () => {
                     auditLog.map(entry => (
                       <tr key={entry.id}>
                         <td>{new Date(entry.timestamp).toLocaleString()}</td>
-                        <td>{entry.action}</td>
-                        <td>{entry.entityType}</td>
+                        <td>
+                          {t(`gdpr.audit.actions.${entry.action}`, {
+                            defaultValue: entry.action,
+                          })}
+                        </td>
+                        <td>
+                          {t(`gdpr.audit.entityTypes.${entry.entityType}`, {
+                            defaultValue: entry.entityType,
+                          })}
+                        </td>
                         <td>{entry.entityId ?? '-'}</td>
                         <td>{entry.details ?? '-'}</td>
                       </tr>
@@ -343,6 +387,26 @@ const GdprView: React.FC = () => {
                 </p>
               )}
             </div>
+
+            <div className="gdpr-info-card">
+              <h4 style={{ margin: 0 }}>{t('gdpr.retention.previewTitle')}</h4>
+              <p style={{ marginBottom: 0 }}>
+                {t('gdpr.retention.previewExpiredPatients', {
+                  count: retentionPreviewExpiredPatientIdsCount,
+                })}
+              </p>
+              <p style={{ marginBottom: 0 }}>
+                {t('gdpr.retention.previewExpiredPatientIds', {
+                  ids: retentionPreviewExpiredPatientIdsText,
+                })}
+              </p>
+              <p style={{ marginBottom: 0 }}>
+                {t('gdpr.retention.previewExpiredAuditLogs', {
+                  count: retentionPreview.expiredAuditLogCount,
+                })}
+              </p>
+            </div>
+
             <div className="gdpr-actions">
               <button className="btn btn-primary" onClick={saveRetention}>
                 {t('common.save')}

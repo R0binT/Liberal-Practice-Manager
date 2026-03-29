@@ -81,10 +81,10 @@
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-family-mono: 'Courier New', Courier, monospace;
 
-  /* Typography - Font Sizes */
-  --font-size-xs: 0.625rem; /* 10px */
-  --font-size-sm: 0.75rem; /* 12px */
-  --font-size-base: 0.875rem; /* 14px */
+  /* Typography - Font Sizes (base ≥15px improves readability vs. typical 14px UIs) */
+  --font-size-xs: 0.75rem; /* 12px — minimum for secondary UI copy */
+  --font-size-sm: 0.8125rem; /* 13px */
+  --font-size-base: 0.9375rem; /* 15px */
   --font-size-md: 1rem; /* 16px */
   --font-size-lg: 1.125rem; /* 18px */
   --font-size-xl: 1.25rem; /* 20px */
@@ -167,6 +167,14 @@
   --modal-border-radius: var(--radius-2xl);
   --modal-shadow: var(--shadow-xl);
   --modal-max-width: 900px;
+
+  /* Layout */
+  --sidebar-width: 260px;
+
+  /* Focus (keyboard / skip-link targets) */
+  --focus-ring-color: rgba(52, 152, 219, 0.45);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
 
   /* Component Specific - Calendar */
   --calendar-day-min-height: 80px;

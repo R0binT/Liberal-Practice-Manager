@@ -5,6 +5,7 @@ import type { Invoice, BillingSession, Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import PatientDetailModal from './PatientDetailModal';
+import { EmptyState } from './shared';
 
 interface PatientMonthlyData {
   patientName: string;
@@ -89,7 +90,7 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
   };
 
   // Create a set of appointment IDs that are already invoiced
-  const invoicedAppointmentIds = useMemo(() => {
+  const _invoicedAppointmentIds = useMemo(() => {
     const ids = new Set<number>();
     invoices.forEach(invoice => {
       invoice.sessions?.forEach(session => {
@@ -301,20 +302,6 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
             🔄 {t('monthlyRevenue.refresh')}
           </button>
           <button
-            className="btn btn-secondary btn-small"
-            onClick={handleSelectAllMonths}
-            disabled={selectedMonthKeys.size === monthlyData.length}
-          >
-            {t('monthlyRevenue.selectAllMonths')}
-          </button>
-          <button
-            className="btn btn-secondary btn-small"
-            onClick={handleDeselectAllMonths}
-            disabled={selectedMonthKeys.size === 0}
-          >
-            {t('monthlyRevenue.deselectAllMonths')}
-          </button>
-          <button
             className="btn btn-primary"
             onClick={handleExport}
             disabled={selectedMonthKeys.size === 0 || isExporting}
@@ -323,6 +310,38 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
           </button>
         </div>
       </div>
+
+      {displayMonthlyData.length > 0 && (
+        <div
+          style={{
+            marginBottom: '1rem',
+            padding: '1rem',
+            backgroundColor: 'var(--color-primary-light)',
+            borderRadius: '8px',
+            border: '2px solid var(--color-primary)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '1rem',
+            }}
+          >
+            <h3 style={{ margin: 0 }}>{t('monthlyRevenue.grandTotal')}</h3>
+            <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
+                  {grandTotalAppointments} {t('monthlyRevenue.appointments')}
+                </div>
+                <strong style={{ fontSize: '1.5rem' }}>{grandTotal.toFixed(2)} €</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div
         style={{
@@ -385,167 +404,162 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
       </div>
 
       {displayMonthlyData.length === 0 ? (
-        <p className="empty-state">{t('monthlyRevenue.noData')}</p>
+        <EmptyState description={t('monthlyRevenue.noData')} />
       ) : (
-        <div className="list-container list-container--page-bg">
-          {displayMonthlyData.map(month => {
-            const isMonthSelected = selectedMonthKeys.has(month.monthKey);
-            return (
-              <div key={month.monthKey} className="invoice-item" style={{ marginBottom: '1rem' }}>
-                <div
-                  className="invoice-header"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => handleToggleMonth(month.monthKey)}
-                >
+        <>
+          <div
+            style={{
+              marginBottom: '1rem',
+              display: 'flex',
+              gap: '0.5rem',
+              alignItems: 'center',
+            }}
+          >
+            <button
+              className="btn btn-secondary btn-small"
+              onClick={handleSelectAllMonths}
+              disabled={selectedMonthKeys.size === monthlyData.length}
+            >
+              {t('monthlyRevenue.selectAllMonths')}
+            </button>
+            <button
+              className="btn btn-secondary btn-small"
+              onClick={handleDeselectAllMonths}
+              disabled={selectedMonthKeys.size === 0}
+            >
+              {t('monthlyRevenue.deselectAllMonths')}
+            </button>
+          </div>
+          <div className="list-container list-container--page-bg">
+            {displayMonthlyData.map(month => {
+              const isMonthSelected = selectedMonthKeys.has(month.monthKey);
+              return (
+                <div key={month.monthKey} className="invoice-item" style={{ marginBottom: '1rem' }}>
                   <div
-                    className="invoice-info"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      flex: '0 1 auto',
-                    }}
+                    className="invoice-header"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => handleToggleMonth(month.monthKey)}
                   >
-                    <input
-                      type="checkbox"
-                      checked={isMonthSelected}
-                      onChange={() => handleToggleMonth(month.monthKey)}
-                      onClick={e => e.stopPropagation()}
-                      style={{ cursor: 'pointer', width: '18px', height: '18px' }}
-                    />
-                    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-                      <h3>{month.monthLabel}</h3>
-                      <p style={{ marginLeft: '1rem', color: 'var(--color-text-secondary)' }}>
-                        {month.patients.length} {t('monthlyRevenue.patients')} •{' '}
-                        {month.totalAppointments} {t('monthlyRevenue.appointments')}
-                      </p>
+                    <div
+                      className="invoice-info"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        flex: '0 1 auto',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isMonthSelected}
+                        onChange={() => handleToggleMonth(month.monthKey)}
+                        onClick={e => e.stopPropagation()}
+                        style={{ cursor: 'pointer', width: '18px', height: '18px' }}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+                        <h3>{month.monthLabel}</h3>
+                        <p style={{ marginLeft: '1rem', color: 'var(--color-text-secondary)' }}>
+                          {month.patients.length} {t('monthlyRevenue.patients')} •{' '}
+                          {month.totalAppointments} {t('monthlyRevenue.appointments')}
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      className="invoice-amount"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-end',
+                        gap: '0.25rem',
+                      }}
+                    >
+                      {month.totalPastAmount !== undefined ? (
+                        <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          {t('monthlyRevenue.actualAmount')}:{' '}
+                          <strong style={{ color: 'var(--color-success)' }}>
+                            {month.totalPastAmount.toFixed(2)} €
+                          </strong>
+                          <span
+                            style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}
+                          >
+                            {t('monthlyRevenue.forecast')}:{' '}
+                            <strong style={{ color: 'var(--color-warning)', fontSize: '0.85rem' }}>
+                              {month.total.toFixed(2)} €
+                            </strong>
+                          </span>
+                        </div>
+                      ) : (
+                        <strong>{month.total.toFixed(2)} €</strong>
+                      )}
                     </div>
                   </div>
-                  <div
-                    className="invoice-amount"
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-end',
-                      gap: '0.25rem',
-                    }}
-                  >
-                    {month.totalPastAmount !== undefined ? (
-                      <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        {t('monthlyRevenue.actualAmount')}:{' '}
-                        <strong style={{ color: 'var(--color-success)' }}>
-                          {month.totalPastAmount.toFixed(2)} €
-                        </strong>
-                        <span style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
-                          {t('monthlyRevenue.forecast')}:{' '}
-                          <strong style={{ color: 'var(--color-warning)', fontSize: '0.85rem' }}>
-                            {month.total.toFixed(2)} €
-                          </strong>
-                        </span>
-                      </div>
-                    ) : (
-                      <strong>{month.total.toFixed(2)} €</strong>
-                    )}
-                  </div>
-                </div>
 
-                <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
-                  <div style={{ display: 'grid', gap: '0.5rem' }}>
-                    {month.patients.map((patient, idx) => {
-                      const isClickable = patient.patientId != null;
-                      return (
-                        <div
-                          key={patient.patientId ?? idx}
-                          className={`monthly-revenue-patient-row${isClickable ? ' monthly-revenue-patient-row--clickable' : ''}`}
-                          role={isClickable ? 'button' : undefined}
-                          tabIndex={isClickable ? 0 : undefined}
-                          onClick={
-                            isClickable ? () => setDetailPatientId(patient.patientId!) : undefined
-                          }
-                          onKeyDown={
-                            isClickable
-                              ? e => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    setDetailPatientId(patient.patientId!);
-                                  }
-                                }
-                              : undefined
-                          }
-                        >
+                  <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
+                    <div style={{ display: 'grid', gap: '0.5rem' }}>
+                      {month.patients.map((patient, idx) => {
+                        const isClickable = patient.patientId != null;
+                        return (
                           <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              flexWrap: 'wrap',
-                              gap: '0.5rem',
-                            }}
+                            key={patient.patientId ?? idx}
+                            className={`monthly-revenue-patient-row${isClickable ? ' monthly-revenue-patient-row--clickable' : ''}`}
+                            role={isClickable ? 'button' : undefined}
+                            tabIndex={isClickable ? 0 : undefined}
+                            onClick={
+                              isClickable ? () => setDetailPatientId(patient.patientId!) : undefined
+                            }
+                            onKeyDown={
+                              isClickable
+                                ? e => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setDetailPatientId(patient.patientId!);
+                                    }
+                                  }
+                                : undefined
+                            }
                           >
-                            <strong
-                              className={
-                                isClickable ? 'monthly-revenue-patient-row__name' : undefined
-                              }
-                            >
-                              {patient.patientName}
-                            </strong>
                             <div
                               style={{
                                 display: 'flex',
-                                gap: '1rem',
-                                fontSize: '0.9rem',
-                                color: 'var(--color-text-secondary)',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: '0.5rem',
                               }}
                             >
-                              <span>
-                                {patient.totalAppointments} {t('monthlyRevenue.appointments')}
-                              </span>
-                              <strong style={{ color: 'var(--color-text)', fontSize: '1rem' }}>
-                                {patient.totalAmount.toFixed(2)} €
+                              <strong
+                                className={
+                                  isClickable ? 'monthly-revenue-patient-row__name' : undefined
+                                }
+                              >
+                                {patient.patientName}
                               </strong>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: '1rem',
+                                  fontSize: '0.9rem',
+                                  color: 'var(--color-text-secondary)',
+                                }}
+                              >
+                                <span>
+                                  {patient.totalAppointments} {t('monthlyRevenue.appointments')}
+                                </span>
+                                <strong style={{ color: 'var(--color-text)', fontSize: '1rem' }}>
+                                  {patient.totalAmount.toFixed(2)} €
+                                </strong>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          {displayMonthlyData.length > 0 && (
-            <div
-              style={{
-                marginTop: '1.5rem',
-                padding: '1rem',
-                backgroundColor: 'var(--color-primary-light)',
-                borderRadius: '8px',
-                border: '2px solid var(--color-primary)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '1rem',
-                }}
-              >
-                <h3 style={{ margin: 0 }}>{t('monthlyRevenue.grandTotal')}</h3>
-                <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
-                      {grandTotalAppointments} {t('monthlyRevenue.appointments')}
+                        );
+                      })}
                     </div>
-                    <strong style={{ fontSize: '1.5rem' }}>{grandTotal.toFixed(2)} €</strong>
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <PatientDetailModal

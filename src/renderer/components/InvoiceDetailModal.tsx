@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Invoice } from '../../shared/types';
+import type { BillingSession, Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
+import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 
+import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
 import { ConfirmDialog } from './shared';
 
@@ -27,6 +29,59 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const { t } = useTranslation();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [viewingAppointment, setViewingAppointment] = useState<
+    | (BillingSession & {
+        patient?: { id?: number; firstName: string; lastName: string };
+      })
+    | null
+  >(null);
+  const [emailModalDefaults, setEmailModalDefaults] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+    attachmentPath?: string;
+    attachmentName?: string;
+    patientId?: number;
+  }>({ to: '', subject: '', body: '' });
+
+  const handleOpenEmailModal = async () => {
+    if (!invoice) return;
+    const fullName = invoice.patientName || invoice.manualRecipient?.name || '';
+    const { firstName, lastName } = splitFullName(fullName);
+    const vars = {
+      name: fullName,
+      firstName,
+      lastName,
+      identifier: invoice.invoiceIdentifier || '',
+      amount: invoice.totalAmount.toFixed(2),
+    };
+    let patientEmail = '';
+    if (invoice.patientId) {
+      try {
+        const patient = await window.electronAPI.patients.getById(invoice.patientId);
+        patientEmail = patient?.email ?? '';
+      } catch {
+        // ignore
+      }
+    }
+    const resolved = await getResolvedEmailTemplate('invoice', vars);
+    setEmailModalDefaults({
+      to: patientEmail,
+      subject:
+        resolved?.subject ??
+        (invoice.invoiceIdentifier
+          ? `${t('invoices.invoice')} ${invoice.invoiceIdentifier}`
+          : `${t('invoices.invoice')} - ${invoice.patientName || ''}`),
+      body: resolved?.body ?? t('email.defaultInvoiceBody', vars),
+      attachmentPath: invoice.savedPath,
+      attachmentName: invoice.invoiceIdentifier
+        ? `${invoice.invoiceIdentifier}.pdf`
+        : `facture-${invoice.patientName || 'document'}.pdf`,
+      patientId: invoice.patientId ?? undefined,
+    });
+    setShowEmailModal(true);
+  };
+
   if (!isOpen || !invoice) {
     return null;
   }
@@ -59,6 +114,16 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const sortedSessions = [...invoice.sessions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
+
+  const handleSessionClick = async (session: (typeof invoice.sessions)[0]) => {
+    if (!session.id) return;
+    try {
+      const fullSession = await window.electronAPI.billing.getById(session.id);
+      if (fullSession) setViewingAppointment(fullSession);
+    } catch {
+      // Session may have been deleted, ignore
+    }
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -138,8 +203,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             {invoice.invoiceIdentifier && (
               <div className="invoice-detail-info" style={{ marginBottom: '1rem' }}>
                 <p style={{ margin: 0 }}>
-                  <strong>{t('invoices.invoiceIdentifier') || 'Identifiant'}:</strong>{' '}
-                  {invoice.invoiceIdentifier}
+                  <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
                 </p>
               </div>
             )}
@@ -147,7 +211,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             <div className="invoice-detail-info">
               {invoice.invoiceIdentifier && (
                 <p>
-                  <strong>Identifiant:</strong> {invoice.invoiceIdentifier}
+                  <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
                 </p>
               )}
               <p>
@@ -208,10 +272,23 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedSessions.map(session => {
+                  {sortedSessions.map((session, idx) => {
                     const sessionDate = new Date(session.date);
+                    const isClickable = !!session.id;
                     return (
-                      <tr key={session.id}>
+                      <tr
+                        key={session.id ?? `session-${idx}`}
+                        className={isClickable ? 'clickable' : undefined}
+                        onClick={() => isClickable && handleSessionClick(session)}
+                        onKeyDown={e => {
+                          if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            handleSessionClick(session);
+                          }
+                        }}
+                        role={isClickable ? 'button' : undefined}
+                        tabIndex={isClickable ? 0 : undefined}
+                      >
                         <td>
                           {sessionDate.toLocaleDateString('fr-FR', {
                             day: '2-digit',
@@ -254,7 +331,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               {t('invoices.regenerate')}
             </button>
             {invoice.savedPath && (
-              <button className="btn btn-secondary" onClick={() => setShowEmailModal(true)}>
+              <button className="btn btn-secondary" onClick={handleOpenEmailModal}>
                 ✉️ {t('email.sendByEmail')}
               </button>
             )}
@@ -292,22 +369,20 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
       <EmailComposeModal
         isOpen={showEmailModal}
         onClose={() => setShowEmailModal(false)}
-        defaultSubject={
-          invoice.invoiceIdentifier
-            ? `${t('invoices.invoice')} ${invoice.invoiceIdentifier}`
-            : `${t('invoices.invoice')} - ${invoice.patientName || ''}`
-        }
-        defaultBody={t('email.defaultInvoiceBody', {
-          name: invoice.patientName || invoice.manualRecipient?.name || '',
-          amount: invoice.totalAmount.toFixed(2),
-          identifier: invoice.invoiceIdentifier || '',
-        })}
-        attachmentPath={invoice.savedPath}
-        attachmentName={
-          invoice.invoiceIdentifier
-            ? `${invoice.invoiceIdentifier}.pdf`
-            : `facture-${invoice.patientName || 'document'}.pdf`
-        }
+        defaultTo={emailModalDefaults.to}
+        defaultSubject={emailModalDefaults.subject}
+        defaultBody={emailModalDefaults.body}
+        attachmentPath={emailModalDefaults.attachmentPath}
+        attachmentName={emailModalDefaults.attachmentName}
+        patientId={emailModalDefaults.patientId}
+      />
+      <EditAppointmentModal
+        appointment={viewingAppointment}
+        isOpen={viewingAppointment !== null}
+        onClose={() => setViewingAppointment(null)}
+        onSave={async () => {
+          /* No refresh needed - invoice stores snapshot of sessions */
+        }}
       />
     </div>
   );

@@ -17,6 +17,28 @@ import {
 
 export type AppointmentWithPatient = BillingSession & { patient?: Patient };
 
+interface EditAppointmentFormData {
+  datetime: string;
+  duration: string;
+  price: string;
+  notes: string;
+  paymentStatus: (typeof PaymentStatus)[keyof typeof PaymentStatus]; // union 'unpaid' | 'paid'
+  paymentMethod: PaymentMethod | undefined;
+  paidAt: string;
+  cancelled: boolean;
+}
+
+const initialFormData: EditAppointmentFormData = {
+  datetime: '',
+  duration: '',
+  price: '',
+  notes: '',
+  paymentStatus: PaymentStatus.UNPAID,
+  paymentMethod: undefined,
+  paidAt: '',
+  cancelled: false,
+};
+
 interface EditAppointmentModalProps {
   appointment: AppointmentWithPatient | null;
   isOpen: boolean;
@@ -32,16 +54,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
-  const [formData, setFormData] = useState({
-    datetime: '',
-    duration: '',
-    price: '',
-    notes: '',
-    paymentStatus: PaymentStatus.UNPAID,
-    paymentMethod: undefined as PaymentMethod | undefined,
-    paidAt: '',
-    cancelled: false,
-  });
+  const [formData, setFormData] = useState<EditAppointmentFormData>(initialFormData);
 
   useEffect(() => {
     if (appointment) {

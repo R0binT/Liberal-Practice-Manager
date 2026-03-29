@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { ConfirmDialog } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface PatientsViewProps {
   patients: Patient[];
@@ -140,7 +140,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
       <div className="view-header">
         <h2>{t('patients.listTitle')}</h2>
         <button className="btn btn-primary" onClick={onNewPatient}>
-          + Nouveau Patient
+          + {t('patients.newPatient')}
         </button>
       </div>
 
@@ -199,16 +199,25 @@ const PatientsView: React.FC<PatientsViewProps> = ({
 
       <div className="list-container">
         {patients.length === 0 ? (
-          <div className="empty-state">
-            <p>{t('patients.noPatients')}</p>
-          </div>
+          <EmptyState description={t('patients.noPatients')} />
         ) : filteredAndSortedPatients.length === 0 ? (
-          <div className="empty-state">
-            <p>{t('patients.noPatientsFound', { query: searchQuery })}</p>
-          </div>
+          <EmptyState description={t('patients.noPatientsFound', { query: searchQuery })} />
         ) : (
           filteredAndSortedPatients.map(patient => (
-            <div key={patient.id} className="patient-item">
+            <div
+              key={patient.id}
+              className="patient-item"
+              onClick={() => patient.id && onViewPatient(patient.id)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  patient.id && onViewPatient(patient.id);
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="patient-info">
                 <h3>
                   {patient.firstName} {patient.lastName}
@@ -219,7 +228,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
                   {patient.city ? ` | ${patient.city}` : ''}
                 </p>
               </div>
-              <div className="patient-actions">
+              <div className="patient-actions" onClick={e => e.stopPropagation()}>
                 <button
                   className="btn btn-primary btn-small"
                   onClick={() => patient.id && onViewPatient(patient.id)}

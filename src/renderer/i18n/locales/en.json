@@ -1,5 +1,14 @@
 {
   "appTitle": "Liberal Practice Manager",
+  "app": {
+    "productName": "Liberal Practice Manager",
+    "tagline": "Patients, billing & practice admin",
+    "sidebar": "Application sidebar",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "expandSidebar": "Show sidebar",
+    "collapseSidebar": "Hide sidebar"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -24,9 +33,30 @@
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
-    "select": "Select"
+    "select": "Select",
+    "reload": "Reload",
+    "loadingError": "Loading error",
+    "loadingErrorDescription": "An error occurred while loading the application.",
+    "errorDetails": "Error details",
+    "errorLoadingComponent": "Error loading component",
+    "signature": "Signature",
+    "signaturePreview": "Signature preview",
+    "bold": "Bold",
+    "searchAndSelect": "Search and select...",
+    "search": "Search...",
+    "noResults": "No results found",
+    "selectDate": "Select a date...",
+    "selectDateAndTime": "Select date and time...",
+    "time": "Time",
+    "skipToContent": "Skip to workspace",
+    "skipToContentTitle": "For keyboard users: move focus past the side menu into the main area."
+  },
+  "errors": {
+    "startupError": "Startup error",
+    "startupErrorDescription": "The application could not start."
   },
   "navigation": {
+    "ariaLabel": "Main navigation",
     "patients": "Patients",
     "appointments": "Appointments",
     "billing": "Billing",
@@ -35,6 +65,7 @@
     "invoiceHistory": "Invoice History",
     "monthlyRevenue": "Monthly Revenue",
     "profile": "My Profile",
+    "emailConfig": "Email Configuration",
     "settings": "Settings",
     "gdpr": "GDPR",
     "group": {
@@ -150,7 +181,12 @@
     "calendar": "Calendar",
     "noAppointments": "No appointments registered",
     "noAppointmentsFiltered": "No appointments found with these filters",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "calendarPrev": "Previous",
+    "calendarNext": "Next",
+    "calendarToday": "Today",
+    "calendarSeeAll": "See all",
+    "calendarAppointmentsFor": "Appointments for {{day}} {{month}} {{year}}"
   },
   "invoices": {
     "title": "Invoice History",
@@ -159,6 +195,7 @@
     "deleteMessage": "Are you sure you want to delete this invoice from history?",
     "deleteDetailTitle": "Delete invoice",
     "deleteDetailMessage": "Are you sure you want to delete this invoice?",
+    "invoiceIdentifier": "Identifier",
     "invoiceInfo": "Invoice Information",
     "regenerate": "Regenerate",
     "viewDetails": "View details",
@@ -243,6 +280,8 @@
     "totalHT": "Total ex. VAT",
     "vatNote": "VAT not applicable, article 293B of the CGI",
     "paymentConditions": "PAYMENT CONDITIONS",
+    "paymentByMethodOn": "Payment by {{method}} on {{date}}",
+    "datesAnd": " and ",
     "billed": "Billed",
     "billedIn": "Already billed in {{count}} invoice(s)",
     "markAsPaid": "Mark as paid",
@@ -303,7 +342,15 @@
     "identifier": "Identifier",
     "validity": "Validity",
     "days": "days",
-    "openFile": "Open file"
+    "openFile": "Open file",
+    "displayFieldsLabel": "Information to display on the document",
+    "displayName": "Name",
+    "displayAddress": "Address",
+    "displayPostalCodeCity": "Postal code and city",
+    "displayPhone": "Phone",
+    "displayEmail": "Email",
+    "displaySocialSecurityNumber": "Social Security Number",
+    "displayDateOfBirth": "Date of birth"
   },
   "settings": {
     "title": "Settings",
@@ -318,6 +365,51 @@
       "french": "French",
       "english": "English"
     },
+    "appPassword": {
+      "title": "App password",
+      "description": "Wraps your encryption master key with a password (scrypt + AES-GCM) in addition to your operating system’s secure storage. Legacy databases can migrate once.",
+      "legacyBadge": "Current mode: OS secure storage only (legacy)",
+      "passwordBadge": "Current mode: app password enabled",
+      "migrateTitle": "Add an app password",
+      "migrateDescription": "After this, you must enter the password every time you unlock the app (after locking the session).",
+      "migratePassword": "New password",
+      "migratePasswordConfirm": "Confirm new password",
+      "migrateSubmit": "Enable app password",
+      "migrateSuccess": "App password enabled. It applies the next time you lock the session.",
+      "changeTitle": "Change app password",
+      "changeDescription": "Choose a new password; the next session lock/unlock cycle will require it.",
+      "changePassword": "New password",
+      "changePasswordConfirm": "Confirm new password",
+      "changeSubmit": "Update password",
+      "changeSuccess": "App password updated.",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordTooShort": "Use at least {{min}} characters.",
+      "loadError": "Could not read security mode.",
+      "migrateError": "Could not enable app password.",
+      "changeError": "Could not change password."
+    },
+    "sessionLock": {
+      "title": "Session lock",
+      "description": "Automatically lock the app after no keyboard or pointer activity. The encryption key is removed from memory until you unlock again.",
+      "idleLabel": "Lock after inactivity",
+      "idleHint": "Applies while the app is unlocked. Manual lock and OS sleep or screen lock always clear the key immediately.",
+      "idleSelectAria": "Minutes of inactivity before locking",
+      "off": "Off",
+      "minutes": "{{count}} minutes"
+    },
+    "osUnlock": {
+      "title": "Unlock with the system",
+      "description": "Use Touch ID (Mac), Windows Hello, PIN, or fingerprint where the OS supports it. The app stores a separate sealed copy of your encryption key in the system credential store; your app password still works if this fails.",
+      "notSupported": "This platform does not support system unlock (e.g. no Touch ID on this Mac, or Linux).",
+      "enabledBadge": "System unlock is on",
+      "disabledBadge": "System unlock is off",
+      "enable": "Enable system unlock",
+      "disable": "Disable system unlock",
+      "enableSuccess": "System unlock enabled. Use it on the lock screen after you lock the session.",
+      "disableSuccess": "System unlock disabled.",
+      "enableError": "Could not enable system unlock.",
+      "disableError": "Could not disable system unlock."
+    },
     "data": {
       "title": "Backup and Restore",
       "description": "Export all your data (patients, appointments, invoices, practitioner information) or import previously exported data.",
@@ -331,6 +423,45 @@
       "importConfirmTitle": "Import Confirmation",
       "importConfirmMessage": "Import will update existing data (patients, appointments, practitioner information) and create new ones. Existing data will not be deleted. Do you want to continue?",
       "importConfirm": "Yes, import"
+    },
+    "doctolib": {
+      "title": "Import from Doctolib",
+      "description": "Import your patients and appointments from CSV files exported by Doctolib.",
+      "importPatients": "Import patients (CSV)",
+      "importAppointments": "Import appointments (CSV)",
+      "importOrderHint": "Import patients first, then appointments. Appointments will be automatically matched to patients by name."
+    },
+    "sync": {
+      "title": "Synchronization",
+      "description": "Configure your sync backend and monitor synchronization status.",
+      "configured": "Configured",
+      "configuredYes": "Yes",
+      "configuredNo": "No",
+      "provider": "Provider",
+      "lastSyncAt": "Last sync time",
+      "pendingChanges": "Pending changes",
+      "state": "Sync state",
+      "notAvailable": "Not available",
+      "lastResult": "Last sync result",
+      "endpointUrl": "Endpoint URL",
+      "endpointUrlPlaceholder": "https://your-sync-backend.example.com",
+      "deviceId": "Device ID",
+      "deviceIdPlaceholder": "your-device-id",
+      "authToken": "Auth token",
+      "authTokenPlaceholder": "Paste your sync token",
+      "saveConfig": "Save config",
+      "triggerSync": "Trigger sync",
+      "refreshStatus": "Refresh status",
+      "saveSuccess": "Sync configuration saved",
+      "saveError": "Failed to save sync configuration: {{error}}",
+      "refreshError": "Failed to refresh sync status: {{error}}",
+      "triggerSuccess": "Synchronization completed",
+      "triggerError": "Synchronization failed: {{error}}",
+      "missingConfigFields": "Endpoint URL, Device ID, and Auth token are required.",
+      "resultSuccess": "Sync result: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}.",
+      "resultWithPendingWarning": "Sync completed with pending changes: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}.",
+      "resultError": "Sync failed: {{error}}",
+      "unresolvedPendingWarning": "Some changes are still pending after sync. Check conflicts or connectivity."
     },
     "import": {
       "mergePatient": {
@@ -351,7 +482,17 @@
         "validateDelete": "Delete {{count}} selected",
         "done": "Done",
         "deletedSuccess": "{{count}} appointment(s) deleted"
-      }
+      },
+      "noPatientsToImport": "No patients to import",
+      "noPatientsImportedOrUpdated": "No patients imported or updated",
+      "noAppointmentsImportedOrUpdated": "No appointments imported or updated",
+      "importSuccessfulPatientsAndUpdated": "Import successful: {{imported}} patient(s) imported, {{updated}} patient(s) updated",
+      "importSuccessfulPatientsImported": "Import successful: {{imported}} patient(s) imported",
+      "updateSuccessfulPatientsUpdated": "Update successful: {{updated}} patient(s) updated",
+      "importSuccessfulAppointmentsAndUpdated": "Import successful: {{imported}} appointment(s) imported, {{updated}} appointment(s) updated",
+      "importSuccessfulAppointmentsImported": "Import successful: {{imported}} appointment(s) imported",
+      "updateSuccessfulAppointmentsUpdated": "Update successful: {{updated}} appointment(s) updated",
+      "unknownError": "Unknown error"
     }
   },
   "monthlyRevenue": {
@@ -417,12 +558,41 @@
     "recipientRequired": "Please enter a recipient email address",
     "subjectRequired": "Please enter a subject",
     "notConfigured": "Email sending is not configured.",
-    "notConfiguredHint": "Go to My Profile to connect your Gmail account.",
+    "notConfiguredHint": "Go to Email Configuration to connect your Gmail account.",
+    "signatureInfo": "By default, the signature configured in your Gmail account (Gmail Settings > General > Signature) is automatically appended to each email sent from the application.",
     "signatureHint": "Your Gmail signature will be added automatically. If it doesn't appear, disconnect and reconnect your account.",
+    "useGmailSignature": "Use my Gmail signature in emails sent",
     "defaultInvoiceSubject": "Invoice {{identifier}}",
     "defaultInvoiceBody": "Hello {{name}},\n\nPlease find attached invoice {{identifier}} for an amount of {{amount}} EUR.\n\nBest regards",
     "defaultQuoteSubject": "Quote {{identifier}}",
     "defaultQuoteBody": "Hello {{name}},\n\nPlease find attached quote {{identifier}} for an amount of {{amount}} EUR.\n\nBest regards"
+  },
+  "emailConfig": {
+    "title": "Email Configuration",
+    "description": "Connect your Gmail account and customize email templates for invoices and quotes.",
+    "templatesTitle": "Email Templates",
+    "templatesDescription": "Customize the subject and body of emails sent with invoices and quotes. Leave empty to use the application's default templates.",
+    "placeholdersHint": "Available variables: {{name}} (full name), {{firstName}} (first name), {{lastName}} (last name), {{identifier}} (invoice/quote reference), {{amount}} (amount in euros).",
+    "variablesReference": "Available variables",
+    "variablesReferenceDesc": "Copy these variables into your templates. They will be replaced automatically when sending.",
+    "varName": "Full name of the patient or recipient",
+    "varFirstName": "First name of the patient or recipient",
+    "varLastName": "Last name of the patient or recipient",
+    "varIdentifier": "Invoice or quote reference (e.g. facture-2026-001)",
+    "varAmount": "Total amount in euros",
+    "invoiceTemplate": "Template for invoices",
+    "quoteTemplate": "Template for quotes",
+    "invoiceLabel": "invoice",
+    "quoteLabel": "quote",
+    "resetToDefault": "Default template",
+    "useAppDefaults": "Use application defaults",
+    "templatesSaved": "Templates saved",
+    "templatesSaveError": "Error saving templates",
+    "signatureSettingSaved": "Signature preference saved",
+    "signatureSettingSaveError": "Error saving preference",
+    "customSignatureLabel": "Custom signature",
+    "customSignaturePlaceholder": "Enter your signature (name, contact details, etc.)...",
+    "saveCustomSignature": "Save signature"
   },
   "gdpr": {
     "title": "GDPR Compliance",
@@ -483,7 +653,7 @@
       },
       "security": {
         "title": "Security Measures",
-        "description": "Sensitive data (SSN, notes, contact info) is encrypted with AES-256-GCM. Application access is protected by password or PIN. All operations are recorded in an audit log. Data is stored locally on your computer, never transmitted to external servers."
+        "description": "Sensitive data (SSN, notes, names, contact info) is encrypted at rest in the local database. Access to sensitive operations is blocked until the app is unlocked with OS secure storage. Audit logging is enabled for operations. Exported/user-saved PDF files remain standard PDFs for sharing with patients."
       },
       "thirdParty": {
         "title": "Third-Party Services",
@@ -497,7 +667,28 @@
       "entityType": "Type",
       "entityId": "ID",
       "details": "Details",
-      "empty": "No audit log entries"
+      "empty": "No audit log entries",
+      "entityTypes": {
+        "patient": "Patient",
+        "billing_session": "Appointment",
+        "invoice": "Invoice",
+        "quote": "Quote",
+        "practitioner": "Practitioner",
+        "system": "System",
+        "auth": "Authentication"
+      },
+      "actions": {
+        "create": "Create",
+        "update": "Update",
+        "delete": "Delete",
+        "read": "View",
+        "export": "Export",
+        "import": "Import",
+        "erasure": "GDPR Erasure",
+        "login": "Login",
+        "logout": "Logout",
+        "encrypt": "Encrypt"
+      }
     },
     "retention": {
       "description": "Configure data retention periods. Expired data can be manually deleted after review.",
@@ -508,7 +699,11 @@
       "lastCleanup": "Last cleanup: {{date}}",
       "runCleanup": "Run cleanup",
       "saveSuccess": "Retention settings saved",
-      "cleanupSuccess": "Cleanup completed: {{count}} entries removed"
+      "cleanupSuccess": "Cleanup completed: {{count}} entries removed",
+      "previewTitle": "Retention preview",
+      "previewExpiredPatients": "Patients to expire: {{count}}",
+      "previewExpiredPatientIds": "Expired patient IDs: {{ids}}",
+      "previewExpiredAuditLogs": "Audit log entries to purge: {{count}}"
     },
     "dpia": {
       "description": "Data Protection Impact Assessment (DPIA). Fill out this form to document your impact assessment per Article 35 of the GDPR.",
@@ -536,5 +731,47 @@
       "dpoName": "DPO name (if applicable)",
       "dpoContact": "DPO contact"
     }
+  },
+  "auth": {
+    "ariaLabel": "Application access",
+    "checkingSecurity": "Checking security status…",
+    "setup": "Enable encryption",
+    "setupTitle": "Welcome",
+    "setupDescription": "One-time setup: create a local encryption key for patient data. Choose an app password (at least {{min}} characters). The wrapped key is stored using your operating system’s secure storage (e.g. Windows Credential Manager or macOS Keychain). You will need this password after every session lock.",
+    "setupWithOsTitle": "Unlock with your device",
+    "setupWithOsDescription": "Instead of an app password, you can use your device unlock (Windows Hello / Touch ID / device PIN). The app will set up encryption and ask for OS verification.",
+    "setupWithOsButton": "Use Windows Hello / Touch ID / device PIN",
+    "unlock": "Continue to app",
+    "unlockTitle": "Session locked",
+    "unlockDescriptionLegacy": "Encryption keys were removed from memory when you locked the session. Continue reloads them using your operating system’s secure storage only (legacy mode—no app password).",
+    "unlockDescriptionLegacyOsGate": "Encryption keys were removed from memory. You turned on unlock with this device (Windows Hello, Touch ID, etc.). Use the system unlock button—the one-tap Continue shortcut is disabled while that protection is on.",
+    "unlockDescriptionPassword": "Enter your app password to load encryption keys back into memory. Keys stay wrapped with your password and OS secure storage.",
+    "passwordLabel": "App password",
+    "passwordConfirmLabel": "Confirm app password",
+    "passwordHint": "At least {{min}} characters.",
+    "passwordMismatch": "Passwords do not match.",
+    "passwordTooShort": "Use at least {{min}} characters.",
+    "passwordInvalid": "Incorrect password. Try again.",
+    "passwordRequired": "Enter your app password.",
+    "genericError": "Something went wrong. Try again.",
+    "unlockFormatLoadError": "Could not read how your key is stored. Check OS secure storage, then try reloading.",
+    "unlockKeyStorageUnknown": "The app cannot determine how your encryption key is stored (damaged metadata or OS secure storage issue). Restore from a backup if needed, verify system secure storage, then reload.",
+    "lockApp": "Lock session",
+    "lockFailed": "Could not lock the session. Try again.",
+    "autoLockedIdle": "Session locked after inactivity.",
+    "autoLockedOs": "Session locked (system sleep or screen lock).",
+    "idleLockFailed": "Could not lock the session automatically. Use Lock session in the sidebar.",
+    "unlockWithOsButton": "Unlock with Touch ID / Windows Hello / device PIN",
+    "unlockWithOsOrPassword": "Or enter your app password below and tap Continue to app.",
+    "unlockWithOsOrContinue": "Or continue with the secure storage button below if you are not using an app password.",
+    "unlockWithOsOnlyLegacy": "Use the system unlock button below. Quick unlock without device verification is disabled while system unlock is enabled.",
+    "unlockUseOsInstead": "Use the system unlock button first. Quick unlock is disabled while device unlock is enabled.",
+    "osUnlockWaitingForWindows": "A PowerShell window may flash, then follow the Windows security prompt (Hello, PIN, or password). If you don’t see it, press Alt+Tab or check the taskbar.",
+    "osUnlockSystemPromptReason": "Unlock Liberal Practice Manager",
+    "osUnlockFailed": "System unlock failed. Use your app password or try again.",
+    "osUnlockCancelled": "System unlock was cancelled.",
+    "osUnlockNotEnabled": "System unlock is not set up. Enable it in Settings while unlocked.",
+    "osUnlockNotAvailable": "System unlock is not available on this device.",
+    "osUnlockKeyMissing": "System unlock data is missing (new PC or cleared keychain). Use your app password, then disable and re-enable system unlock in Settings."
   }
 }

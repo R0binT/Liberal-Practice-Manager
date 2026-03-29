@@ -7,7 +7,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 
 import InvoiceContextMenu from './InvoiceContextMenu';
 import InvoiceDetailModal from './InvoiceDetailModal';
-import { ConfirmDialog } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface InvoiceHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -58,6 +58,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
           patientName: invoice.patientName,
           manualRecipient: invoice.manualRecipient,
           recipientTopInfoSegments: invoice.recipientTopInfoSegments,
+          recipientDisplayFields: invoice.recipientDisplayFields,
           sessions: invoice.sessions,
           totalAmount: invoice.totalAmount,
           totalDuration: invoice.totalDuration,
@@ -150,7 +151,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
       </div>
       <div className="list-container list-container--page-bg">
         {invoices.length === 0 ? (
-          <p className="empty-state">{t('invoices.noInvoices')}</p>
+          <EmptyState description={t('invoices.noInvoices')} />
         ) : (
           invoices.map(invoice => {
             const date = new Date(invoice.createdAt);
@@ -182,10 +183,20 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
               <div
                 key={invoice.id}
                 className={`invoice-item ${isPaid ? 'invoice-paid' : 'invoice-unpaid'}`}
+                onClick={() => invoice && setViewingInvoice(invoice)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    invoice && setViewingInvoice(invoice);
+                  }
+                }}
                 onContextMenu={e => {
                   e.stopPropagation();
                   invoice.id && handleContextMenu(e, invoice.id);
                 }}
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer' }}
               >
                 <div className="invoice-header">
                   <div className="invoice-info">
@@ -235,7 +246,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                     </p>
                   </div>
                 </div>
-                <div className="invoice-actions">
+                <div className="invoice-actions" onClick={e => e.stopPropagation()}>
                   <button
                     className="btn btn-primary btn-small"
                     onClick={() => setViewingInvoice(invoice)}

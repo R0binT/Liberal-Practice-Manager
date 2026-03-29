@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface ModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ const Modal: React.FC<ModalProps> = ({
   maxWidth = '900px',
   className = '',
 }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -43,7 +45,7 @@ const Modal: React.FC<ModalProps> = ({
       >
         <div className="modal-header">
           <h2>{title}</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Fermer">
+          <button className="modal-close" onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export type NotificationType = 'success' | 'error' | 'info';
 
@@ -15,6 +16,7 @@ interface NotificationProps {
 }
 
 const NotificationItem: React.FC<NotificationProps> = ({ notification, onClose }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose(notification.id);
@@ -60,7 +62,7 @@ const NotificationItem: React.FC<NotificationProps> = ({ notification, onClose }
           e.stopPropagation(); // Prevent triggering the notification click
           onClose(notification.id);
         }}
-        aria-label="Fermer"
+        aria-label={t('common.close')}
       >
         ×
       </button>

@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Patient, BillingSession, Practitioner, Invoice } from '../../shared/types';
+import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { PaymentMethod, PaymentStatus } from '../../shared/types';
-import type { ManualRecipientInfo } from '../../shared/types/pdf';
+import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
+import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
 
 import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { SearchableSelect, DatePicker, RichTextEditor } from './shared';
+import { DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
 
 interface BillingViewProps {
   patients: Patient[];
@@ -24,16 +26,22 @@ interface AppointmentInvoiceInfo {
 }
 
 // Generate invoice number in format YY-MM (e.g., 25-01 for January 2025)
-function generateInvoiceNumber(invoiceDate?: string): string {
+function _generateInvoiceNumber(invoiceDate?: string): string {
   const date = invoiceDate ? new Date(invoiceDate) : new Date();
   const year = date.getFullYear().toString().slice(-2); // Last 2 digits of year
   const month = (date.getMonth() + 1).toString().padStart(2, '0'); // Month with leading zero
   return `${year}-${month}`;
 }
 
+type TranslateFn = (key: string, opts?: Record<string, unknown>) => string;
+
 // Generate payment conditions text from sessions
 // Returns an array of payment strings, one per payment method (merged)
-function generatePaymentConditions(sessions: BillingSession[], locale?: string): string[] {
+function generatePaymentConditions(
+  t: TranslateFn,
+  sessions: BillingSession[],
+  locale: string
+): string[] {
   const paidSessions = sessions.filter(
     s => s.paymentStatus === PaymentStatus.PAID && s.paidAt && s.paymentMethod
   );
@@ -42,13 +50,13 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
     return [];
   }
 
-  // Group by payment method only
+  // Group by payment method only - use translated labels
   const paymentMethodLabels: Record<PaymentMethod, string> = {
-    [PaymentMethod.CASH]: 'espèces',
-    [PaymentMethod.CREDIT_CARD]: 'carte bancaire',
-    [PaymentMethod.CHECK]: 'chèque',
-    [PaymentMethod.BANK_TRANSFER]: 'virement',
-    [PaymentMethod.OTHER]: 'autre moyen',
+    [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
+    [PaymentMethod.CREDIT_CARD]: t('invoices.paymentMethods.credit_card'),
+    [PaymentMethod.CHECK]: t('invoices.paymentMethods.check'),
+    [PaymentMethod.BANK_TRANSFER]: t('invoices.paymentMethods.bank_transfer'),
+    [PaymentMethod.OTHER]: t('invoices.paymentMethods.other'),
   };
 
   // Group sessions by payment method only
@@ -71,11 +79,14 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
     }
   });
 
+  const dateLocale = locale.startsWith('fr') ? 'fr-FR' : 'en-GB';
+  const datesAnd = t('billing.datesAnd');
+
   // Convert groups to payment strings, sorted by earliest date for each method
   const paymentStrings: string[] = [];
 
   Array.from(paymentGroups.entries())
-    .sort(([methodA, datesA], [methodB, datesB]) => {
+    .sort(([_methodA, datesA], [_methodB, datesB]) => {
       // Sort by earliest date in each group
       const earliestA = Math.min(...datesA.map(d => d.getTime()));
       const earliestB = Math.min(...datesB.map(d => d.getTime()));
@@ -87,9 +98,9 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
 
       const methodText = paymentMethodLabels[method];
 
-      // Format dates
+      // Format dates with locale
       const formattedDates = dates.map(date => {
-        return date.toLocaleDateString('fr-FR', {
+        return date.toLocaleDateString(dateLocale, {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
@@ -97,16 +108,13 @@ function generatePaymentConditions(sessions: BillingSession[], locale?: string):
       });
 
       // Create payment string with all dates
-      if (formattedDates.length === 1) {
-        paymentStrings.push(`Paiement par ${methodText} le ${formattedDates[0]}`);
-      } else {
-        const datesAnd = locale?.startsWith('fr') ? ' et ' : ' and ';
-        const datesText =
-          formattedDates.slice(0, -1).join(', ') +
-          datesAnd +
-          formattedDates[formattedDates.length - 1];
-        paymentStrings.push(`Paiement par ${methodText} le ${datesText}`);
-      }
+      const datesText =
+        formattedDates.length === 1
+          ? formattedDates[0]
+          : formattedDates.slice(0, -1).join(', ') +
+            datesAnd +
+            formattedDates[formattedDates.length - 1];
+      paymentStrings.push(t('billing.paymentByMethodOn', { method: methodText, date: datesText }));
     });
 
   return paymentStrings;
@@ -142,6 +150,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     city: '',
   });
   const [recipientTopInfo, setRecipientTopInfo] = useState<string>('');
+  const [recipientDisplayFields, setRecipientDisplayFields] = useState<RecipientDisplayFields>({
+    ...DEFAULT_RECIPIENT_DISPLAY_FIELDS,
+  });
   const [createdPatientId, setCreatedPatientId] = useState<number | null>(null);
 
   // Email-after-save state
@@ -153,6 +164,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     body: string;
     attachmentPath: string;
     attachmentName: string;
+    patientId?: number;
   } | null>(null);
 
   const loadPractitioner = async () => {
@@ -461,6 +473,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       recipientTopInfoSegments: recipientTopInfoSegments?.length
         ? recipientTopInfoSegments
         : undefined,
+      recipientDisplayFields:
+        recipientMode === 'patient' && finalPatientForPDF ? recipientDisplayFields : undefined,
       sessions: selectedSessions,
       totalAmount,
       totalDuration,
@@ -520,6 +534,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           recipientTopInfoSegments: recipientTopInfoSegments?.length
             ? recipientTopInfoSegments
             : undefined,
+          recipientDisplayFields:
+            recipientMode === 'patient' && finalPatient ? recipientDisplayFields : undefined,
           sessions: selectedSessions,
           totalAmount,
           totalDuration,
@@ -551,22 +567,34 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 const patientName = finalPatient
                   ? `${finalPatient.firstName} ${finalPatient.lastName}`
                   : manualRecipient.name || '';
+                const { firstName, lastName } = finalPatient
+                  ? { firstName: finalPatient.firstName, lastName: finalPatient.lastName }
+                  : splitFullName(manualRecipient.name || '');
                 const patientEmail = finalPatient?.email || '';
                 const pdfFileName = saveResult.path.split(/[\\/]/).pop() || 'facture.pdf';
+                const vars = {
+                  name: patientName,
+                  firstName,
+                  lastName,
+                  identifier: invoiceIdentifier || '',
+                  amount: totalAmount.toFixed(2),
+                };
+                const resolved = await getResolvedEmailTemplate('invoice', vars);
+                const subject =
+                  resolved?.subject ??
+                  t('email.defaultInvoiceSubject', { identifier: vars.identifier });
+                const body = resolved?.body ?? t('email.defaultInvoiceBody', vars);
 
                 setEmailModalDefaults({
                   to: patientEmail,
-                  subject: t('email.defaultInvoiceSubject', {
-                    identifier: invoiceIdentifier || '',
-                    defaultValue: `Facture ${invoiceIdentifier || ''}`,
-                  }),
-                  body: t('email.defaultInvoiceBody', {
-                    name: patientName,
-                    identifier: invoiceIdentifier || '',
-                    amount: totalAmount.toFixed(2),
-                  }),
+                  subject,
+                  body,
                   attachmentPath: saveResult.path,
                   attachmentName: pdfFileName,
+                  patientId:
+                    recipientMode === 'patient'
+                      ? (selectedPatientId ?? createdPatientId ?? undefined)
+                      : undefined,
                 });
                 setShowEmailModal(true);
               }
@@ -618,11 +646,11 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   const filteredAppointments = getFilteredAppointments();
   const selectedPatient = patients.find(p => p.id === selectedPatientId);
   const totalAmount = selectedSessions.reduce((sum, s) => sum + s.price, 0);
-  const totalDuration = selectedSessions.reduce((sum, s) => sum + s.duration, 0);
+  const _totalDuration = selectedSessions.reduce((sum, s) => sum + s.duration, 0);
   const sortedSessions = [...selectedSessions].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
-  const paymentConditions = generatePaymentConditions(sortedSessions, i18n.language);
+  const paymentConditions = generatePaymentConditions(t, sortedSessions, i18n.language);
 
   return (
     <div className="view active">
@@ -649,7 +677,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     name="recipientMode"
                     value="patient"
                     checked={recipientMode === 'patient'}
-                    onChange={e => {
+                    onChange={_e => {
                       setRecipientMode('patient');
                       setManualRecipient({ name: '', address: '', postalCode: '', city: '' });
                       setCreatedPatientId(null);
@@ -670,10 +698,11 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     name="recipientMode"
                     value="manual"
                     checked={recipientMode === 'manual'}
-                    onChange={e => {
+                    onChange={_e => {
                       setRecipientMode('manual');
                       setSelectedPatientId(null);
                       setCreatedPatientId(null);
+                      setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
                     }}
                   />
                   {t('quotes.manualEntry')}
@@ -682,32 +711,81 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
             </div>
 
             {recipientMode === 'patient' ? (
-              <SearchableSelect
-                id="generate-patient"
-                label={t('common.patient')}
-                placeholder={t('billing.selectPatient')}
-                searchPlaceholder={t('patients.searchPlaceholder')}
-                value={selectedPatientId}
-                options={filteredPatients.map(p => ({
-                  value: p.id!,
-                  label: `${p.firstName} ${p.lastName}`,
-                }))}
-                onSelect={value =>
-                  setSelectedPatientId(
-                    value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
-                  )
-                }
-                onSearch={query => setPatientSearchQuery(query)}
-                required
-                emptyMessage={t('patients.noPatients')}
-              />
+              <>
+                <SearchableSelect
+                  id="generate-patient"
+                  label={t('common.patient')}
+                  placeholder={t('billing.selectPatient')}
+                  searchPlaceholder={t('patients.searchPlaceholder')}
+                  value={selectedPatientId}
+                  options={filteredPatients.map(p => ({
+                    value: p.id!,
+                    label: `${p.firstName} ${p.lastName}`,
+                  }))}
+                  onSelect={value =>
+                    setSelectedPatientId(
+                      value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
+                    )
+                  }
+                  onSearch={query => setPatientSearchQuery(query)}
+                  required
+                  emptyMessage={t('patients.noPatients')}
+                />
+                {selectedPatientId && (
+                  <div className="form-group">
+                    <label>{t('quotes.displayFieldsLabel')}</label>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '0.75rem 1.5rem',
+                        marginTop: '0.25rem',
+                      }}
+                    >
+                      {(
+                        [
+                          ['name', 'quotes.displayName'],
+                          ['address', 'quotes.displayAddress'],
+                          ['postalCodeCity', 'quotes.displayPostalCodeCity'],
+                          ['phone', 'quotes.displayPhone'],
+                          ['email', 'quotes.displayEmail'],
+                          ['socialSecurityNumber', 'quotes.displaySocialSecurityNumber'],
+                          ['dateOfBirth', 'quotes.displayDateOfBirth'],
+                        ] as [keyof RecipientDisplayFields, string][]
+                      ).map(([field, labelKey]) => (
+                        <label
+                          key={field}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={recipientDisplayFields[field] ?? false}
+                            onChange={e =>
+                              setRecipientDisplayFields(prev => ({
+                                ...prev,
+                                [field]: e.target.checked,
+                              }))
+                            }
+                          />
+                          {t(labelKey)}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className="form-group">
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
-                  <input
-                    type="text"
+                  <textarea
                     id="manual-name"
+                    rows={3}
                     value={manualRecipient.name || ''}
                     onChange={e => setManualRecipient({ ...manualRecipient, name: e.target.value })}
                     placeholder={t('quotes.recipientNamePlaceholder')}
@@ -779,7 +857,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
             </div>
             <div className="sessions-preview">
               {recipientMode === 'patient' && !selectedPatientId ? (
-                <p className="empty-state">{t('billing.selectPatient')}</p>
+                <EmptyState variant="inline" description={t('billing.selectPatient')} />
               ) : (
                 <>
                   {(recipientMode === 'patient' ||
@@ -834,7 +912,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     </div>
                   )}
                   {filteredAppointments.length === 0 ? (
-                    <p className="empty-state">{t('appointments.noAppointmentsFiltered')}</p>
+                    <EmptyState
+                      variant="inline"
+                      description={t('appointments.noAppointmentsFiltered')}
+                    />
                   ) : (
                     <>
                       <div style={{ marginBottom: '1rem' }}>
@@ -983,11 +1064,14 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           <div className="invoice-preview">
             {(recipientMode === 'patient' && !selectedPatientId) ||
             selectedSessions.length === 0 ? (
-              <p className="empty-state">
-                {recipientMode === 'patient'
-                  ? t('billing.selectPatient')
-                  : t('billing.noAppointmentsSelected')}
-              </p>
+              <EmptyState
+                variant="inline"
+                description={
+                  recipientMode === 'patient'
+                    ? t('billing.selectPatient')
+                    : t('billing.noAppointmentsSelected')
+                }
+              />
             ) : (
               <div className="invoice-preview-content">
                 {/* Invoice number at top center */}
@@ -1142,7 +1226,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     </div>
                     <div className="invoice-preview-payment-conditions-text">
                       {paymentConditions.map((payment, index) => (
-                        <div key={index}>{payment}</div>
+                        <div key={`payment-${index}`}>{payment}</div>
                       ))}
                     </div>
                   </div>
@@ -1151,7 +1235,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 {/* Signature at bottom right */}
                 {signaturePreview && (
                   <div className="invoice-preview-signature">
-                    <img src={signaturePreview} alt="Signature" />
+                    <img src={signaturePreview} alt={t('common.signature')} />
                   </div>
                 )}
 
@@ -1252,6 +1336,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           defaultBody={emailModalDefaults.body}
           attachmentPath={emailModalDefaults.attachmentPath}
           attachmentName={emailModalDefaults.attachmentName}
+          patientId={emailModalDefaults.patientId}
         />
       )}
     </div>
