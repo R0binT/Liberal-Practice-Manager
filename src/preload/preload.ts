@@ -5,6 +5,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron';
 
+import { IPC_CHANNELS } from '../main/config/constants';
 import type {
   Patient,
   BillingSession,
@@ -23,8 +24,12 @@ import type {
   FileOperationResult,
   ImportResult,
   EmailConfigStatus,
+  EmailTemplates,
   SendEmailInput,
   EmailResult,
+  SyncConfig,
+  SyncStatus,
+  TriggerSyncResult,
 } from '../shared/types';
 import type {
   AuditLogEntry,
@@ -36,10 +41,30 @@ import type {
 } from '../shared/types/gdpr';
 import type { BillingInfo, PDFGenerationResult } from '../shared/types/pdf';
 
+type AuthStatus = 'uninitialized' | 'locked' | 'unlocked';
+
+type UnlockKeyFormat = 'none' | 'legacy' | 'password';
+
 /**
  * Electron API interface exposed to the renderer process
  */
 interface ElectronAPI {
+  // Authentication operations
+  auth: {
+    getStatus: () => Promise<AuthStatus>;
+    getUnlockKeyFormat: () => Promise<UnlockKeyFormat>;
+    setup: (appPassword: string) => Promise<void>;
+    setupWithOsUnlock: (reason: string) => Promise<void>;
+    unlock: (appPassword?: string) => Promise<void>;
+    lock: () => Promise<void>;
+    migrateToAppPassword: (appPassword: string) => Promise<void>;
+    changeAppPassword: (newPassword: string) => Promise<void>;
+    getOsUnlockState: () => Promise<{ supported: boolean; enabled: boolean }>;
+    enableOsUnlock: () => Promise<void>;
+    disableOsUnlock: () => Promise<void>;
+    unlockWithOs: (reason: string) => Promise<void>;
+  };
+
   // Patient operations
   patients: {
     getAll: () => Promise<Patient[]>;
@@ -52,6 +77,7 @@ interface ElectronAPI {
   // Billing operations
   billing: {
     create: (session: CreateBillingSessionInput) => Promise<BillingSession>;
+    getById: (id: number) => Promise<(BillingSession & { patient: Patient }) | undefined>;
     getByPatient: (patientId: number) => Promise<BillingSession[]>;
     getAll: () => Promise<(BillingSession & { patient: Patient })[]>;
     update: (id: number, session: UpdateBillingSessionInput) => Promise<BillingSession>;
@@ -111,6 +137,7 @@ interface ElectronAPI {
   // Shell operations
   shell: {
     showItemInFolder: (filePath: string) => Promise<void>;
+    focusMainWindow: () => Promise<void>;
   };
 
   // GDPR operations
@@ -133,6 +160,10 @@ interface ElectronAPI {
 
   // Lifecycle events
   onDbReady: (callback: () => void) => () => void;
+  /** Main cleared keys (sleep / screen lock); refresh auth UI. */
+  onSessionLocked: (callback: () => void) => () => void;
+  /** Main pushed new status after unlock / lock / setup (reliable UI sync). */
+  onAuthStatusChanged: (callback: (status: AuthStatus) => void) => () => void;
 
   // Doctolib import operations
   doctolib: {
@@ -147,17 +178,52 @@ interface ElectronAPI {
 
   // Email operations
   email: {
-    getConfig: () => Promise<EmailConfigStatus & { oauthConfigured?: boolean }>;
+    getConfig: () => Promise<
+      EmailConfigStatus & {
+        oauthConfigured?: boolean;
+        useGmailSignature?: boolean;
+        customSignature?: string;
+      }
+    >;
+    setUseGmailSignature: (use: boolean) => Promise<{ success: boolean }>;
+    setCustomSignature: (signature: string) => Promise<{ success: boolean }>;
+    getTemplates: () => Promise<EmailTemplates>;
+    saveTemplates: (templates: EmailTemplates) => Promise<{ success: boolean }>;
     connect: () => Promise<{ success: boolean; email?: string; error?: string }>;
     disconnect: () => Promise<{ success: boolean; error?: string }>;
     test: () => Promise<EmailResult>;
     send: (input: SendEmailInput) => Promise<EmailResult>;
+  };
+
+  sync: {
+    getStatus: () => Promise<SyncStatus>;
+    saveConfig: (config: SyncConfig) => Promise<SyncStatus>;
+    trigger: () => Promise<TriggerSyncResult>;
   };
 }
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 const electronAPI: ElectronAPI = {
+  // Authentication operations
+  auth: {
+    getStatus: () => ipcRenderer.invoke('auth:getStatus'),
+    getUnlockKeyFormat: () => ipcRenderer.invoke('auth:getUnlockKeyFormat'),
+    setup: (appPassword: string) => ipcRenderer.invoke('auth:setup', appPassword),
+    setupWithOsUnlock: (reason: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITH_OS_UNLOCK, reason),
+    unlock: (appPassword?: string) => ipcRenderer.invoke('auth:unlock', appPassword),
+    lock: () => ipcRenderer.invoke('auth:lock'),
+    migrateToAppPassword: (appPassword: string) =>
+      ipcRenderer.invoke('auth:migrateAppPassword', appPassword),
+    changeAppPassword: (newPassword: string) =>
+      ipcRenderer.invoke('auth:changeAppPassword', newPassword),
+    getOsUnlockState: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_GET_OS_UNLOCK_STATE),
+    enableOsUnlock: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_ENABLE_OS_UNLOCK),
+    disableOsUnlock: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_DISABLE_OS_UNLOCK),
+    unlockWithOs: (reason: string) => ipcRenderer.invoke(IPC_CHANNELS.AUTH_UNLOCK_WITH_OS, reason),
+  },
+
   // Patient operations
   patients: {
     getAll: () => ipcRenderer.invoke('patients:getAll'),
@@ -171,6 +237,7 @@ const electronAPI: ElectronAPI = {
   // Billing operations
   billing: {
     create: (session: CreateBillingSessionInput) => ipcRenderer.invoke('billing:create', session),
+    getById: (id: number) => ipcRenderer.invoke('billing:getById', id),
     getByPatient: (patientId: number) => ipcRenderer.invoke('billing:getByPatient', patientId),
     getAll: () => ipcRenderer.invoke('billing:getAll'),
     update: (id: number, session: UpdateBillingSessionInput) =>
@@ -269,15 +336,28 @@ const electronAPI: ElectronAPI = {
   // Shell operations
   shell: {
     showItemInFolder: (filePath: string) => ipcRenderer.invoke('shell:showItemInFolder', filePath),
+    focusMainWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_FOCUS_MAIN),
   },
 
   // Email operations
   email: {
     getConfig: () => ipcRenderer.invoke('email:getConfig'),
+    setUseGmailSignature: (use: boolean) => ipcRenderer.invoke('email:setUseGmailSignature', use),
+    setCustomSignature: (signature: string) =>
+      ipcRenderer.invoke('email:setCustomSignature', signature),
+    getTemplates: () => ipcRenderer.invoke('email:getTemplates'),
+    saveTemplates: (templates: EmailTemplates) =>
+      ipcRenderer.invoke('email:saveTemplates', templates),
     connect: () => ipcRenderer.invoke('email:connect'),
     disconnect: () => ipcRenderer.invoke('email:disconnect'),
     test: () => ipcRenderer.invoke('email:test'),
     send: (input: SendEmailInput) => ipcRenderer.invoke('email:send', input),
+  },
+
+  sync: {
+    getStatus: () => ipcRenderer.invoke('sync:getStatus'),
+    saveConfig: (config: SyncConfig) => ipcRenderer.invoke('sync:saveConfig', config),
+    trigger: () => ipcRenderer.invoke('sync:trigger'),
   },
 
   // Lifecycle events
@@ -285,6 +365,28 @@ const electronAPI: ElectronAPI = {
     const listener = () => callback();
     ipcRenderer.on('db:ready', listener);
     return () => ipcRenderer.removeListener('db:ready', listener);
+  },
+  onSessionLocked: (callback: () => void) => {
+    const listener = (): void => {
+      try {
+        callback();
+      } catch (error) {
+        console.error('electronAPI.onSessionLocked callback failed', error);
+      }
+    };
+    ipcRenderer.on(IPC_CHANNELS.AUTH_SESSION_LOCKED, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.AUTH_SESSION_LOCKED, listener);
+  },
+  onAuthStatusChanged: (callback: (status: AuthStatus) => void) => {
+    const listener = (_e: unknown, status: AuthStatus): void => {
+      try {
+        callback(status);
+      } catch (error) {
+        console.error('electronAPI.onAuthStatusChanged callback failed', error);
+      }
+    };
+    ipcRenderer.on(IPC_CHANNELS.AUTH_STATUS_CHANGED, listener);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.AUTH_STATUS_CHANGED, listener);
   },
 };
 
