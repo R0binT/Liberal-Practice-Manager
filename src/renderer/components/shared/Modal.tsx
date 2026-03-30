@@ -1,14 +1,12 @@
-import React, { useEffect, useId } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import IconButton from '@mui/material/IconButton';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button as UiButton } from '@/components/ui/button';
-import {
-  MODAL_BODY,
-  MODAL_CLOSE_BUTTON,
-  MODAL_CONTENT,
-  MODAL_FOOTER,
-  MODAL_HEADER,
-} from '@/lib/layout-classes';
+import { MODAL_BODY, MODAL_CONTENT, MODAL_FOOTER, MODAL_HEADER } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 interface ModalProps {
@@ -33,58 +31,57 @@ const Modal: React.FC<ModalProps> = ({
   const { t } = useTranslation();
   const titleId = useId();
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <div
-      data-modal-backdrop
-      className={cn(
-        'fixed inset-0 z-[var(--z-modal-backdrop)]',
-        'flex items-center justify-center',
-        'bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)]',
-        'backdrop-blur-[var(--modal-backdrop-blur)]'
-      )}
-      role="presentation"
-      onClick={onClose}
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      scroll="paper"
+      maxWidth={false}
+      fullWidth
+      aria-labelledby={titleId}
+      slotProps={{
+        backdrop: {
+          sx: {
+            backgroundColor: 'var(--modal-backdrop-bg)',
+            backdropFilter: 'blur(var(--modal-backdrop-blur))',
+          },
+        },
+        paper: {
+          className: cn(MODAL_CONTENT, className),
+          sx: {
+            maxWidth,
+            width: '100%',
+            maxHeight: '95vh',
+            display: 'flex',
+            flexDirection: 'column',
+            margin: 'var(--spacing-xl)',
+            bgcolor: 'background.paper',
+          },
+        },
+      }}
     >
-      <div
-        className={cn(MODAL_CONTENT, className)}
-        style={{ maxWidth }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className={MODAL_HEADER}>
-          <h2 id={titleId}>{title}</h2>
-          <UiButton
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={MODAL_CLOSE_BUTTON}
-            onClick={onClose}
-            aria-label={t('common.close')}
-          >
-            ×
-          </UiButton>
-        </div>
-        <div className={MODAL_BODY}>{children}</div>
-        {footer !== undefined ? <div className={MODAL_FOOTER}>{footer}</div> : null}
-      </div>
-    </div>
+      <DialogTitle component="div" className={MODAL_HEADER} sx={{ m: 0, p: 0 }}>
+        <h2 id={titleId} className="m-0">
+          {title}
+        </h2>
+        <IconButton
+          type="button"
+          onClick={onClose}
+          aria-label={t('common.close')}
+          size="small"
+          sx={{
+            color: 'text.secondary',
+            '&:hover': { bgcolor: 'action.hover' },
+          }}
+        >
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent className={MODAL_BODY} sx={{ flex: '1 1 auto', minHeight: 0, p: 0 }}>
+        {children}
+      </DialogContent>
+      {footer !== undefined ? <div className={MODAL_FOOTER}>{footer}</div> : null}
+    </Dialog>
   );
 };
 
