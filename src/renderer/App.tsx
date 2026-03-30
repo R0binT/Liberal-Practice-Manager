@@ -17,6 +17,7 @@ import type { Patient } from '../shared/types';
 
 import { Button } from '@/components/ui/button';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
+import { cn } from '@/lib/utils';
 
 import { Button as SharedButton } from './components/shared';
 import i18n from './i18n/config';
@@ -131,6 +132,7 @@ interface HistoryState {
 }
 
 type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
+const NARROW_VIEWPORT_BREAKPOINT = 960;
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -141,6 +143,10 @@ function App() {
   const [showPatientEditModal, setShowPatientEditModal] = useState(false);
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [isViewportNarrow, setIsViewportNarrow] = useState<boolean>(
+    () => window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT
+  );
+  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const showPatientEditModalRef = useRef(false);
   const { notifications, removeNotification, showNotification, showSuccess, showError, showInfo } =
     useNotification();
@@ -384,6 +390,43 @@ function App() {
 
   const showView = useCallback((viewName: ViewName) => navigate(viewName, null), [navigate]);
 
+  useEffect(() => {
+    const handleResize = (): void => {
+      const nextIsNarrow = window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT;
+      setIsViewportNarrow(nextIsNarrow);
+      if (!nextIsNarrow) {
+        setIsDrawerOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isDrawerOpen) {
+      return;
+    }
+    const handleEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setIsDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isDrawerOpen]);
+
+  const handleOpenDrawer = useCallback((): void => setIsDrawerOpen(true), []);
+  const handleCloseDrawer = useCallback((): void => setIsDrawerOpen(false), []);
+  const handleNavigate = useCallback(
+    (viewName: ViewName): void => {
+      showView(viewName);
+      if (isViewportNarrow) {
+        setIsDrawerOpen(false);
+      }
+    },
+    [isViewportNarrow, showView]
+  );
+
   return (
     <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
       {authStatus === null ? (
@@ -395,7 +438,21 @@ function App() {
       ) : authStatus !== 'unlocked' ? (
         <AuthView authStatus={authStatus} onAuthStatusChange={refreshAuthStatus} />
       ) : (
-        <div id="app" className="flex h-screen w-full min-h-0 flex-row overflow-hidden">
+        <div
+          id="app"
+          className={cn(
+            'flex h-screen w-full min-h-0 flex-row overflow-hidden',
+            isViewportNarrow && 'app--viewport-narrow',
+            isDrawerOpen && 'app--drawer-open'
+          )}
+        >
+          <button
+            type="button"
+            className="sidebar-backdrop"
+            onClick={handleCloseDrawer}
+            aria-hidden={!isDrawerOpen}
+            tabIndex={isDrawerOpen ? 0 : -1}
+          />
           <aside className="sidebar" aria-label={t('app.sidebar')}>
             <div className="sidebar-brand">
               <div className="sidebar-brand-row">
@@ -407,7 +464,7 @@ function App() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <Navigation currentView={currentView} onNavigate={showView} />
+              <Navigation currentView={currentView} onNavigate={handleNavigate} />
             </div>
             <div className="sidebar-footer">
               <SharedButton
@@ -422,6 +479,19 @@ function App() {
           </aside>
 
           <main id="main-content" className="app-main" tabIndex={-1}>
+            {isViewportNarrow && (
+              <div className="app-main-toolbar">
+                <button
+                  type="button"
+                  className="app-menu-toggle"
+                  onClick={handleOpenDrawer}
+                  aria-label={t('app.sidebar')}
+                >
+                  <span className="app-menu-toggle__bars" aria-hidden />
+                  <span className="visually-hidden">{t('app.sidebar')}</span>
+                </button>
+              </div>
+            )}
             <ErrorBoundary>
               <Suspense fallback={<ViewLoadingFallback />}>
                 {currentView === ViewName.PATIENTS && (

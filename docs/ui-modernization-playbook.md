@@ -152,4 +152,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR11 (scrollbar polish):** Added compact cross-browser scrollbar styling (thin track/thumb) with a dark-sidebar override so overflow areas feel less heavy in small windows.
 
+**PR12 (mobile drawer recovery):** Restored responsive sidebar drawer behavior in `App.tsx` (viewport state, hamburger toggle, backdrop close, Escape close, and auto-close on navigation) so navigation remains accessible on narrow windows.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
