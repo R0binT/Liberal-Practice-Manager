@@ -1,33 +1,10 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  APPOINTMENT_ACTIONS,
-  APPOINTMENT_DETAILS,
-  APPOINTMENT_INFO_STRONG,
-  APPOINTMENTS_CONTENT,
-  APPOINTMENTS_FILTERS_SIDEBAR,
-  APPOINTMENTS_LAYOUT,
-  APPOINTMENTS_VIEW_CONTROLS,
-  APPOINTMENT_ITEM,
-  FILTERS_CONTENT,
-  FILTERS_FORM_ACTIONS,
-  FILTERS_HEADER,
-  FILTERS_HEADER_H3,
-  FORM_CONTROL,
-  FORM_GROUP,
-  LIST_CONTAINER,
-  PAYMENT_METHOD_BADGE,
-  PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_BADGE_PAID,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_MODE_BUTTONS,
-  VIEW_MODE_LABEL,
-  VIEW_MODE_SELECTOR,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -36,7 +13,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import CalendarView from './CalendarView';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
-import { Button, ConfirmDialog, DatePicker, EmptyState } from './shared';
+import { ConfirmDialog, DatePicker, EmptyState } from './shared';
 
 const AppointmentsView: React.FC = () => {
   const { t } = useTranslation();
@@ -139,25 +116,35 @@ const AppointmentsView: React.FC = () => {
   );
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('appointments.title')}</h2>
-        <Button type="button" variant="primary" onClick={() => setShowCreateModal(true)}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('appointments.title')}
+        </Typography>
+        <Button
+          type="button"
+          variant="contained"
+          color="primary"
+          onClick={() => setShowCreateModal(true)}
+        >
           + {t('appointments.newAppointment')}
         </Button>
-      </div>
+      </Box>
 
-      <div className={APPOINTMENTS_LAYOUT}>
-        <div className={APPOINTMENTS_FILTERS_SIDEBAR}>
-          <div className={FILTERS_HEADER}>
-            <h3 className={FILTERS_HEADER_H3}>{t('appointments.filters')}</h3>
-          </div>
-          <div className={FILTERS_CONTENT}>
-            <div className={cn(FORM_GROUP, '!mb-0')}>
+      <Box sx={pageLayoutSx.appointmentsLayout}>
+        <Box sx={pageLayoutSx.appointmentsFiltersSidebar}>
+          <Box sx={pageLayoutSx.filtersHeader}>
+            <Typography component="h3" sx={pageLayoutSx.filtersHeaderH3}>
+              {t('appointments.filters')}
+            </Typography>
+          </Box>
+          <Box sx={pageLayoutSx.filtersContent}>
+            <Box sx={[layoutSx.formGroup, { mb: 0 }]}>
               <label htmlFor="filter-patient">{t('appointments.filterByPatient')}</label>
-              <select
+              <Box
+                component="select"
                 id="filter-patient"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={filterPatientId || ''}
                 onChange={e => setFilterPatientId(e.target.value ? parseInt(e.target.value) : null)}
               >
@@ -167,8 +154,8 @@ const AppointmentsView: React.FC = () => {
                     {p.firstName} {p.lastName}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Box>
+            </Box>
             <DatePicker
               id="filter-date-start"
               name="filter-date-start"
@@ -184,10 +171,11 @@ const AppointmentsView: React.FC = () => {
               onChange={e => setFilterDateEnd(e.target.value)}
             />
             {(filterPatientId || filterDateStart || filterDateEnd) && (
-              <div className={FILTERS_FORM_ACTIONS}>
+              <Box sx={layoutSx.filtersFormActions}>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outlined"
+                  color="secondary"
                   size="small"
                   onClick={() => {
                     setFilterPatientId(null);
@@ -197,20 +185,23 @@ const AppointmentsView: React.FC = () => {
                 >
                   {t('appointments.reset')}
                 </Button>
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className={APPOINTMENTS_CONTENT}>
-          <div className={APPOINTMENTS_VIEW_CONTROLS}>
-            <div className={VIEW_MODE_SELECTOR}>
-              <label className={VIEW_MODE_LABEL}>{t('appointments.view')}:</label>
-              <div className={VIEW_MODE_BUTTONS}>
+        <Box sx={pageLayoutSx.appointmentsContent}>
+          <Box sx={pageLayoutSx.appointmentsViewControls}>
+            <Box sx={pageLayoutSx.viewModeSelector}>
+              <Typography component="label" sx={pageLayoutSx.viewModeLabel}>
+                {t('appointments.view')}:
+              </Typography>
+              <Box sx={pageLayoutSx.viewModeButtons}>
                 <Button
                   type="button"
                   size="small"
-                  variant={viewMode === 'list' ? 'primary' : 'secondary'}
+                  variant={viewMode === 'list' ? 'contained' : 'outlined'}
+                  color={viewMode === 'list' ? 'primary' : 'secondary'}
                   onClick={() => setViewMode('list')}
                 >
                   {t('appointments.list')}
@@ -218,17 +209,18 @@ const AppointmentsView: React.FC = () => {
                 <Button
                   type="button"
                   size="small"
-                  variant={viewMode === 'calendar' ? 'primary' : 'secondary'}
+                  variant={viewMode === 'calendar' ? 'contained' : 'outlined'}
+                  color={viewMode === 'calendar' ? 'primary' : 'secondary'}
                   onClick={() => setViewMode('calendar')}
                 >
                   {t('appointments.calendar')}
                 </Button>
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
           {viewMode === 'list' ? (
-            <div className={LIST_CONTAINER}>
+            <Box sx={layoutSx.listContainer}>
               {sortedAppointments.length === 0 ? (
                 <EmptyState
                   description={
@@ -257,13 +249,17 @@ const AppointmentsView: React.FC = () => {
                   };
 
                   return (
-                    <div
+                    <Box
                       key={appointment.id}
-                      className={cn(
-                        APPOINTMENT_ITEM,
-                        'cursor-pointer',
-                        isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
-                      )}
+                      sx={[
+                        pageLayoutSx.appointmentItem,
+                        { cursor: 'pointer' },
+                        isCancelled && {
+                          borderLeft: '4px solid',
+                          borderLeftColor: '#dc3545',
+                          opacity: 0.7,
+                        },
+                      ]}
                       onClick={() => appointment.id && handleEdit(appointment)}
                       onKeyDown={e => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -274,30 +270,37 @@ const AppointmentsView: React.FC = () => {
                       role="button"
                       tabIndex={0}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Box
+                          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+                        >
+                          <Typography component="strong" sx={pageLayoutSx.appointmentInfoStrong}>
+                            {formattedDate}
+                          </Typography>
                           {isCancelled && (
                             <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                               {t('appointments.cancelled')}
                             </span>
                           )}
                           {!isCancelled && isPaid && (
-                            <span className={cn(PAYMENT_STATUS_BADGE, PAYMENT_STATUS_BADGE_PAID)}>
+                            <Box
+                              component="span"
+                              sx={[layoutSx.paymentStatusBadge, layoutSx.paymentStatusBadgePaid]}
+                            >
                               {t('invoices.paid')}
-                            </span>
+                            </Box>
                           )}
                           {!isCancelled && isPaid && appointment.paymentMethod && (
-                            <span className={PAYMENT_METHOD_BADGE}>
+                            <Box component="span" sx={layoutSx.paymentMethodBadge}>
                               {paymentMethodLabels[appointment.paymentMethod]}
-                            </span>
+                            </Box>
                           )}
-                        </div>
-                        <div className="my-2 text-[1.1rem] font-semibold text-[#2c3e50]">
+                        </Box>
+                        <Box sx={{ my: 1, fontSize: '1.1rem', fontWeight: 600, color: '#2c3e50' }}>
                           {appointment.patient?.firstName || ''}{' '}
                           {appointment.patient?.lastName || ''}
-                        </div>
-                        <div className={APPOINTMENT_DETAILS}>
+                        </Box>
+                        <Box sx={pageLayoutSx.appointmentDetails}>
                           <span>
                             {t('common.duration')}: {appointment.duration} {t('invoices.min')}
                           </span>
@@ -306,12 +309,13 @@ const AppointmentsView: React.FC = () => {
                             {t('common.price')}: {appointment.price.toFixed(2)} €
                           </span>
                           {appointment.notes && <span>• {appointment.notes}</span>}
-                        </div>
-                      </div>
-                      <div className={APPOINTMENT_ACTIONS} onClick={e => e.stopPropagation()}>
+                        </Box>
+                      </Box>
+                      <Box sx={pageLayoutSx.appointmentActions} onClick={e => e.stopPropagation()}>
                         <Button
                           type="button"
-                          variant="primary"
+                          variant="contained"
+                          color="primary"
                           size="small"
                           onClick={() => appointment.id && handleEdit(appointment)}
                         >
@@ -319,18 +323,19 @@ const AppointmentsView: React.FC = () => {
                         </Button>
                         <Button
                           type="button"
-                          variant="danger"
+                          variant="contained"
+                          color="error"
                           size="small"
                           onClick={() => appointment.id && handleDelete(appointment.id)}
                         >
                           {t('common.delete')}
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   );
                 })
               )}
-            </div>
+            </Box>
           ) : (
             <CalendarView
               appointments={filteredAppointments}
@@ -339,8 +344,8 @@ const AppointmentsView: React.FC = () => {
               onAppointmentClick={handleEdit}
             />
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {showCreateModal && (
         <CreateAppointmentModal
@@ -368,7 +373,7 @@ const AppointmentsView: React.FC = () => {
         onConfirm={confirmDeleteAppointment}
         onCancel={() => setConfirmDelete(null)}
       />
-    </div>
+    </Box>
   );
 };
 

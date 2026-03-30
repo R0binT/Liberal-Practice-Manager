@@ -1,34 +1,14 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  ADDRESS_SUGGESTION_ICON,
-  ADDRESS_SUGGESTION_ITEM,
-  ADDRESS_SUGGESTIONS,
-  FORM_ACTIONS,
-  FORM_CARD,
-  FORM_CONTROL,
-  FORM_GROUP,
-  FORM_PAGE_BG,
-  FORM_ROW,
-  FORM_SECTION,
-  FORM_SECTION_TITLE,
-  PRACTITIONER_FORM,
-  SIGNATURE_INPUT_WRAPPER,
-  SIGNATURE_PREVIEW,
-  SIGNATURE_PREVIEW_IMG,
-  SIGNATURE_UPLOAD_CONTAINER,
-  SIGNATURE_UPLOAD_LABEL,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
+import { pageLayoutSx } from '@/lib/page-layout-sx';
 
 import type { Practitioner } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
-
-import { Button } from './shared';
 
 interface AddressSuggestion {
   label: string;
@@ -230,10 +210,12 @@ const PractitionerView: React.FC = () => {
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
         <div>
-          <h2 className={VIEW_HEADER_TITLE}>{t('practitioner.title')}</h2>
+          <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+            {t('practitioner.title')}
+          </Typography>
           <p
             style={{
               color: 'var(--color-text-secondary)',
@@ -244,50 +226,64 @@ const PractitionerView: React.FC = () => {
             {t('practitioner.description')}
           </p>
         </div>
-      </div>
+      </Box>
 
-      <form
-        className={cn(FORM_CARD, 'w-full max-w-full', FORM_PAGE_BG, PRACTITIONER_FORM)}
+      <Box
+        component="form"
+        sx={{
+          ...layoutSx.formCard,
+          width: '100%',
+          maxWidth: '100%',
+          ...pageLayoutSx.formPageBg,
+          ...pageLayoutSx.practitionerForm,
+        }}
         onSubmit={handleSubmit}
       >
         {/* Personal Information Section */}
-        <div className={FORM_SECTION}>
-          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.personalInfo')}</h3>
-          <div className={FORM_GROUP}>
+        <Box sx={pageLayoutSx.formSectionPage}>
+          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+            {t('practitioner.personalInfo')}
+          </Typography>
+          <Box sx={layoutSx.formGroup}>
             <label htmlFor="practitioner-name">{t('practitioner.fullName')} *</label>
-            <input
+            <Box
+              component="input"
               type="text"
               id="practitioner-name"
               name="name"
               value={formData.name || ''}
               onChange={handleChange}
               placeholder={t('practitioner.fullNamePlaceholder')}
-              className={FORM_CONTROL}
+              sx={layoutSx.formControl}
               required
             />
-          </div>
-          <div className={FORM_GROUP}>
+          </Box>
+          <Box sx={layoutSx.formGroup}>
             <label htmlFor="practitioner-title">{t('practitioner.professionalTitle')}</label>
-            <input
+            <Box
+              component="input"
               type="text"
               id="practitioner-title"
               name="title"
               value={formData.title || ''}
               onChange={handleChange}
               placeholder={t('practitioner.professionalTitlePlaceholder')}
-              className={FORM_CONTROL}
+              sx={layoutSx.formControl}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Address Section */}
-        <div className={FORM_SECTION}>
-          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.address')}</h3>
-          <div className={FORM_GROUP}>
+        <Box sx={pageLayoutSx.formSectionPage}>
+          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+            {t('practitioner.address')}
+          </Typography>
+          <Box sx={layoutSx.formGroup}>
             <label htmlFor="practitioner-address">{t('practitioner.address')}</label>
-            <div style={{ position: 'relative' }}>
-              <input
+            <Box sx={{ position: 'relative' }}>
+              <Box
                 ref={addressInputRef}
+                component="input"
                 type="text"
                 id="practitioner-address"
                 name="address"
@@ -299,7 +295,10 @@ const PractitionerView: React.FC = () => {
                   }
                 }}
                 placeholder={t('practitioner.addressPlaceholder')}
-                className={cn(FORM_CONTROL, isLoadingAddress && 'pr-10')}
+                sx={{
+                  ...layoutSx.formControl,
+                  ...(isLoadingAddress ? { pr: '2.5rem' } : {}),
+                }}
               />
               {isLoadingAddress && (
                 <span
@@ -315,118 +314,132 @@ const PractitionerView: React.FC = () => {
                 </span>
               )}
               {showSuggestions && addressSuggestions.length > 0 && (
-                <div ref={suggestionsRef} className={ADDRESS_SUGGESTIONS}>
+                <Box ref={suggestionsRef} sx={pageLayoutSx.addressSuggestions}>
                   {addressSuggestions.map((suggestion, index) => (
-                    <div
+                    <Box
                       key={suggestion.label ? `addr-${suggestion.label}-${index}` : `addr-${index}`}
-                      className={ADDRESS_SUGGESTION_ITEM}
+                      sx={pageLayoutSx.addressSuggestionItem}
                       onClick={() => handleAddressSelect(suggestion)}
                     >
-                      <span className={ADDRESS_SUGGESTION_ICON}>📍</span>
+                      <Box component="span" sx={pageLayoutSx.addressSuggestionIcon}>
+                        📍
+                      </Box>
                       <span>{suggestion.label}</span>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
-            </div>
-          </div>
-          <div className={FORM_ROW}>
-            <div className={FORM_GROUP}>
+            </Box>
+          </Box>
+          <Box sx={layoutSx.formRow}>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-postal-code">{t('practitioner.postalCode')}</label>
-              <input
+              <Box
+                component="input"
                 type="text"
                 id="practitioner-postal-code"
                 name="postalCode"
                 value={formData.postalCode || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.postalCodePlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-            <div className={FORM_GROUP}>
+            </Box>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-city">{t('practitioner.city')}</label>
-              <input
+              <Box
+                component="input"
                 type="text"
                 id="practitioner-city"
                 name="city"
                 value={formData.city || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.cityPlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Contact Information Section */}
-        <div className={FORM_SECTION}>
-          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.contact')}</h3>
-          <div className={FORM_ROW}>
-            <div className={FORM_GROUP}>
+        <Box sx={pageLayoutSx.formSectionPage}>
+          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+            {t('practitioner.contact')}
+          </Typography>
+          <Box sx={layoutSx.formRow}>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-phone">{t('practitioner.phone')}</label>
-              <input
+              <Box
+                component="input"
                 type="tel"
                 id="practitioner-phone"
                 name="phone"
                 value={formData.phone || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.phonePlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-            <div className={FORM_GROUP}>
+            </Box>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-email">{t('practitioner.email')}</label>
-              <input
+              <Box
+                component="input"
                 type="email"
                 id="practitioner-email"
                 name="email"
                 value={formData.email || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.emailPlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Professional Information Section */}
-        <div className={FORM_SECTION}>
-          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.professionalInfo')}</h3>
-          <div className={FORM_ROW}>
-            <div className={FORM_GROUP}>
+        <Box sx={pageLayoutSx.formSectionPage}>
+          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+            {t('practitioner.professionalInfo')}
+          </Typography>
+          <Box sx={layoutSx.formRow}>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-siret">{t('practitioner.siret')}</label>
-              <input
+              <Box
+                component="input"
                 type="text"
                 id="practitioner-siret"
                 name="siret"
                 value={formData.siret || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.siretPlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-            <div className={FORM_GROUP}>
+            </Box>
+            <Box sx={layoutSx.formGroup}>
               <label htmlFor="practitioner-adeli">{t('practitioner.adeli')}</label>
-              <input
+              <Box
+                component="input"
                 type="text"
                 id="practitioner-adeli"
                 name="adeli"
                 value={formData.adeli || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.adeliPlaceholder')}
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Signature Section */}
-        <div className={FORM_SECTION}>
-          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.signature')}</h3>
-          <div className={FORM_GROUP}>
+        <Box sx={pageLayoutSx.formSectionPage}>
+          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+            {t('practitioner.signature')}
+          </Typography>
+          <Box sx={layoutSx.formGroup}>
             <label htmlFor="practitioner-signature">{t('practitioner.signatureImage')}</label>
-            <div className={SIGNATURE_UPLOAD_CONTAINER}>
-              <div className={SIGNATURE_INPUT_WRAPPER}>
+            <Box sx={pageLayoutSx.signatureUploadContainer}>
+              <Box sx={pageLayoutSx.signatureInputWrapper}>
                 <input
                   type="file"
                   id="practitioner-signature"
@@ -434,22 +447,28 @@ const PractitionerView: React.FC = () => {
                   accept="image/*"
                   onChange={handleSignatureChange}
                 />
-                <label htmlFor="practitioner-signature" className={SIGNATURE_UPLOAD_LABEL}>
+                <Typography
+                  component="label"
+                  htmlFor="practitioner-signature"
+                  sx={pageLayoutSx.signatureUploadLabel}
+                >
                   {signaturePreview
                     ? `📝 ${t('practitioner.changeSignature')}`
                     : `📤 ${t('practitioner.chooseImage')}`}
-                </label>
-              </div>
+                </Typography>
+              </Box>
               {signaturePreview && (
-                <div className={SIGNATURE_PREVIEW}>
-                  <img
+                <Box sx={pageLayoutSx.signaturePreview}>
+                  <Box
+                    component="img"
                     src={signaturePreview}
                     alt={t('common.signaturePreview')}
-                    className={SIGNATURE_PREVIEW_IMG}
+                    sx={pageLayoutSx.signaturePreviewImg}
                   />
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outlined"
+                    color="secondary"
                     size="small"
                     onClick={() => {
                       setSignaturePreview('');
@@ -463,9 +482,9 @@ const PractitionerView: React.FC = () => {
                   >
                     {t('common.delete')}
                   </Button>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
             <small
               style={{
                 color: 'var(--color-text-secondary)',
@@ -475,16 +494,16 @@ const PractitionerView: React.FC = () => {
             >
               {t('practitioner.signatureFormats')}
             </small>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className={FORM_ACTIONS}>
-          <Button type="submit" variant="primary">
+        <Box sx={layoutSx.formActions}>
+          <Button type="submit" variant="contained" color="primary">
             💾 {t('practitioner.saveInfo')}
           </Button>
-        </div>
-      </form>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

@@ -1,12 +1,15 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_ROW, MODAL_INLINE_FORM } from '@/lib/layout-classes';
+import { layoutSx } from '@/lib/layout-sx';
 
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Modal, FormInput, FormTextarea, Button, DatePicker, ConsentCheckbox } from './shared';
+import { Modal, FormTextarea, DatePicker, ConsentCheckbox } from './shared';
 
 interface PatientFormViewProps {
   patientId: number | null;
@@ -156,10 +159,10 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
 
   const footer = (
     <>
-      <Button type="button" variant="secondary" onClick={onClose}>
+      <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" form="patient-form" variant="primary">
+      <Button type="submit" form="patient-form" variant="contained" color="primary">
         {t('common.save')}
       </Button>
     </>
@@ -173,26 +176,36 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
       footer={footer}
       maxWidth="800px"
     >
-      <form id="patient-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
-        <div className={FORM_ROW}>
-          <FormInput
-            type="text"
-            name="firstName"
-            label={t('patients.firstName')}
-            required
-            value={formData.firstName}
-            onChange={handleChange}
-          />
-          <FormInput
-            type="text"
-            name="lastName"
-            label={t('patients.lastName')}
-            required
-            value={formData.lastName}
-            onChange={handleChange}
-          />
-        </div>
-        <div className={FORM_ROW}>
+      <Box component="form" id="patient-form" onSubmit={handleSubmit} sx={layoutSx.modalInlineForm}>
+        <Box sx={layoutSx.formRow}>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="text"
+              name="firstName"
+              label={t('patients.firstName')}
+              required
+              value={formData.firstName}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="text"
+              name="lastName"
+              label={t('patients.lastName')}
+              required
+              value={formData.lastName}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
+        <Box sx={layoutSx.formRow}>
           <DatePicker
             id="dateOfBirth"
             name="dateOfBirth"
@@ -200,53 +213,83 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
             value={formData.dateOfBirth || ''}
             onChange={handleChange}
           />
-          <FormInput
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="text"
+              name="socialSecurityNumber"
+              label={t('patients.socialSecurityNumber')}
+              value={formData.socialSecurityNumber}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
+        <Box sx={layoutSx.formGroup}>
+          <TextField
             type="text"
-            name="socialSecurityNumber"
-            label={t('patients.socialSecurityNumber')}
-            value={formData.socialSecurityNumber}
+            name="address"
+            label={t('patients.address')}
+            value={formData.address}
             onChange={handleChange}
+            fullWidth
+            variant="outlined"
+            margin="none"
           />
-        </div>
-        <FormInput
-          type="text"
-          name="address"
-          label={t('patients.address')}
-          value={formData.address}
-          onChange={handleChange}
-        />
-        <div className={FORM_ROW}>
-          <FormInput
-            type="text"
-            name="postalCode"
-            label={t('patients.postalCode')}
-            value={formData.postalCode}
-            onChange={handleChange}
-          />
-          <FormInput
-            type="text"
-            name="city"
-            label={t('patients.city')}
-            value={formData.city}
-            onChange={handleChange}
-          />
-        </div>
-        <div className={FORM_ROW}>
-          <FormInput
-            type="tel"
-            name="phone"
-            label={t('patients.phone')}
-            value={formData.phone}
-            onChange={handleChange}
-          />
-          <FormInput
-            type="email"
-            name="email"
-            label={t('patients.email')}
-            value={formData.email}
-            onChange={handleChange}
-          />
-        </div>
+        </Box>
+        <Box sx={layoutSx.formRow}>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="text"
+              name="postalCode"
+              label={t('patients.postalCode')}
+              value={formData.postalCode}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="text"
+              name="city"
+              label={t('patients.city')}
+              value={formData.city}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
+        <Box sx={layoutSx.formRow}>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="tel"
+              name="phone"
+              label={t('patients.phone')}
+              value={formData.phone}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="email"
+              name="email"
+              label={t('patients.email')}
+              value={formData.email}
+              onChange={handleChange}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
         <FormTextarea
           name="notes"
           label={t('patients.notes')}
@@ -259,7 +302,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
           onChange={handleConsentChange}
           consentDate={formData.consentGivenAt}
         />
-      </form>
+      </Box>
     </Modal>
   );
 };

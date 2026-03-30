@@ -1,28 +1,16 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  APPOINTMENT_ACTIONS,
-  APPOINTMENT_DETAILS,
-  APPOINTMENT_INFO_STRONG,
-  APPOINTMENTS_LIST,
-  APPOINTMENT_ITEM,
-  PATIENT_APPOINTMENTS_SECTION,
-  PATIENT_DETAIL_INFO,
-  PATIENT_DETAIL_INFO_H3,
-  SECTION_HEADER,
-  SECTION_HEADER_H3,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
-import { Button, ConfirmDialog, EmptyState } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface PatientDetailViewProps {
   patientId: number | null;
@@ -150,33 +138,35 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
 
   if (!patient) {
     return (
-      <div className={VIEW_SHELL}>
-        <div className={VIEW_HEADER}>
-          <h2 className={VIEW_HEADER_TITLE}>{t('patients.detailsTitle')}</h2>
-          <Button type="button" variant="secondary" onClick={onBack}>
+      <Box sx={layoutSx.viewShell}>
+        <Box sx={layoutSx.viewHeader}>
+          <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+            {t('patients.detailsTitle')}
+          </Typography>
+          <Button type="button" variant="outlined" color="secondary" onClick={onBack}>
             ← {t('patients.back')}
           </Button>
-        </div>
+        </Box>
         <EmptyState description={t('patients.loading')} />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
           {patient.firstName} {patient.lastName}
-        </h2>
-        <Button type="button" variant="secondary" onClick={onBack}>
+        </Typography>
+        <Button type="button" variant="outlined" color="secondary" onClick={onBack}>
           ← {t('patients.back')}
         </Button>
-      </div>
+      </Box>
       <div id="patient-detail-content">
-        <div className={PATIENT_DETAIL_INFO}>
-          <h3 className={PATIENT_DETAIL_INFO_H3}>
+        <Box sx={pageLayoutSx.patientDetailInfo}>
+          <Typography component="h3" sx={pageLayoutSx.patientDetailInfoH3}>
             {patient.firstName} {patient.lastName}
-          </h3>
+          </Typography>
           {patient.dateOfBirth && (
             <p>
               <strong>{t('patients.dateOfBirth')}:</strong> {patient.dateOfBirth}
@@ -215,27 +205,31 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           <div style={{ marginTop: '1rem' }}>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               size="small"
               onClick={() => patient.id && onEdit(patient.id)}
             >
               {t('common.edit')}
             </Button>
           </div>
-        </div>
-        <div className={PATIENT_APPOINTMENTS_SECTION}>
-          <div className={SECTION_HEADER}>
-            <h3 className={SECTION_HEADER_H3}>{t('patients.appointments')}</h3>
+        </Box>
+        <Box sx={pageLayoutSx.patientAppointmentsSection}>
+          <Box sx={pageLayoutSx.sectionHeader}>
+            <Typography component="h3" sx={pageLayoutSx.sectionHeaderH3}>
+              {t('patients.appointments')}
+            </Typography>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               size="small"
               onClick={() => setShowAppointmentModal(true)}
             >
               + {t('patients.addAppointment')}
             </Button>
-          </div>
-          <div className={APPOINTMENTS_LIST}>
+          </Box>
+          <Box sx={pageLayoutSx.appointmentsList}>
             {appointments.length === 0 ? (
               <EmptyState variant="inline" description={t('patients.noAppointments')} />
             ) : (
@@ -249,44 +243,51 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                 });
                 const isCancelled = appointment.cancelled === true;
                 return (
-                  <div
+                  <Box
                     key={appointment.id}
-                    className={cn(
-                      APPOINTMENT_ITEM,
-                      isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
-                    )}
+                    sx={[
+                      pageLayoutSx.appointmentItem,
+                      isCancelled && {
+                        borderLeft: '4px solid',
+                        borderLeftColor: '#dc3545',
+                        opacity: 0.7,
+                      },
+                    ]}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                        <Typography component="strong" sx={pageLayoutSx.appointmentInfoStrong}>
+                          {formattedDate}
+                        </Typography>
                         {isCancelled && (
                           <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                             {t('appointments.cancelled')}
                           </span>
                         )}
-                      </div>
-                      <div className={APPOINTMENT_DETAILS}>
+                      </Box>
+                      <Box sx={pageLayoutSx.appointmentDetails}>
                         {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}
                         {t('common.price')}: {appointment.price.toFixed(2)} €
                         {appointment.notes ? ` | ${appointment.notes}` : ''}
-                      </div>
-                    </div>
-                    <div className={APPOINTMENT_ACTIONS}>
+                      </Box>
+                    </Box>
+                    <Box sx={pageLayoutSx.appointmentActions}>
                       <Button
                         type="button"
-                        variant="danger"
+                        variant="contained"
+                        color="error"
                         size="small"
                         onClick={() => appointment.id && handleDeleteAppointment(appointment.id)}
                       >
                         {t('common.delete')}
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
         <CreateAppointmentModal
           isOpen={showAppointmentModal}
           onClose={() => setShowAppointmentModal(false)}
@@ -308,12 +309,19 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             {t('gdpr.patientRights.title')}
           </h3>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Button type="button" variant="secondary" size="small" onClick={handleGdprExport}>
+            <Button
+              type="button"
+              variant="outlined"
+              color="secondary"
+              size="small"
+              onClick={handleGdprExport}
+            >
               {t('gdpr.patientRights.exportData')}
             </Button>
             <Button
               type="button"
-              variant="danger"
+              variant="contained"
+              color="error"
               size="small"
               onClick={() => setShowGdprErasureConfirm(true)}
             >
@@ -343,7 +351,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           onCancel={() => setShowGdprErasureConfirm(false)}
         />
       </div>
-    </div>
+    </Box>
   );
 };
 

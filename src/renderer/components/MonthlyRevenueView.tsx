@@ -1,30 +1,16 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  FORM_CONTROL,
-  INVOICE_AMOUNT,
-  INVOICE_AMOUNT_STRONG,
-  INVOICE_HEADER,
-  INVOICE_INFO,
-  INVOICE_INFO_H3,
-  INVOICE_ITEM,
-  LIST_CONTAINER,
-  LIST_CONTAINER_PAGE_BG,
-  MONTHLY_REVENUE_PATIENT_NAME,
-  MONTHLY_REVENUE_PATIENT_ROW,
-  MONTHLY_REVENUE_PATIENT_ROW_CLICKABLE,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Invoice, BillingSession, Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import PatientDetailModal from './PatientDetailModal';
-import { Button, EmptyState } from './shared';
+import { EmptyState } from './shared';
 
 interface PatientMonthlyData {
   patientName: string;
@@ -309,13 +295,16 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('monthlyRevenue.title')}</h2>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('monthlyRevenue.title')}
+        </Typography>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <Button
             type="button"
-            variant="secondary"
+            variant="outlined"
+            color="secondary"
             size="small"
             onClick={loadData}
             title={t('monthlyRevenue.refresh')}
@@ -324,14 +313,15 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="contained"
+            color="primary"
             onClick={handleExport}
             disabled={selectedMonthKeys.size === 0 || isExporting}
           >
             {isExporting ? t('common.loading') : `📊 ${t('monthlyRevenue.exportToExcel')}`}
           </Button>
         </div>
-      </div>
+      </Box>
 
       {displayMonthlyData.length > 0 && (
         <div
@@ -375,12 +365,13 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
         }}
       >
         <div style={{ flex: 1, minWidth: '200px' }}>
-          <input
+          <Box
+            component="input"
             type="text"
             placeholder={t('monthlyRevenue.searchPlaceholder')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className={FORM_CONTROL}
+            sx={layoutSx.formControl}
           />
         </div>
       </div>
@@ -433,7 +424,8 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
           >
             <Button
               type="button"
-              variant="secondary"
+              variant="outlined"
+              color="secondary"
               size="small"
               onClick={handleSelectAllMonths}
               disabled={selectedMonthKeys.size === monthlyData.length}
@@ -442,7 +434,8 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
             </Button>
             <Button
               type="button"
-              variant="secondary"
+              variant="outlined"
+              color="secondary"
               size="small"
               onClick={handleDeselectAllMonths}
               disabled={selectedMonthKeys.size === 0}
@@ -450,16 +443,21 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
               {t('monthlyRevenue.deselectAllMonths')}
             </Button>
           </div>
-          <div className={cn(LIST_CONTAINER, LIST_CONTAINER_PAGE_BG)}>
+          <Box sx={[layoutSx.listContainer, layoutSx.listContainerPageBg]}>
             {displayMonthlyData.map(month => {
               const isMonthSelected = selectedMonthKeys.has(month.monthKey);
               return (
-                <div key={month.monthKey} className={INVOICE_ITEM}>
-                  <div
-                    className={cn(INVOICE_HEADER, 'cursor-pointer')}
+                <Box key={month.monthKey} sx={pageLayoutSx.invoiceItem}>
+                  <Box
+                    sx={[pageLayoutSx.invoiceHeader, { cursor: 'pointer' }]}
                     onClick={() => handleToggleMonth(month.monthKey)}
                   >
-                    <div className={cn(INVOICE_INFO, 'flex flex-[0_1_auto] items-center gap-3')}>
+                    <Box
+                      sx={[
+                        pageLayoutSx.invoiceInfo,
+                        { display: 'flex', flex: '0 1 auto', alignItems: 'center', gap: 1.5 },
+                      ]}
+                    >
                       <input
                         type="checkbox"
                         checked={isMonthSelected}
@@ -467,15 +465,30 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
                         onClick={e => e.stopPropagation()}
                         style={{ cursor: 'pointer', width: '18px', height: '18px' }}
                       />
-                      <div className="flex flex-row items-center">
-                        <h3 className={INVOICE_INFO_H3}>{month.monthLabel}</h3>
-                        <p style={{ marginLeft: '1rem', color: 'var(--color-text-secondary)' }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+                        <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
+                          {month.monthLabel}
+                        </Typography>
+                        <Typography
+                          component="p"
+                          sx={{ ml: 2, color: 'var(--color-text-secondary)' }}
+                        >
                           {month.patients.length} {t('monthlyRevenue.patients')} •{' '}
                           {month.totalAppointments} {t('monthlyRevenue.appointments')}
-                        </p>
-                      </div>
-                    </div>
-                    <div className={cn(INVOICE_AMOUNT, 'flex flex-col items-end gap-1')}>
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <Box
+                      sx={[
+                        pageLayoutSx.invoiceAmount,
+                        {
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-end',
+                          gap: 1,
+                        },
+                      ]}
+                    >
                       {month.totalPastAmount !== undefined ? (
                         <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           {t('monthlyRevenue.actualAmount')}:{' '}
@@ -492,25 +505,25 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
                           </span>
                         </div>
                       ) : (
-                        <strong className={INVOICE_AMOUNT_STRONG}>
+                        <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
                           {month.total.toFixed(2)} €
-                        </strong>
+                        </Typography>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
+                  <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2 }}>
                     <div style={{ display: 'grid', gap: '0.5rem' }}>
                       {month.patients.map((patient, idx) => {
                         const isClickable = patient.patientId != null;
                         return (
-                          <div
+                          <Box
                             key={patient.patientId ?? idx}
-                            className={cn(
-                              MONTHLY_REVENUE_PATIENT_ROW,
-                              isClickable && MONTHLY_REVENUE_PATIENT_ROW_CLICKABLE,
-                              isClickable && 'group'
-                            )}
+                            className={isClickable ? 'group' : undefined}
+                            sx={[
+                              pageLayoutSx.monthlyRevenuePatientRow,
+                              isClickable && pageLayoutSx.monthlyRevenuePatientRowClickable,
+                            ]}
                             role={isClickable ? 'button' : undefined}
                             tabIndex={isClickable ? 0 : undefined}
                             onClick={
@@ -536,9 +549,14 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
                                 gap: '0.5rem',
                               }}
                             >
-                              <strong className={cn(isClickable && MONTHLY_REVENUE_PATIENT_NAME)}>
+                              <Typography
+                                component="strong"
+                                sx={
+                                  isClickable ? pageLayoutSx.monthlyRevenuePatientName : undefined
+                                }
+                              >
                                 {patient.patientName}
-                              </strong>
+                              </Typography>
                               <div
                                 style={{
                                   display: 'flex',
@@ -555,15 +573,15 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
                                 </strong>
                               </div>
                             </div>
-                          </div>
+                          </Box>
                         );
                       })}
                     </div>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               );
             })}
-          </div>
+          </Box>
         </>
       )}
 
@@ -573,7 +591,7 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
         onClose={() => setDetailPatientId(null)}
         onOpenFullProfile={onViewPatient}
       />
-    </div>
+    </Box>
   );
 };
 

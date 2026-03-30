@@ -1,50 +1,17 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button as UiButton } from '@/components/ui/button';
-import {
-  INVOICE_DETAIL_ACTIONS,
-  INVOICE_DETAIL_CONTENT,
-  INVOICE_DETAIL_INFO,
-  INVOICE_DETAIL_SECTION,
-  INVOICE_DETAIL_SECTION_TITLE,
-  INVOICE_DETAIL_SESSIONS,
-  INVOICE_DETAIL_TABLE,
-  INVOICE_DETAIL_TD,
-  INVOICE_DETAIL_TFOOT,
-  INVOICE_DETAIL_TFOOT_TD,
-  INVOICE_DETAIL_THEAD,
-  INVOICE_DETAIL_TH,
-  INVOICE_ACTIONS,
-  INVOICE_AMOUNT,
-  INVOICE_DATE,
-  INVOICE_HEADER,
-  INVOICE_INFO,
-  INVOICE_INFO_H3,
-  INVOICE_IDENTIFIER,
-  INVOICE_ITEM,
-  INVOICE_AMOUNT_STRONG,
-  INVOICE_PERIOD,
-  INVOICE_SESSIONS,
-  LIST_CONTAINER,
-  LIST_CONTAINER_PAGE_BG,
-  MODAL_BACKDROP,
-  MODAL_CLOSE_BUTTON,
-  MODAL_CONTENT,
-  MODAL_CONTENT_INVOICE_DETAIL,
-  MODAL_HEADER,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Quote } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 
 import EmailComposeModal from './EmailComposeModal';
-import { Button, ConfirmDialog, EmptyState } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface QuotesHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -199,11 +166,13 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('quotes.historyTitle')}</h2>
-      </div>
-      <div className={cn(LIST_CONTAINER, LIST_CONTAINER_PAGE_BG)}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('quotes.historyTitle')}
+        </Typography>
+      </Box>
+      <Box sx={[layoutSx.listContainer, layoutSx.listContainerPageBg]}>
         {quotes.length === 0 ? (
           <EmptyState description={t('quotes.noQuotes')} />
         ) : (
@@ -220,9 +189,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
             const recipientName = quote.patientName || quote.manualRecipient?.name || '';
 
             return (
-              <div
+              <Box
                 key={quote.id}
-                className={INVOICE_ITEM}
+                sx={[pageLayoutSx.invoiceItem, { cursor: 'pointer' }]}
                 onClick={() => quote.id && handleViewDetails(quote)}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -232,81 +201,101 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                 }}
                 role="button"
                 tabIndex={0}
-                style={{ cursor: 'pointer' }}
               >
-                <div className={INVOICE_HEADER}>
-                  <div className={INVOICE_INFO}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className={INVOICE_INFO_H3}>{recipientName}</h3>
-                    </div>
+                <Box sx={pageLayoutSx.invoiceHeader}>
+                  <Box sx={pageLayoutSx.invoiceInfo}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                      <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
+                        {recipientName}
+                      </Typography>
+                    </Box>
                     {quote.quoteIdentifier && (
-                      <p className={cn(INVOICE_IDENTIFIER, 'uppercase')}>
+                      <Typography
+                        component="p"
+                        sx={[pageLayoutSx.invoiceIdentifier, { textTransform: 'uppercase' }]}
+                      >
                         {quote.quoteIdentifier.toUpperCase()}
-                      </p>
+                      </Typography>
                     )}
-                    <p className={INVOICE_DATE}>{formattedDate}</p>
+                    <Typography component="p" sx={pageLayoutSx.invoiceDate}>
+                      {formattedDate}
+                    </Typography>
                     {quote.quoteValidityDays && (
-                      <p className={INVOICE_PERIOD}>
+                      <Typography component="p" sx={pageLayoutSx.invoicePeriod}>
                         {t('quotes.validity')}: {quote.quoteValidityDays} {t('quotes.days')}
-                      </p>
+                      </Typography>
                     )}
-                  </div>
-                  <div className={INVOICE_AMOUNT}>
-                    <strong className={INVOICE_AMOUNT_STRONG}>
+                  </Box>
+                  <Box sx={pageLayoutSx.invoiceAmount}>
+                    <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
                       {quote.totalAmount.toFixed(2)} €
-                    </strong>
-                    <p className={INVOICE_SESSIONS}>
+                    </Typography>
+                    <Typography component="p" sx={pageLayoutSx.invoiceSessions}>
                       {quote.sessions.length} {t('invoices.appointments')}
-                    </p>
-                  </div>
-                </div>
-                <div className={INVOICE_ACTIONS} onClick={e => e.stopPropagation()}>
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={pageLayoutSx.invoiceActions} onClick={e => e.stopPropagation()}>
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="contained"
+                    color="primary"
                     size="small"
                     onClick={() => quote.id && handleViewDetails(quote)}
                   >
                     {t('invoices.viewDetails')}
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           })
         )}
-      </div>
+      </Box>
 
       {viewingQuote && (
-        <div data-modal-backdrop className={MODAL_BACKDROP} onClick={() => setViewingQuote(null)}>
-          <div
-            className={cn(MODAL_CONTENT, MODAL_CONTENT_INVOICE_DETAIL)}
+        <Box data-modal-backdrop sx={layoutSx.modalBackdrop} onClick={() => setViewingQuote(null)}>
+          <Box
+            sx={[layoutSx.modalContentPaper, pageLayoutSx.modalContentInvoiceDetailMaxWidth]}
             onClick={e => e.stopPropagation()}
           >
-            <div className={MODAL_HEADER}>
-              <h2>{t('quotes.detailsTitle')}</h2>
-              <UiButton
+            <Box sx={layoutSx.modalHeader}>
+              <Typography
+                component="h2"
+                sx={{ m: 0, fontSize: 'var(--font-size-2xl)', fontWeight: 600 }}
+              >
+                {t('quotes.detailsTitle')}
+              </Typography>
+              <Button
                 type="button"
-                variant="ghost"
-                size="icon"
-                className={MODAL_CLOSE_BUTTON}
+                variant="text"
+                color="inherit"
+                sx={layoutSx.modalCloseButton}
                 onClick={() => setViewingQuote(null)}
                 aria-label={t('common.close')}
               >
                 ×
-              </UiButton>
-            </div>
+              </Button>
+            </Box>
 
-            <div className={INVOICE_DETAIL_CONTENT}>
+            <Box sx={pageLayoutSx.invoiceDetailContent}>
               {/* Recipient */}
-              <div className={INVOICE_DETAIL_SECTION}>
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="m-0 text-[1.1rem] font-semibold text-foreground">
+              <Box sx={pageLayoutSx.invoiceDetailSection}>
+                <Box
+                  sx={{
+                    mb: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Typography component="h3" sx={{ m: 0, fontSize: '1.1rem', fontWeight: 600 }}>
                     {t('billing.recipient')}
-                  </h3>
+                  </Typography>
                   {onViewPatient && viewingQuote.patientId && (
                     <Button
                       type="button"
-                      variant="primary"
+                      variant="contained"
+                      color="primary"
                       size="small"
                       onClick={() => {
                         onViewPatient(viewingQuote.patientId!);
@@ -316,8 +305,8 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                       {t('invoices.viewPatient')}
                     </Button>
                   )}
-                </div>
-                <div className={INVOICE_DETAIL_INFO}>
+                </Box>
+                <Box sx={pageLayoutSx.invoiceDetailInfo}>
                   {viewingQuote.patientName ? (
                     <p style={{ margin: 0 }}>
                       <strong>{t('invoices.name')}:</strong> {viewingQuote.patientName}
@@ -343,13 +332,15 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                       <strong>{t('invoices.name')}:</strong> -
                     </p>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               {/* Quote Info */}
-              <div className={INVOICE_DETAIL_SECTION}>
-                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('quotes.quoteInfo')}</h3>
-                <div className={INVOICE_DETAIL_INFO}>
+              <Box sx={pageLayoutSx.invoiceDetailSection}>
+                <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+                  {t('quotes.quoteInfo')}
+                </Typography>
+                <Box sx={pageLayoutSx.invoiceDetailInfo}>
                   {viewingQuote.quoteIdentifier && (
                     <p style={{ margin: 0 }}>
                       <strong>{t('quotes.identifier')}:</strong>{' '}
@@ -372,60 +363,78 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                       {t('quotes.days')}
                     </p>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               {/* Sessions List */}
-              <div className={INVOICE_DETAIL_SECTION}>
-                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.appointmentsList')}</h3>
-                <div className={INVOICE_DETAIL_SESSIONS}>
-                  <table className={INVOICE_DETAIL_TABLE}>
-                    <thead className={INVOICE_DETAIL_THEAD}>
-                      <tr>
-                        <th className={INVOICE_DETAIL_TH}>{t('common.duration')}</th>
-                        <th className={INVOICE_DETAIL_TH}>{t('common.price')}</th>
-                        <th className={INVOICE_DETAIL_TH}>{t('quotes.quantity')}</th>
-                        <th className={INVOICE_DETAIL_TH}>{t('invoices.total')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+              <Box sx={pageLayoutSx.invoiceDetailSection}>
+                <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+                  {t('invoices.appointmentsList')}
+                </Typography>
+                <Box sx={pageLayoutSx.invoiceDetailSessions}>
+                  <Box component="table" sx={pageLayoutSx.invoiceDetailTable}>
+                    <Box component="thead" sx={pageLayoutSx.invoiceDetailThead}>
+                      <Box component="tr">
+                        <Box component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                          {t('common.duration')}
+                        </Box>
+                        <Box component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                          {t('common.price')}
+                        </Box>
+                        <Box component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                          {t('quotes.quantity')}
+                        </Box>
+                        <Box component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                          {t('invoices.total')}
+                        </Box>
+                      </Box>
+                    </Box>
+                    <Box component="tbody">
                       {viewingQuote.sessions.map((session, index) => {
                         const quantity = (session as { quantity?: number }).quantity || 1;
                         const totalPrice = session.price * quantity;
                         const rowKey =
                           session.id ?? `session-${index}-${session.date}-${session.duration}`;
                         return (
-                          <tr key={rowKey}>
-                            <td className={INVOICE_DETAIL_TD}>
+                          <Box component="tr" key={rowKey}>
+                            <Box component="td" sx={pageLayoutSx.invoiceDetailTd}>
                               {session.duration} {t('invoices.min')}
-                            </td>
-                            <td className={INVOICE_DETAIL_TD}>{session.price.toFixed(2)} €</td>
-                            <td className={INVOICE_DETAIL_TD}>{quantity}</td>
-                            <td className={INVOICE_DETAIL_TD}>{totalPrice.toFixed(2)} €</td>
-                          </tr>
+                            </Box>
+                            <Box component="td" sx={pageLayoutSx.invoiceDetailTd}>
+                              {session.price.toFixed(2)} €
+                            </Box>
+                            <Box component="td" sx={pageLayoutSx.invoiceDetailTd}>
+                              {quantity}
+                            </Box>
+                            <Box component="td" sx={pageLayoutSx.invoiceDetailTd}>
+                              {totalPrice.toFixed(2)} €
+                            </Box>
+                          </Box>
                         );
                       })}
-                    </tbody>
-                    <tfoot className={INVOICE_DETAIL_TFOOT}>
-                      <tr>
-                        <td className={INVOICE_DETAIL_TFOOT_TD}>
+                    </Box>
+                    <Box component="tfoot" sx={pageLayoutSx.invoiceDetailTfoot}>
+                      <Box component="tr">
+                        <Box component="td" sx={pageLayoutSx.invoiceDetailTfootTd}>
                           <strong>{t('invoices.total')}</strong>
-                        </td>
-                        <td className={INVOICE_DETAIL_TFOOT_TD}></td>
-                        <td className={INVOICE_DETAIL_TFOOT_TD}></td>
-                        <td className={INVOICE_DETAIL_TFOOT_TD}>
+                        </Box>
+                        <Box component="td" sx={pageLayoutSx.invoiceDetailTfootTd} />
+                        <Box component="td" sx={pageLayoutSx.invoiceDetailTfootTd} />
+                        <Box component="td" sx={pageLayoutSx.invoiceDetailTfootTd}>
                           <strong>{viewingQuote.totalAmount.toFixed(2)} €</strong>
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
 
               {/* Total & Duration */}
-              <div className={INVOICE_DETAIL_SECTION}>
-                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.total')}</h3>
-                <div className={INVOICE_DETAIL_INFO}>
+              <Box sx={pageLayoutSx.invoiceDetailSection}>
+                <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+                  {t('invoices.total')}
+                </Typography>
+                <Box sx={pageLayoutSx.invoiceDetailInfo}>
                   <p>
                     <strong>{t('invoices.totalAmount')}:</strong>{' '}
                     {viewingQuote.totalAmount.toFixed(2)} €
@@ -434,67 +443,84 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     <strong>{t('invoices.totalDuration')}:</strong> {viewingQuote.totalDuration}{' '}
                     {t('invoices.min')}
                   </p>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               {viewingQuote.paymentConditions && (
-                <div className={INVOICE_DETAIL_SECTION}>
-                  <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('quotes.paymentConditions')}</h3>
-                  <div className={INVOICE_DETAIL_INFO}>
+                <Box sx={pageLayoutSx.invoiceDetailSection}>
+                  <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+                    {t('quotes.paymentConditions')}
+                  </Typography>
+                  <Box sx={pageLayoutSx.invoiceDetailInfo}>
                     <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
                       {viewingQuote.paymentConditions}
                     </p>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {viewingQuote.savedPath && (
-                <div className={INVOICE_DETAIL_SECTION}>
-                  <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.file')}</h3>
-                  <div className={INVOICE_DETAIL_INFO}>
+                <Box sx={pageLayoutSx.invoiceDetailSection}>
+                  <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+                    {t('invoices.file')}
+                  </Typography>
+                  <Box sx={pageLayoutSx.invoiceDetailInfo}>
                     <p>
                       <strong>{t('invoices.file')}:</strong> {viewingQuote.savedPath}
                     </p>
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="outlined"
+                      color="secondary"
                       size="small"
                       onClick={() => handleOpenFile(viewingQuote.savedPath!)}
                     >
                       {t('quotes.openFile')}
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {/* Actions */}
-              <div className={INVOICE_DETAIL_ACTIONS}>
+              <Box sx={pageLayoutSx.invoiceDetailActions}>
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   onClick={() => viewingQuote.id && handleResave(viewingQuote.id)}
                 >
                   {t('invoices.regenerate')}
                 </Button>
                 {viewingQuote.savedPath && (
-                  <Button type="button" variant="secondary" onClick={handleOpenEmailModal}>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleOpenEmailModal}
+                  >
                     ✉️ {t('email.sendByEmail')}
                   </Button>
                 )}
                 <Button
                   type="button"
-                  variant="danger"
+                  variant="contained"
+                  color="error"
                   onClick={() => viewingQuote.id && handleDelete(viewingQuote.id)}
                 >
                   {t('common.delete')}
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => setViewingQuote(null)}>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="secondary"
+                  onClick={() => setViewingQuote(null)}
+                >
                   {t('common.close')}
                 </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       )}
 
       <ConfirmDialog
@@ -519,7 +545,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
           patientId={emailModalDefaults.patientId}
         />
       )}
-    </div>
+    </Box>
   );
 };
 

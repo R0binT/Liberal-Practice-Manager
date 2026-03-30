@@ -166,7 +166,7 @@ src/
 │   │   ├── PatientMergeModal               # Merge duplicate patients
 │   │   ├── CreateAppointmentModal, EditAppointmentModal
 │   │   ├── InvoiceDetailModal, PaymentSelectionModal
-│   │   └── shared/          # Reusable UI: Button, Badge, Modal, ConfirmDialog, FormInput, FormSelect, FormTextarea, FormGroup, DatePicker, DateTimePicker, SearchableSelect, RichTextEditor, ConsentCheckbox
+│   │   └── shared/          # Reusable UI: Badge, Modal, ConfirmDialog, FormSelect, FormTextarea, FormGroup, DatePicker, DateTimePicker, SearchableSelect, RichTextEditor, ConsentCheckbox (MUI `TextField` / `Button` used directly in views)
 │   ├── contexts/            # NotificationContext
 │   ├── hooks/               # useNotification
 │   ├── i18n/                # config + locales (fr, en)

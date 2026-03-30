@@ -1,32 +1,10 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  INVOICE_ACTIONS,
-  INVOICE_AMOUNT,
-  INVOICE_AMOUNT_STRONG,
-  INVOICE_DATE,
-  INVOICE_HEADER,
-  INVOICE_INFO,
-  INVOICE_INFO_H3,
-  INVOICE_IDENTIFIER,
-  INVOICE_ITEM,
-  INVOICE_ITEM_PAID,
-  INVOICE_ITEM_UNPAID,
-  INVOICE_PAID_DATE,
-  INVOICE_PERIOD,
-  INVOICE_SESSIONS,
-  LIST_CONTAINER,
-  LIST_CONTAINER_PAGE_BG,
-  PAYMENT_METHOD_BADGE,
-  PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_BADGE_PAID,
-  PAYMENT_STATUS_BADGE_UNPAID,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -34,7 +12,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 
 import InvoiceContextMenu from './InvoiceContextMenu';
 import InvoiceDetailModal from './InvoiceDetailModal';
-import { Button, ConfirmDialog, EmptyState } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface InvoiceHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -172,11 +150,13 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('invoices.title')}</h2>
-      </div>
-      <div className={cn(LIST_CONTAINER, LIST_CONTAINER_PAGE_BG)}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('invoices.title')}
+        </Typography>
+      </Box>
+      <Box sx={[layoutSx.listContainer, layoutSx.listContainerPageBg]}>
         {invoices.length === 0 ? (
           <EmptyState description={t('invoices.noInvoices')} />
         ) : (
@@ -207,9 +187,13 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
             };
 
             return (
-              <div
+              <Box
                 key={invoice.id}
-                className={cn(INVOICE_ITEM, isPaid ? INVOICE_ITEM_PAID : INVOICE_ITEM_UNPAID)}
+                sx={[
+                  pageLayoutSx.invoiceItem,
+                  isPaid ? pageLayoutSx.invoiceItemPaid : pageLayoutSx.invoiceItemUnpaid,
+                  { cursor: 'pointer' },
+                ]}
                 onClick={() => invoice && setViewingInvoice(invoice)}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -223,68 +207,79 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                 }}
                 role="button"
                 tabIndex={0}
-                style={{ cursor: 'pointer' }}
               >
-                <div className={INVOICE_HEADER}>
-                  <div className={INVOICE_INFO}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className={INVOICE_INFO_H3}>
+                <Box sx={pageLayoutSx.invoiceHeader}>
+                  <Box sx={pageLayoutSx.invoiceInfo}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                      <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
                         {invoice.patientName || invoice.manualRecipient?.name || '-'}
-                      </h3>
-                      <span
-                        className={cn(
-                          PAYMENT_STATUS_BADGE,
-                          isPaid ? PAYMENT_STATUS_BADGE_PAID : PAYMENT_STATUS_BADGE_UNPAID
-                        )}
+                      </Typography>
+                      <Box
+                        component="span"
+                        sx={[
+                          layoutSx.paymentStatusBadge,
+                          isPaid
+                            ? layoutSx.paymentStatusBadgePaid
+                            : layoutSx.paymentStatusBadgeUnpaid,
+                        ]}
                       >
                         {isPaid ? t('invoices.paid') : t('invoices.pending')}
-                      </span>
+                      </Box>
                       {isPaid && invoice.paymentMethod && (
-                        <span className={PAYMENT_METHOD_BADGE}>
+                        <Box component="span" sx={layoutSx.paymentMethodBadge}>
                           {paymentMethodLabels[invoice.paymentMethod]}
-                        </span>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
                     {invoice.invoiceIdentifier && (
-                      <p className={INVOICE_IDENTIFIER}>{invoice.invoiceIdentifier}</p>
+                      <Typography component="p" sx={pageLayoutSx.invoiceIdentifier}>
+                        {invoice.invoiceIdentifier}
+                      </Typography>
                     )}
-                    <p className={INVOICE_DATE}>{formattedDate}</p>
-                    {periodText && <p className={INVOICE_PERIOD}>{periodText}</p>}
+                    <Typography component="p" sx={pageLayoutSx.invoiceDate}>
+                      {formattedDate}
+                    </Typography>
+                    {periodText && (
+                      <Typography component="p" sx={pageLayoutSx.invoicePeriod}>
+                        {periodText}
+                      </Typography>
+                    )}
                     {isPaid && invoice.paidAt && (
-                      <p className={INVOICE_PAID_DATE}>
+                      <Typography component="p" sx={pageLayoutSx.invoicePaidDate}>
                         {t('invoices.paidOn')}{' '}
                         {new Date(invoice.paidAt).toLocaleDateString('fr-FR', {
                           day: '2-digit',
                           month: '2-digit',
                           year: 'numeric',
                         })}
-                      </p>
+                      </Typography>
                     )}
-                  </div>
-                  <div className={INVOICE_AMOUNT}>
-                    <strong className={INVOICE_AMOUNT_STRONG}>
+                  </Box>
+                  <Box sx={pageLayoutSx.invoiceAmount}>
+                    <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
                       {invoice.totalAmount.toFixed(2)} €
-                    </strong>
-                    <p className={INVOICE_SESSIONS}>
+                    </Typography>
+                    <Typography component="p" sx={pageLayoutSx.invoiceSessions}>
                       {invoice.sessions.length} {t('invoices.appointments')}
-                    </p>
-                  </div>
-                </div>
-                <div className={INVOICE_ACTIONS} onClick={e => e.stopPropagation()}>
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={pageLayoutSx.invoiceActions} onClick={e => e.stopPropagation()}>
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="contained"
+                    color="primary"
                     size="small"
                     onClick={() => setViewingInvoice(invoice)}
                   >
                     {t('invoices.viewDetails')}
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           })
         )}
-      </div>
+      </Box>
 
       {contextMenu && (
         <InvoiceContextMenu
@@ -329,7 +324,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
         onConfirm={confirmDeleteInvoice}
         onCancel={() => setConfirmDelete(null)}
       />
-    </div>
+    </Box>
   );
 };
 

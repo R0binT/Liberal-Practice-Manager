@@ -1,13 +1,16 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_GROUP, FORM_ROW, MODAL_INLINE_FORM } from '@/lib/layout-classes';
+import { layoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Modal, FormInput, FormSelect, FormTextarea, Button, DateTimePicker } from './shared';
+import { Modal, FormSelect, FormTextarea, DateTimePicker } from './shared';
 
 interface CreateAppointmentModalProps {
   isOpen: boolean;
@@ -112,10 +115,10 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
 
   const footer = (
     <>
-      <Button type="button" variant="secondary" onClick={onClose}>
+      <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" form="create-appointment-form" variant="primary">
+      <Button type="submit" form="create-appointment-form" variant="contained" color="primary">
         {t('common.save')}
       </Button>
     </>
@@ -128,7 +131,12 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
       title={t('appointments.newAppointment')}
       footer={footer}
     >
-      <form id="create-appointment-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
+      <Box
+        component="form"
+        id="create-appointment-form"
+        onSubmit={handleSubmit}
+        sx={layoutSx.modalInlineForm}
+      >
         {patients && patients.length > 0 && !defaultPatientId ? (
           <FormSelect
             name="patientId"
@@ -142,14 +150,14 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
         ) : (
           defaultPatientId &&
           defaultPatientName && (
-            <div className={FORM_GROUP}>
+            <Box sx={layoutSx.formGroup}>
               <label>{t('common.patient')}</label>
               <div>{defaultPatientName}</div>
-            </div>
+            </Box>
           )
         )}
 
-        <div className={FORM_ROW}>
+        <Box sx={layoutSx.formRow}>
           <DateTimePicker
             id="appointment-datetime"
             name="datetime"
@@ -158,26 +166,35 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
             value={formData.datetime}
             onChange={handleChange}
           />
-          <FormInput
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="number"
+              name="duration"
+              label={t('common.duration')}
+              required
+              value={formData.duration}
+              onChange={handleChange}
+              inputProps={{ min: 1 }}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
+        <Box sx={layoutSx.formGroup}>
+          <TextField
             type="number"
-            name="duration"
-            label={t('common.duration')}
+            name="price"
+            label={t('common.price')}
             required
-            min={1}
-            value={formData.duration}
+            value={formData.price}
             onChange={handleChange}
+            inputProps={{ min: 0, step: 0.01 }}
+            fullWidth
+            variant="outlined"
+            margin="none"
           />
-        </div>
-        <FormInput
-          type="number"
-          name="price"
-          label={t('common.price')}
-          required
-          step="0.01"
-          min={0}
-          value={formData.price}
-          onChange={handleChange}
-        />
+        </Box>
         <FormTextarea
           name="notes"
           label={t('common.notes')}
@@ -185,7 +202,7 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
           value={formData.notes}
           onChange={handleChange}
         />
-      </form>
+      </Box>
     </Modal>
   );
 };

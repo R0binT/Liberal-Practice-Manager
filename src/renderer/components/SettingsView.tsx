@@ -1,21 +1,11 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  FORM_CONTROL,
-  FORM_ERROR_TEXT,
-  SETTINGS_CONTAINER,
-  SETTINGS_DESCRIPTION,
-  SETTINGS_ITEM,
-  SETTINGS_ITEM_CONTENT,
-  SETTINGS_ITEM_CONTROL,
-  SETTINGS_LABEL,
-  SETTINGS_SECTION,
-  SETTINGS_SECTION_TITLE,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
+import { layoutSx } from '@/lib/layout-sx';
 
 import {
   MIN_APP_PASSWORD_LENGTH,
@@ -36,7 +26,7 @@ import { applyDarkModeToDocument } from '../lib/dark-mode-dom';
 
 import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportModal';
 import PatientMergeModal from './PatientMergeModal';
-import { Button, ConfirmDialog, FormInput, FormSelect } from './shared';
+import { ConfirmDialog, FormSelect } from './shared';
 import '../styles/settings.css';
 
 type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
@@ -607,23 +597,29 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('settings.title')}</h2>
-      </div>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('settings.title')}
+        </Typography>
+      </Box>
 
-      <div className={SETTINGS_CONTAINER}>
+      <Box sx={layoutSx.settingsContainer}>
         {/* Appearance Section */}
-        <div className={SETTINGS_SECTION}>
-          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.appearance.title')}</h3>
-          <div className={SETTINGS_ITEM}>
-            <div className={SETTINGS_ITEM_CONTENT}>
-              <label htmlFor="dark-mode-toggle" className={SETTINGS_LABEL}>
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('settings.appearance.title')}
+          </Typography>
+          <Box sx={layoutSx.settingsItem}>
+            <Box sx={layoutSx.settingsItemContent}>
+              <Typography component="label" htmlFor="dark-mode-toggle" sx={layoutSx.settingsLabel}>
                 {t('settings.appearance.darkMode')}
-              </label>
-              <p className={SETTINGS_DESCRIPTION}>{t('settings.appearance.darkModeDescription')}</p>
-            </div>
-            <div className={SETTINGS_ITEM_CONTROL}>
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.appearance.darkModeDescription')}
+              </Typography>
+            </Box>
+            <Box sx={layoutSx.settingsItemControl}>
               <label className="toggle-switch">
                 <input
                   type="checkbox"
@@ -633,20 +629,22 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 />
                 <span className="toggle-slider"></span>
               </label>
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Language Section */}
-        <div className={SETTINGS_SECTION}>
-          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.language.title')}</h3>
-          <div className={SETTINGS_ITEM}>
-            <div className={SETTINGS_ITEM_CONTENT}>
-              <label htmlFor="language-select" className={SETTINGS_LABEL}>
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('settings.language.title')}
+          </Typography>
+          <Box sx={layoutSx.settingsItem}>
+            <Box sx={layoutSx.settingsItemContent}>
+              <Typography component="label" htmlFor="language-select" sx={layoutSx.settingsLabel}>
                 {t('settings.language.select')}
-              </label>
-            </div>
-            <div className={SETTINGS_ITEM_CONTROL}>
+              </Typography>
+            </Box>
+            <Box sx={layoutSx.settingsItemControl}>
               <FormSelect
                 id="language-select"
                 name="language"
@@ -657,49 +655,70 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                   { value: 'en', label: t('settings.language.english') },
                 ]}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className={SETTINGS_SECTION}>
-          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.appPassword.title')}</h3>
-          <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.description')}</p>
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('settings.appPassword.title')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.settingsDescription}>
+            {t('settings.appPassword.description')}
+          </Typography>
           {isAppPasswordLoading ? (
-            <p className={SETTINGS_DESCRIPTION}>{t('common.loading')}</p>
+            <Typography component="p" sx={layoutSx.settingsDescription}>
+              {t('common.loading')}
+            </Typography>
           ) : unlockKeyFormat === 'legacy' ? (
             <>
-              <p className={SETTINGS_LABEL}>{t('settings.appPassword.legacyBadge')}</p>
-              <h4 className={SETTINGS_LABEL} style={{ marginTop: '1rem' }}>
+              <Typography component="p" sx={layoutSx.settingsLabel}>
+                {t('settings.appPassword.legacyBadge')}
+              </Typography>
+              <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
                 {t('settings.appPassword.migrateTitle')}
-              </h4>
-              <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.migrateDescription')}</p>
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.appPassword.migrateDescription')}
+              </Typography>
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <FormInput
-                  id="settings-migrate-app-password"
-                  name="settings-migrate-app-password"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('settings.appPassword.migratePassword')}
-                  value={migratePassword}
-                  onChange={event => setMigratePassword(event.target.value)}
-                />
-                <FormInput
-                  id="settings-migrate-app-password-confirm"
-                  name="settings-migrate-app-password-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('settings.appPassword.migratePasswordConfirm')}
-                  value={migratePasswordConfirm}
-                  onChange={event => setMigratePasswordConfirm(event.target.value)}
-                />
+                <Box sx={layoutSx.formGroup}>
+                  <TextField
+                    id="settings-migrate-app-password"
+                    name="settings-migrate-app-password"
+                    type="password"
+                    autoComplete="new-password"
+                    label={t('settings.appPassword.migratePassword')}
+                    value={migratePassword}
+                    onChange={event => setMigratePassword(event.target.value)}
+                    fullWidth
+                    variant="outlined"
+                    margin="none"
+                  />
+                </Box>
+                <Box sx={layoutSx.formGroup}>
+                  <TextField
+                    id="settings-migrate-app-password-confirm"
+                    name="settings-migrate-app-password-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    label={t('settings.appPassword.migratePasswordConfirm')}
+                    value={migratePasswordConfirm}
+                    onChange={event => setMigratePasswordConfirm(event.target.value)}
+                    fullWidth
+                    variant="outlined"
+                    margin="none"
+                  />
+                </Box>
                 {appPasswordFormError ? (
-                  <p className={FORM_ERROR_TEXT} role="alert">
+                  <Typography component="p" sx={layoutSx.formErrorText} role="alert">
                     {appPasswordFormError}
-                  </p>
+                  </Typography>
                 ) : null}
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   style={{ marginTop: '0.75rem' }}
                   onClick={() => void handleMigrateAppPassword()}
                 >
@@ -709,38 +728,53 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
             </>
           ) : unlockKeyFormat === 'password' ? (
             <>
-              <p className={SETTINGS_LABEL}>{t('settings.appPassword.passwordBadge')}</p>
-              <h4 className={SETTINGS_LABEL} style={{ marginTop: '1rem' }}>
+              <Typography component="p" sx={layoutSx.settingsLabel}>
+                {t('settings.appPassword.passwordBadge')}
+              </Typography>
+              <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
                 {t('settings.appPassword.changeTitle')}
-              </h4>
-              <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.changeDescription')}</p>
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.appPassword.changeDescription')}
+              </Typography>
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <FormInput
-                  id="settings-change-app-password"
-                  name="settings-change-app-password"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('settings.appPassword.changePassword')}
-                  value={changePassword}
-                  onChange={event => setChangePassword(event.target.value)}
-                />
-                <FormInput
-                  id="settings-change-app-password-confirm"
-                  name="settings-change-app-password-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  label={t('settings.appPassword.changePasswordConfirm')}
-                  value={changePasswordConfirm}
-                  onChange={event => setChangePasswordConfirm(event.target.value)}
-                />
+                <Box sx={layoutSx.formGroup}>
+                  <TextField
+                    id="settings-change-app-password"
+                    name="settings-change-app-password"
+                    type="password"
+                    autoComplete="new-password"
+                    label={t('settings.appPassword.changePassword')}
+                    value={changePassword}
+                    onChange={event => setChangePassword(event.target.value)}
+                    fullWidth
+                    variant="outlined"
+                    margin="none"
+                  />
+                </Box>
+                <Box sx={layoutSx.formGroup}>
+                  <TextField
+                    id="settings-change-app-password-confirm"
+                    name="settings-change-app-password-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    label={t('settings.appPassword.changePasswordConfirm')}
+                    value={changePasswordConfirm}
+                    onChange={event => setChangePasswordConfirm(event.target.value)}
+                    fullWidth
+                    variant="outlined"
+                    margin="none"
+                  />
+                </Box>
                 {appPasswordFormError ? (
-                  <p className={FORM_ERROR_TEXT} role="alert">
+                  <Typography component="p" sx={layoutSx.formErrorText} role="alert">
                     {appPasswordFormError}
-                  </p>
+                  </Typography>
                 ) : null}
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   style={{ marginTop: '0.75rem' }}
                   onClick={() => void handleChangeAppPassword()}
                 >
@@ -749,21 +783,33 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </div>
             </>
           ) : (
-            <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.loadError')}</p>
+            <Typography component="p" sx={layoutSx.settingsDescription}>
+              {t('settings.appPassword.loadError')}
+            </Typography>
           )}
-        </div>
+        </Box>
 
-        <div className={SETTINGS_SECTION}>
-          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.sessionLock.title')}</h3>
-          <p className={SETTINGS_DESCRIPTION}>{t('settings.sessionLock.description')}</p>
-          <div className={SETTINGS_ITEM}>
-            <div className={SETTINGS_ITEM_CONTENT}>
-              <label htmlFor="session-idle-lock-select" className={SETTINGS_LABEL}>
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('settings.sessionLock.title')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.settingsDescription}>
+            {t('settings.sessionLock.description')}
+          </Typography>
+          <Box sx={layoutSx.settingsItem}>
+            <Box sx={layoutSx.settingsItemContent}>
+              <Typography
+                component="label"
+                htmlFor="session-idle-lock-select"
+                sx={layoutSx.settingsLabel}
+              >
                 {t('settings.sessionLock.idleLabel')}
-              </label>
-              <p className={SETTINGS_DESCRIPTION}>{t('settings.sessionLock.idleHint')}</p>
-            </div>
-            <div className={SETTINGS_ITEM_CONTROL}>
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.sessionLock.idleHint')}
+              </Typography>
+            </Box>
+            <Box sx={layoutSx.settingsItemControl}>
               <FormSelect
                 id="session-idle-lock-select"
                 name="session-idle-lock-minutes"
@@ -772,30 +818,39 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 options={idleLockSelectOptions}
                 aria-label={t('settings.sessionLock.idleSelectAria')}
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {!isAppPasswordLoading &&
         (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
-          <div className={SETTINGS_SECTION}>
-            <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.osUnlock.title')}</h3>
-            <p className={SETTINGS_DESCRIPTION}>{t('settings.osUnlock.description')}</p>
+          <Box sx={layoutSx.settingsSection}>
+            <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+              {t('settings.osUnlock.title')}
+            </Typography>
+            <Typography component="p" sx={layoutSx.settingsDescription}>
+              {t('settings.osUnlock.description')}
+            </Typography>
             {osUnlockUi === null ? (
-              <p className={SETTINGS_DESCRIPTION}>{t('common.loading')}</p>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('common.loading')}
+              </Typography>
             ) : !osUnlockUi.supported ? (
-              <p className={SETTINGS_DESCRIPTION}>{t('settings.osUnlock.notSupported')}</p>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.osUnlock.notSupported')}
+              </Typography>
             ) : (
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <p className={SETTINGS_LABEL}>
+                <Typography component="p" sx={layoutSx.settingsLabel}>
                   {osUnlockUi.enabled
                     ? t('settings.osUnlock.enabledBadge')
                     : t('settings.osUnlock.disabledBadge')}
-                </p>
+                </Typography>
                 {osUnlockUi.enabled ? (
                   <Button
                     type="button"
-                    variant="danger"
+                    variant="contained"
+                    color="error"
                     style={{ marginTop: '0.75rem' }}
                     disabled={isOsUnlockActionPending}
                     onClick={() => void handleDisableOsUnlock()}
@@ -805,7 +860,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 ) : (
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="contained"
+                    color="primary"
                     style={{ marginTop: '0.75rem' }}
                     disabled={isOsUnlockActionPending}
                     onClick={() => void handleEnableOsUnlock()}
@@ -815,61 +871,81 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 )}
               </div>
             )}
-          </div>
+          </Box>
         ) : null}
 
         {isBackendSyncAvailable ? (
-          <div className={SETTINGS_SECTION}>
-            <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.sync.title')}</h3>
-            <p className={SETTINGS_DESCRIPTION}>{t('settings.sync.description')}</p>
-            <div className={SETTINGS_ITEM}>
-              <div className={SETTINGS_ITEM_CONTENT}>
-                <span className={SETTINGS_LABEL}>{t('settings.sync.configured')}</span>
-                <p className={SETTINGS_DESCRIPTION}>
+          <Box sx={layoutSx.settingsSection}>
+            <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+              {t('settings.sync.title')}
+            </Typography>
+            <Typography component="p" sx={layoutSx.settingsDescription}>
+              {t('settings.sync.description')}
+            </Typography>
+            <Box sx={layoutSx.settingsItem}>
+              <Box sx={layoutSx.settingsItemContent}>
+                <Typography component="span" sx={layoutSx.settingsLabel}>
+                  {t('settings.sync.configured')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
                   {syncStatus?.isConfigured
                     ? t('settings.sync.configuredYes')
                     : t('settings.sync.configuredNo')}
-                </p>
-              </div>
-            </div>
-            <div className={SETTINGS_ITEM}>
-              <div className={SETTINGS_ITEM_CONTENT}>
-                <span className={SETTINGS_LABEL}>{t('settings.sync.provider')}</span>
-                <p className={SETTINGS_DESCRIPTION}>
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={layoutSx.settingsItem}>
+              <Box sx={layoutSx.settingsItemContent}>
+                <Typography component="span" sx={layoutSx.settingsLabel}>
+                  {t('settings.sync.provider')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
                   {syncStatus?.provider ?? t('settings.sync.notAvailable')}
-                </p>
-              </div>
-            </div>
-            <div className={SETTINGS_ITEM}>
-              <div className={SETTINGS_ITEM_CONTENT}>
-                <span className={SETTINGS_LABEL}>{t('settings.sync.lastSyncAt')}</span>
-                <p className={SETTINGS_DESCRIPTION}>
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={layoutSx.settingsItem}>
+              <Box sx={layoutSx.settingsItemContent}>
+                <Typography component="span" sx={layoutSx.settingsLabel}>
+                  {t('settings.sync.lastSyncAt')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
                   {formatSyncDateTime(syncStatus?.lastSyncAt ?? null)}
-                </p>
-              </div>
-            </div>
-            <div className={SETTINGS_ITEM}>
-              <div className={SETTINGS_ITEM_CONTENT}>
-                <span className={SETTINGS_LABEL}>{t('settings.sync.pendingChanges')}</span>
-                <p className={SETTINGS_DESCRIPTION}>{syncStatus?.pendingChanges ?? 0}</p>
-              </div>
-            </div>
-            <div className={SETTINGS_ITEM}>
-              <div className={SETTINGS_ITEM_CONTENT}>
-                <span className={SETTINGS_LABEL}>{t('settings.sync.state')}</span>
-                <p className={SETTINGS_DESCRIPTION}>
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={layoutSx.settingsItem}>
+              <Box sx={layoutSx.settingsItemContent}>
+                <Typography component="span" sx={layoutSx.settingsLabel}>
+                  {t('settings.sync.pendingChanges')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {syncStatus?.pendingChanges ?? 0}
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={layoutSx.settingsItem}>
+              <Box sx={layoutSx.settingsItemContent}>
+                <Typography component="span" sx={layoutSx.settingsLabel}>
+                  {t('settings.sync.state')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
                   {syncStatus?.state ?? t('settings.sync.notAvailable')}
                   {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
-                </p>
-              </div>
-            </div>
+                </Typography>
+              </Box>
+            </Box>
             {syncResultMessage && (
-              <div className={SETTINGS_ITEM}>
-                <div className={SETTINGS_ITEM_CONTENT}>
-                  <span className={SETTINGS_LABEL}>{t('settings.sync.lastResult')}</span>
-                  <p className={SETTINGS_DESCRIPTION}>{syncResultMessage}</p>
-                </div>
-              </div>
+              <Box sx={layoutSx.settingsItem}>
+                <Box sx={layoutSx.settingsItemContent}>
+                  <Typography component="span" sx={layoutSx.settingsLabel}>
+                    {t('settings.sync.lastResult')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {syncResultMessage}
+                  </Typography>
+                </Box>
+              </Box>
             )}
             {lastSyncResult?.success && (lastSyncResult.remainingPending ?? 0) > 0 && (
               <small
@@ -879,37 +955,40 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </small>
             )}
             <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
-              <label htmlFor="sync-endpoint-url" className={SETTINGS_LABEL}>
+              <Typography component="label" htmlFor="sync-endpoint-url" sx={layoutSx.settingsLabel}>
                 {t('settings.sync.endpointUrl')}
-              </label>
-              <input
+              </Typography>
+              <Box
+                component="input"
                 id="sync-endpoint-url"
                 type="url"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={syncConfigForm.endpointUrl}
                 onChange={event => handleSyncFormChange('endpointUrl', event.target.value)}
                 placeholder={t('settings.sync.endpointUrlPlaceholder')}
                 aria-label={t('settings.sync.endpointUrl')}
               />
-              <label htmlFor="sync-device-id" className={SETTINGS_LABEL}>
+              <Typography component="label" htmlFor="sync-device-id" sx={layoutSx.settingsLabel}>
                 {t('settings.sync.deviceId')}
-              </label>
-              <input
+              </Typography>
+              <Box
+                component="input"
                 id="sync-device-id"
                 type="text"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={syncConfigForm.deviceId}
                 onChange={event => handleSyncFormChange('deviceId', event.target.value)}
                 placeholder={t('settings.sync.deviceIdPlaceholder')}
                 aria-label={t('settings.sync.deviceId')}
               />
-              <label htmlFor="sync-auth-token" className={SETTINGS_LABEL}>
+              <Typography component="label" htmlFor="sync-auth-token" sx={layoutSx.settingsLabel}>
                 {t('settings.sync.authToken')}
-              </label>
-              <input
+              </Typography>
+              <Box
+                component="input"
                 id="sync-auth-token"
                 type="password"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={syncConfigForm.authToken}
                 onChange={event => handleSyncFormChange('authToken', event.target.value)}
                 placeholder={t('settings.sync.authTokenPlaceholder')}
@@ -919,7 +998,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
               <Button
                 type="button"
-                variant="primary"
+                variant="contained"
+                color="primary"
                 onClick={handleSaveSyncConfig}
                 disabled={isSyncActionLoading}
                 aria-label={t('settings.sync.saveConfig')}
@@ -928,7 +1008,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </Button>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outlined"
+                color="secondary"
                 onClick={handleTriggerSync}
                 disabled={isSyncActionLoading || !syncStatus?.isConfigured}
                 aria-label={t('settings.sync.triggerSync')}
@@ -937,7 +1018,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </Button>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outlined"
+                color="secondary"
                 onClick={handleRefreshSyncStatus}
                 disabled={isSyncStatusLoading || isSyncActionLoading}
                 aria-label={t('settings.sync.refreshStatus')}
@@ -945,18 +1027,22 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                 {t('settings.sync.refreshStatus')}
               </Button>
             </div>
-          </div>
+          </Box>
         ) : null}
 
         {/* Data Export/Import Section */}
-        <div className={SETTINGS_SECTION}>
-          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.data.title')}</h3>
-          <p className={SETTINGS_DESCRIPTION}>{t('settings.data.description')}</p>
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('settings.data.title')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.settingsDescription}>
+            {t('settings.data.description')}
+          </Typography>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-            <Button type="button" variant="secondary" onClick={handleExport}>
+            <Button type="button" variant="outlined" color="secondary" onClick={handleExport}>
               📥 {t('settings.data.export')}
             </Button>
-            <Button type="button" variant="secondary" onClick={handleImportClick}>
+            <Button type="button" variant="outlined" color="secondary" onClick={handleImportClick}>
               📤 {t('settings.data.import')}
             </Button>
           </div>
@@ -969,15 +1055,27 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               borderTop: '1px solid var(--border-color)',
             }}
           >
-            <h4 style={{ marginBottom: '0.5rem' }}>🔗 {t('settings.doctolib.title')}</h4>
-            <p className={SETTINGS_DESCRIPTION} style={{ marginBottom: '1rem' }}>
+            <Typography component="h4" sx={{ mb: 1 }}>
+              🔗 {t('settings.doctolib.title')}
+            </Typography>
+            <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 2 }}>
               {t('settings.doctolib.description')}
-            </p>
+            </Typography>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <Button type="button" variant="primary" onClick={handleDoctolibImportPatients}>
+              <Button
+                type="button"
+                variant="contained"
+                color="primary"
+                onClick={handleDoctolibImportPatients}
+              >
                 👥 {t('settings.doctolib.importPatients')}
               </Button>
-              <Button type="button" variant="primary" onClick={handleDoctolibImportAppointments}>
+              <Button
+                type="button"
+                variant="contained"
+                color="primary"
+                onClick={handleDoctolibImportAppointments}
+              >
                 📅 {t('settings.doctolib.importAppointments')}
               </Button>
             </div>
@@ -988,8 +1086,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           <small style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}>
             ⚠️ {t('settings.data.importWarning')}
           </small>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <ConfirmDialog
         isOpen={showImportConfirm}
@@ -1020,7 +1118,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         onConfirm={handleMissingAppointmentsConfirm}
         onClose={handleMissingAppointmentsClose}
       />
-    </div>
+    </Box>
   );
 };
 

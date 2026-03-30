@@ -1,3 +1,4 @@
+import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -5,8 +6,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { Button } from './Button';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -40,12 +39,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button type="button" variant="outlined" color="secondary" onClick={onCancel}>
           {cancelText ?? t('common.cancel')}
         </Button>
         <Button
           type="button"
-          variant={variant === 'danger' ? 'danger' : 'primary'}
+          variant="contained"
+          color={variant === 'danger' ? 'error' : 'primary'}
           onClick={onConfirm}
         >
           {confirmText ?? t('common.confirm')}

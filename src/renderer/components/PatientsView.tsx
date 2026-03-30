@@ -1,25 +1,17 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  FORM_CARD,
-  FORM_CONTROL,
-  FORM_GROUP,
-  LIST_CONTAINER,
-  PATIENT_ACTIONS,
-  PATIENT_INFO_H3,
-  PATIENT_INFO_P,
-  PATIENT_ITEM,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
 
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Button, ConfirmDialog, EmptyState } from './shared';
+import { ConfirmDialog, EmptyState } from './shared';
 
 interface PatientsViewProps {
   patients: Patient[];
@@ -46,11 +38,9 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     null
   );
 
-  // Filter and sort patients
   const filteredAndSortedPatients = React.useMemo(() => {
     let filtered = patients;
 
-    // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
       filtered = patients.filter(patient => {
@@ -70,7 +60,6 @@ const PatientsView: React.FC<PatientsViewProps> = ({
       });
     }
 
-    // Sort based on selected option
     return [...filtered].sort((a, b) => {
       switch (sortBy) {
         case 'lastname-asc': {
@@ -79,7 +68,6 @@ const PatientsView: React.FC<PatientsViewProps> = ({
           if (aLastName !== bLastName) {
             return aLastName.localeCompare(bLastName);
           }
-          // If last names are equal, sort by first name
           const aFirstName = (a.firstName || '').toLowerCase();
           const bFirstName = (b.firstName || '').toLowerCase();
           return aFirstName.localeCompare(bFirstName);
@@ -90,7 +78,6 @@ const PatientsView: React.FC<PatientsViewProps> = ({
           if (aLastName !== bLastName) {
             return bLastName.localeCompare(aLastName);
           }
-          // If last names are equal, sort by first name
           const aFirstName = (a.firstName || '').toLowerCase();
           const bFirstName = (b.firstName || '').toLowerCase();
           return bFirstName.localeCompare(aFirstName);
@@ -101,7 +88,6 @@ const PatientsView: React.FC<PatientsViewProps> = ({
           if (aFirstName !== bFirstName) {
             return aFirstName.localeCompare(bFirstName);
           }
-          // If first names are equal, sort by last name
           const aLastName = (a.lastName || '').toLowerCase();
           const bLastName = (b.lastName || '').toLowerCase();
           return aLastName.localeCompare(bLastName);
@@ -112,7 +98,6 @@ const PatientsView: React.FC<PatientsViewProps> = ({
           if (aFirstName !== bFirstName) {
             return bFirstName.localeCompare(aFirstName);
           }
-          // If first names are equal, sort by last name
           const aLastName = (a.lastName || '').toLowerCase();
           const bLastName = (b.lastName || '').toLowerCase();
           return bLastName.localeCompare(aLastName);
@@ -151,62 +136,71 @@ const PatientsView: React.FC<PatientsViewProps> = ({
   };
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('patients.listTitle')}</h2>
-        <Button type="button" variant="primary" onClick={onNewPatient}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('patients.listTitle')}
+        </Typography>
+        <Button type="button" variant="contained" color="primary" onClick={onNewPatient}>
           + {t('patients.newPatient')}
         </Button>
-      </div>
+      </Box>
 
-      {/* Filter Section */}
-      <div className={cn(FORM_CARD, 'mb-8 w-full max-w-full')}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr]">
-          <div className={FORM_GROUP}>
-            <label htmlFor="patient-search">{t('patients.search')}</label>
-            <input
-              type="text"
-              id="patient-search"
-              placeholder={t('patients.searchPlaceholder')}
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className={FORM_CONTROL}
-            />
-          </div>
-          <div className={FORM_GROUP}>
-            <label htmlFor="patient-sort">{t('patients.sortBy')}</label>
-            <select
-              id="patient-sort"
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value as typeof sortBy)}
-              className={FORM_CONTROL}
-            >
-              <option value="lastname-desc">{t('patients.sortLastNameDesc')}</option>
-              <option value="lastname-asc">{t('patients.sortLastNameAsc')}</option>
-              <option value="firstname-desc">{t('patients.sortFirstNameDesc')}</option>
-              <option value="firstname-asc">{t('patients.sortFirstNameAsc')}</option>
-              <option value="date-desc">{t('patients.sortDateDesc')}</option>
-              <option value="date-asc">{t('patients.sortDateAsc')}</option>
-            </select>
-          </div>
-        </div>
-        {searchQuery && (
-          <div style={{ marginTop: '0.5rem', color: '#7f8c8d', fontSize: '0.9rem' }}>
+      <Box sx={{ ...layoutSx.formCard, mb: 4, width: '100%', maxWidth: '100%' }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' },
+            gap: 2,
+          }}
+        >
+          <TextField
+            id="patient-search"
+            label={t('patients.search')}
+            placeholder={t('patients.searchPlaceholder')}
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            fullWidth
+            size="small"
+            variant="outlined"
+            margin="none"
+          />
+          <TextField
+            id="patient-sort"
+            label={t('patients.sortBy')}
+            select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value as typeof sortBy)}
+            fullWidth
+            size="small"
+            variant="outlined"
+            margin="none"
+          >
+            <MenuItem value="lastname-desc">{t('patients.sortLastNameDesc')}</MenuItem>
+            <MenuItem value="lastname-asc">{t('patients.sortLastNameAsc')}</MenuItem>
+            <MenuItem value="firstname-desc">{t('patients.sortFirstNameDesc')}</MenuItem>
+            <MenuItem value="firstname-asc">{t('patients.sortFirstNameAsc')}</MenuItem>
+            <MenuItem value="date-desc">{t('patients.sortDateDesc')}</MenuItem>
+            <MenuItem value="date-asc">{t('patients.sortDateAsc')}</MenuItem>
+          </TextField>
+        </Box>
+        {searchQuery ? (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             {filteredAndSortedPatients.length} {t('patients.found')}
-          </div>
-        )}
-      </div>
+          </Typography>
+        ) : null}
+      </Box>
 
-      <div className={LIST_CONTAINER}>
+      <Box sx={layoutSx.listContainer}>
         {patients.length === 0 ? (
           <EmptyState description={t('patients.noPatients')} />
         ) : filteredAndSortedPatients.length === 0 ? (
           <EmptyState description={t('patients.noPatientsFound', { query: searchQuery })} />
         ) : (
           filteredAndSortedPatients.map(patient => (
-            <div
+            <Box
               key={patient.id}
-              className={PATIENT_ITEM}
+              sx={layoutSx.patientItem}
               onClick={() => patient.id && onViewPatient(patient.id)}
               onKeyDown={e => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -216,22 +210,22 @@ const PatientsView: React.FC<PatientsViewProps> = ({
               }}
               role="button"
               tabIndex={0}
-              style={{ cursor: 'pointer' }}
             >
-              <div className="min-w-0 flex-1 max-md:w-full">
-                <h3 className={PATIENT_INFO_H3}>
+              <Box sx={{ minWidth: 0, flex: 1, maxWidth: { xs: '100%', md: 'auto' } }}>
+                <Typography component="h3" sx={layoutSx.patientInfoH3}>
                   {patient.firstName} {patient.lastName}
-                </h3>
-                <p className={PATIENT_INFO_P}>
+                </Typography>
+                <Typography component="p" sx={layoutSx.patientInfoP}>
                   {patient.phone ? `Tél: ${patient.phone}` : ''}
                   {patient.email ? ` | Email: ${patient.email}` : ''}
                   {patient.city ? ` | ${patient.city}` : ''}
-                </p>
-              </div>
-              <div className={PATIENT_ACTIONS} onClick={e => e.stopPropagation()}>
+                </Typography>
+              </Box>
+              <Box sx={layoutSx.patientActions} onClick={e => e.stopPropagation()}>
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   size="small"
                   onClick={() => patient.id && onViewPatient(patient.id)}
                 >
@@ -239,7 +233,8 @@ const PatientsView: React.FC<PatientsViewProps> = ({
                 </Button>
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   size="small"
                   onClick={() => patient.id && onEditPatient(patient.id)}
                 >
@@ -247,17 +242,18 @@ const PatientsView: React.FC<PatientsViewProps> = ({
                 </Button>
                 <Button
                   type="button"
-                  variant="danger"
+                  variant="contained"
+                  color="error"
                   size="small"
                   onClick={() => patient.id && handleDelete(patient.id)}
                 >
                   {t('common.delete')}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))
         )}
-      </div>
+      </Box>
 
       <ConfirmDialog
         isOpen={confirmDelete !== null}
@@ -269,7 +265,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
         onConfirm={confirmDeletePatient}
         onCancel={() => setConfirmDelete(null)}
       />
-    </div>
+    </Box>
   );
 };
 

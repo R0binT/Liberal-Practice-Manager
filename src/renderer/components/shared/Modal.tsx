@@ -1,13 +1,14 @@
 import CloseIcon from '@mui/icons-material/Close';
 import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MODAL_BODY, MODAL_CONTENT, MODAL_FOOTER, MODAL_HEADER } from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
 
 interface ModalProps {
   isOpen: boolean;
@@ -49,8 +50,8 @@ const Modal: React.FC<ModalProps> = ({
           ...({ 'data-modal-backdrop': '' } as Record<string, string>),
         },
         paper: {
-          className: cn(MODAL_CONTENT, className),
           sx: {
+            ...layoutSx.modalContentPaper,
             maxWidth,
             width: '100%',
             maxHeight: '95vh',
@@ -59,13 +60,19 @@ const Modal: React.FC<ModalProps> = ({
             margin: 'var(--spacing-xl)',
             bgcolor: 'background.paper',
           },
+          className,
         },
       }}
     >
-      <DialogTitle component="div" className={MODAL_HEADER} sx={{ m: 0, p: 0 }}>
-        <h2 id={titleId} className="m-0">
+      <DialogTitle component="div" sx={{ ...layoutSx.modalHeader, m: 0 }}>
+        <Typography
+          id={titleId}
+          component="h2"
+          variant="h6"
+          sx={{ m: 0, flex: 1, fontSize: 'var(--font-size-2xl)', fontWeight: 600 }}
+        >
           {title}
-        </h2>
+        </Typography>
         <IconButton
           type="button"
           onClick={onClose}
@@ -73,16 +80,19 @@ const Modal: React.FC<ModalProps> = ({
           size="small"
           sx={{
             color: 'text.secondary',
+            flexShrink: 0,
             '&:hover': { bgcolor: 'action.hover' },
           }}
         >
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent className={MODAL_BODY} sx={{ flex: '1 1 auto', minHeight: 0, p: 0 }}>
+      <DialogContent sx={{ ...layoutSx.modalBody, flex: '1 1 auto', minHeight: 0 }}>
         {children}
       </DialogContent>
-      {footer !== undefined ? <div className={MODAL_FOOTER}>{footer}</div> : null}
+      {footer !== undefined ? (
+        <DialogActions sx={layoutSx.modalFooter}>{footer}</DialogActions>
+      ) : null}
     </Dialog>
   );
 };

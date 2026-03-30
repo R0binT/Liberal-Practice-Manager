@@ -15,12 +15,12 @@ import { useTranslation } from 'react-i18next';
 import { ViewName } from '../shared/types';
 import type { Patient } from '../shared/types';
 
-import { Button } from '@/components/ui/button';
-import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
-import { AUTH_LOADING_ROW, AUTH_MAIN, AUTH_SHELL } from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 
-import { Button as SharedButton } from './components/shared';
+import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
+import { getDrawerScrimSx, getMainContentSx, getSidebarSx, layoutSx } from '@/lib/layout-sx';
 import i18n from './i18n/config';
 import AuthView from './components/AuthView';
 import EmailConfigView from './components/EmailConfigView';
@@ -48,23 +48,54 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="text-foreground bg-background p-8 text-center">
-          <h2 className="text-xl font-semibold">{i18n.t('common.loadingError')}</h2>
-          <p className="mt-2 text-muted">{i18n.t('common.loadingErrorDescription')}</p>
-          <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+        <Box
+          sx={{
+            p: 4,
+            textAlign: 'center',
+            bgcolor: 'background.default',
+            color: 'text.primary',
+          }}
+        >
+          <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>
+            {i18n.t('common.loadingError')}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            {i18n.t('common.loadingErrorDescription')}
+          </Typography>
+          <Button
+            type="button"
+            variant="contained"
+            color="primary"
+            sx={{ mt: 2 }}
+            onClick={() => window.location.reload()}
+          >
             {i18n.t('common.reload')}
           </Button>
           {this.state.error && (
-            <details className="mt-4 text-left">
-              <summary className="cursor-pointer text-primary">
+            <Box component="details" sx={{ mt: 2, textAlign: 'left' }}>
+              <Typography component="summary" sx={{ cursor: 'pointer', color: 'primary.main' }}>
                 {i18n.t('common.errorDetails')}
-              </summary>
-              <pre className="mt-2 max-h-48 overflow-auto rounded-md border border-border bg-card p-3 text-xs text-card-foreground">
+              </Typography>
+              <Box
+                component="pre"
+                sx={{
+                  mt: 1,
+                  maxHeight: 192,
+                  overflow: 'auto',
+                  borderRadius: 1,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: 'background.paper',
+                  p: 1.5,
+                  fontSize: '0.75rem',
+                  color: 'text.primary',
+                }}
+              >
                 {this.state.error.toString()}
-              </pre>
-            </details>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
       );
     }
 
@@ -94,12 +125,18 @@ const lazyWithErrorHandling = (importFn: () => Promise<{ default: React.Componen
       // Return a fallback component
       return {
         default: () => (
-          <div className="text-foreground bg-background p-8 text-center">
-            <p className="text-muted">{i18n.t('common.errorLoadingComponent')}</p>
-            <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+          <Box sx={{ p: 4, textAlign: 'center', bgcolor: 'background.default' }}>
+            <Typography color="text.secondary">{i18n.t('common.errorLoadingComponent')}</Typography>
+            <Button
+              type="button"
+              variant="contained"
+              color="primary"
+              sx={{ mt: 2 }}
+              onClick={() => window.location.reload()}
+            >
               {i18n.t('common.reload')}
             </Button>
-          </div>
+          </Box>
         ),
       };
     })
@@ -120,9 +157,9 @@ const GdprView = lazyWithErrorHandling(() => import('./components/GdprView'));
 const ViewLoadingFallback = () => {
   const { t } = useTranslation();
   return (
-    <div className="text-foreground bg-background p-8 text-center text-muted">
-      {t('common.loading')}
-    </div>
+    <Box sx={{ p: 4, textAlign: 'center', bgcolor: 'background.default' }}>
+      <Typography color="text.secondary">{t('common.loading')}</Typography>
+    </Box>
   );
 };
 
@@ -432,116 +469,179 @@ function App() {
   return (
     <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
       {authStatus === null ? (
-        <div className={AUTH_MAIN} role="status" aria-live="polite">
-          <div className={AUTH_SHELL}>
-            <p className={AUTH_LOADING_ROW}>{t('common.loading')}</p>
-          </div>
-        </div>
+        <Box sx={layoutSx.authMain} role="status" aria-live="polite">
+          <Box sx={layoutSx.authShell}>
+            <Typography sx={layoutSx.authLoadingRow}>{t('common.loading')}</Typography>
+          </Box>
+        </Box>
       ) : authStatus !== 'unlocked' ? (
         <AuthView authStatus={authStatus} onAuthStatusChange={refreshAuthStatus} />
       ) : (
-        <div id="app" className="flex h-screen w-full min-h-0 flex-row overflow-hidden">
+        <Box id="app" sx={layoutSx.appRoot}>
           {isViewportNarrow && (
-            <button
+            <Box
+              component="button"
               type="button"
-              className={cn(
-                'fixed inset-0 z-[calc(var(--z-fixed)-1)] m-0 cursor-pointer border-0 bg-[var(--color-bg-overlay)] p-0',
-                'transition-opacity motion-reduce:transition-none',
-                isDrawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-              )}
               onClick={handleCloseDrawer}
               aria-label={t('common.close')}
               aria-hidden={!isDrawerOpen}
               tabIndex={isDrawerOpen ? 0 : -1}
+              sx={getDrawerScrimSx(isDrawerOpen)}
             />
           )}
-          <aside
+          <Box
+            component="aside"
             id={APP_SIDEBAR_ID}
-            className={cn(
-              'sidebar',
-              'flex min-h-0 flex-col overflow-hidden bg-[var(--color-bg-header)] text-[var(--color-text-inverse)]',
-              'w-[var(--sidebar-width)] min-w-[var(--sidebar-width)]',
-              'shadow-[2px_0_12px_rgba(0,0,0,0.12)]',
-              isViewportNarrow && [
-                'fixed left-0 top-0 z-[var(--z-fixed)] h-[100dvh] max-h-screen',
-                'w-[min(var(--sidebar-width),88vw)] min-w-0 max-w-[20rem]',
-                'transition-transform duration-200 ease-out motion-reduce:transition-none',
-                isDrawerOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full shadow-none',
-                isDrawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none',
-              ]
-            )}
+            className="sidebar"
             aria-label={t('app.sidebar')}
+            sx={getSidebarSx(isViewportNarrow, isDrawerOpen)}
           >
-            <div className="flex w-full shrink-0 flex-row items-center gap-[var(--spacing-md)] border-b border-white/10 p-[var(--spacing-lg)]">
-              <div
-                className="h-10 w-10 shrink-0 rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
+            <Box
+              sx={{
+                display: 'flex',
+                width: '100%',
+                flexShrink: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 2,
+                borderBottom: '1px solid rgba(255,255,255,0.1)',
+                p: 2,
+              }}
+            >
+              <Box
                 aria-hidden
+                sx={{
+                  height: 40,
+                  width: 40,
+                  flexShrink: 0,
+                  borderRadius: 'var(--radius-lg)',
+                  background:
+                    'linear-gradient(to bottom right, var(--color-primary-light), var(--color-primary))',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+                }}
               />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[var(--font-size-md)] font-semibold leading-tight text-white/[0.96]">
+              <Box sx={{ display: 'flex', minWidth: 0, flexDirection: 'column', gap: 0.5 }}>
+                <Typography
+                  sx={{
+                    fontSize: 'var(--font-size-md)',
+                    fontWeight: 600,
+                    lineHeight: 1.25,
+                    color: 'rgba(255,255,255,0.96)',
+                  }}
+                >
                   {t('app.productName')}
-                </span>
-                <span className="text-[var(--font-size-xs)] leading-normal text-white/65">
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: 'var(--font-size-xs)',
+                    lineHeight: 1.5,
+                    color: 'rgba(255,255,255,0.65)',
+                  }}
+                >
                   {t('app.tagline')}
-                </span>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ minHeight: 0, flex: 1, overflowY: 'auto' }}>
               <Navigation currentView={currentView} onNavigate={handleNavigate} />
-            </div>
-            <div className="shrink-0 border-t border-white/10 px-[var(--spacing-lg)] py-[var(--spacing-md)]">
-              <SharedButton
+            </Box>
+            <Box
+              sx={{
+                flexShrink: 0,
+                borderTop: '1px solid rgba(255,255,255,0.1)',
+                px: 2,
+                py: 2,
+              }}
+            >
+              <Button
                 type="button"
-                variant="sidebarLock"
+                variant="text"
                 onClick={() => void handleLockSession()}
                 aria-label={t('auth.lockApp')}
+                sx={layoutSx.sidebarLockButton}
               >
                 {t('auth.lockApp')}
-              </SharedButton>
-            </div>
-          </aside>
+              </Button>
+            </Box>
+          </Box>
 
-          <main
+          <Box
+            component="main"
             id="main-content"
-            className={cn(
-              'flex min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-[var(--spacing-md)] md:p-[var(--spacing-xl)]',
-              'scroll-smooth motion-reduce:scroll-auto',
-              'bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(52,152,219,0.07),transparent),var(--color-bg-secondary)]',
-              'dark:bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(0,163,196,0.14),transparent),var(--color-bg-secondary)]',
-              'focus:outline-none focus-visible:outline focus-visible:outline-[length:var(--focus-ring-width)] focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-4',
-              isViewportNarrow && isDrawerOpen && 'touch-none overflow-hidden'
-            )}
             tabIndex={-1}
+            sx={getMainContentSx(isViewportNarrow, isDrawerOpen)}
           >
             {isViewportNarrow && (
-              <div
-                className={cn(
-                  'flex flex-row items-center gap-4',
-                  '-mx-[var(--spacing-xl)] -mt-[var(--spacing-xl)] mb-[var(--spacing-lg)]',
-                  'px-[var(--spacing-xl)] py-[var(--spacing-md)]',
-                  'border-b border-border bg-card'
-                )}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 2,
+                  mx: { md: -3 },
+                  mt: { md: -3 },
+                  mb: 2,
+                  px: 3,
+                  py: 2,
+                  borderBottom: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: 'background.paper',
+                }}
               >
-                <button
+                <Box
+                  component="button"
                   type="button"
-                  className={cn(
-                    'inline-flex h-11 w-11 cursor-pointer flex-col justify-center gap-[0.3rem]',
-                    'rounded-md border border-border bg-[var(--color-bg-tertiary)] p-2',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]',
-                    'focus-visible:ring-offset-2 focus-visible:ring-offset-background'
-                  )}
                   onClick={handleOpenDrawer}
                   aria-label={t('app.sidebar')}
                   aria-controls={APP_SIDEBAR_ID}
                   aria-expanded={isDrawerOpen}
+                  sx={{
+                    position: 'relative',
+                    display: 'inline-flex',
+                    height: 44,
+                    width: 44,
+                    cursor: 'pointer',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: '0.3rem',
+                    borderRadius: 1,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    bgcolor: 'var(--color-bg-tertiary)',
+                    p: 1,
+                    '&:focus-visible': {
+                      outline: 'none',
+                      boxShadow: theme => `0 0 0 2px ${theme.palette.primary.main}`,
+                    },
+                  }}
                 >
-                  <span
-                    className="block h-0.5 w-full rounded-sm bg-foreground shadow-[0_-5px_0_0_var(--color-text-primary),0_5px_0_0_var(--color-text-primary)]"
+                  <Box
+                    component="span"
                     aria-hidden
+                    sx={{
+                      display: 'block',
+                      height: 2,
+                      width: '100%',
+                      borderRadius: 0.5,
+                      bgcolor: 'text.primary',
+                      boxShadow: theme =>
+                        `0 -5px 0 0 ${theme.palette.text.primary}, 0 5px 0 0 ${theme.palette.text.primary}`,
+                    }}
                   />
-                  <span className="sr-only">{t('app.sidebar')}</span>
-                </button>
-              </div>
+                  <Typography
+                    component="span"
+                    sx={{
+                      position: 'absolute',
+                      width: 1,
+                      height: 1,
+                      overflow: 'hidden',
+                      clip: 'rect(0 0 0 0)',
+                    }}
+                  >
+                    {t('app.sidebar')}
+                  </Typography>
+                </Box>
+              </Box>
             )}
             <ErrorBoundary>
               <Suspense fallback={<ViewLoadingFallback />}>
@@ -632,9 +732,9 @@ function App() {
                 />
               </Suspense>
             </ErrorBoundary>
-          </main>
+          </Box>
           <NotificationContainer notifications={notifications} onClose={removeNotification} />
-        </div>
+        </Box>
       )}
     </NotificationContext.Provider>
   );

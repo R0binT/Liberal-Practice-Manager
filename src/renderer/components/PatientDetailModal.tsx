@@ -1,21 +1,15 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  APPOINTMENT_DETAILS,
-  APPOINTMENT_INFO_STRONG,
-  APPOINTMENT_ITEM,
-  APPOINTMENTS_LIST,
-  PATIENT_APPOINTMENTS_SECTION,
-  PATIENT_DETAIL_INFO,
-  PATIENT_DETAIL_INFO_H3,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { Button, EmptyState, Modal } from './shared';
+import { EmptyState, Modal } from './shared';
 
 interface PatientDetailModalProps {
   patientId: number | null;
@@ -77,11 +71,16 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
       footer={
         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
           {patient?.id && onOpenFullProfile && (
-            <Button type="button" variant="primary" onClick={handleOpenFullProfile}>
+            <Button
+              type="button"
+              variant="contained"
+              color="primary"
+              onClick={handleOpenFullProfile}
+            >
               {t('patients.viewPatient')}
             </Button>
           )}
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
             {t('common.close')}
           </Button>
         </div>
@@ -91,10 +90,10 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
         <EmptyState variant="inline" description={t('patients.loading')} />
       ) : patient ? (
         <div id="patient-detail-modal-content">
-          <div className={cn(PATIENT_DETAIL_INFO, 'mb-6')}>
-            <h3 className={cn(PATIENT_DETAIL_INFO_H3, 'mt-0')}>
+          <Box sx={[pageLayoutSx.patientDetailInfo, { mb: 3 }]}>
+            <Typography component="h3" sx={[pageLayoutSx.patientDetailInfoH3, { mt: 0 }]}>
               {patient.firstName} {patient.lastName}
-            </h3>
+            </Typography>
             {patient.dateOfBirth && (
               <p>
                 <strong>{t('patients.dateOfBirth')}:</strong> {patient.dateOfBirth}
@@ -131,10 +130,12 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                 <strong>{t('patients.notes')}:</strong> {patient.notes}
               </p>
             )}
-          </div>
-          <div className={PATIENT_APPOINTMENTS_SECTION}>
-            <h3 className={PATIENT_DETAIL_INFO_H3}>{t('patients.appointments')}</h3>
-            <div className={APPOINTMENTS_LIST}>
+          </Box>
+          <Box sx={pageLayoutSx.patientAppointmentsSection}>
+            <Typography component="h3" sx={pageLayoutSx.patientDetailInfoH3}>
+              {t('patients.appointments')}
+            </Typography>
+            <Box sx={pageLayoutSx.appointmentsList}>
               {appointments.length === 0 ? (
                 <EmptyState variant="inline" description={t('patients.noAppointments')} />
               ) : (
@@ -148,34 +149,42 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                   });
                   const isCancelled = appointment.cancelled === true;
                   return (
-                    <div
+                    <Box
                       key={appointment.id}
-                      className={cn(
-                        APPOINTMENT_ITEM,
-                        isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
-                      )}
+                      sx={[
+                        pageLayoutSx.appointmentItem,
+                        isCancelled && {
+                          borderLeft: '4px solid',
+                          borderLeftColor: '#dc3545',
+                          opacity: 0.7,
+                        },
+                      ]}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Box
+                          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+                        >
+                          <Typography component="strong" sx={pageLayoutSx.appointmentInfoStrong}>
+                            {formattedDate}
+                          </Typography>
                           {isCancelled && (
                             <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                               {t('appointments.cancelled')}
                             </span>
                           )}
-                        </div>
-                        <div className={APPOINTMENT_DETAILS}>
+                        </Box>
+                        <Box component="div" sx={pageLayoutSx.appointmentDetails}>
                           {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}
                           {t('common.price')}: {appointment.price.toFixed(2)} €
                           {appointment.notes ? ` | ${appointment.notes}` : ''}
-                        </div>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   );
                 })
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </div>
       ) : (
         !loading && <EmptyState variant="inline" description={t('patients.loadError')} />

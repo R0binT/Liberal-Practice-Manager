@@ -1,38 +1,14 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  CALENDAR_APPOINTMENT,
-  CALENDAR_APPOINTMENT_CANCELLED,
-  CALENDAR_APPOINTMENT_ITEM,
-  CALENDAR_APPOINTMENT_ITEM_CANCELLED,
-  CALENDAR_APPOINTMENT_ITEM_DETAILS,
-  CALENDAR_APPOINTMENT_ITEM_INFO,
-  CALENDAR_APPOINTMENT_ITEM_NOTES,
-  CALENDAR_APPOINTMENT_ITEM_PATIENT,
-  CALENDAR_APPOINTMENT_ITEM_TIME,
-  CALENDAR_APPOINTMENT_PATIENT,
-  CALENDAR_APPOINTMENT_TIME,
-  CALENDAR_DAY,
-  CALENDAR_DAY_APPOINTMENTS,
-  CALENDAR_DAY_APPOINTMENTS_LIST,
-  CALENDAR_DAY_EMPTY,
-  CALENDAR_DAY_HAS_APPOINTMENTS,
-  CALENDAR_DAY_HEADER,
-  CALENDAR_DAY_NUMBER,
-  CALENDAR_DAY_TODAY,
-  CALENDAR_GRID,
-  CALENDAR_GRID_CONTAINER,
-  CALENDAR_HEADER,
-  CALENDAR_MONTH_YEAR,
-  CALENDAR_SEE_ALL_BTN,
-  CALENDAR_VIEW,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Patient } from '../../shared/types';
 
-import { Button, Modal } from './shared';
+import { Modal } from './shared';
 
 interface CalendarViewProps {
   appointments: (BillingSession & { patient: Patient })[];
@@ -123,97 +99,119 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     const hasMore = sortedAppointments.length > 2;
 
     return (
-      <div
+      <Box
         key={day}
-        className={cn(
-          CALENDAR_DAY,
-          isToday && CALENDAR_DAY_TODAY,
-          dayAppointments.length > 0 && CALENDAR_DAY_HAS_APPOINTMENTS
-        )}
+        sx={{
+          ...pageLayoutSx.calendarDay,
+          ...(isToday ? pageLayoutSx.calendarDayToday : {}),
+          ...(dayAppointments.length > 0 ? pageLayoutSx.calendarDayHasAppointments : {}),
+        }}
       >
-        <div className={CALENDAR_DAY_NUMBER}>{day}</div>
-        <div className={CALENDAR_DAY_APPOINTMENTS}>
+        <Box sx={pageLayoutSx.calendarDayNumber}>{day}</Box>
+        <Box sx={pageLayoutSx.calendarDayAppointments}>
           {displayedAppointments.map(apt => {
             const time = new Date(apt.date).toLocaleTimeString(locale, {
               hour: '2-digit',
               minute: '2-digit',
             });
             return (
-              <div
+              <Box
                 key={apt.id}
-                className={cn(
-                  CALENDAR_APPOINTMENT,
-                  apt.cancelled && CALENDAR_APPOINTMENT_CANCELLED
-                )}
-                onClick={e => {
+                sx={{
+                  ...pageLayoutSx.calendarAppointment,
+                  ...(apt.cancelled ? pageLayoutSx.calendarAppointmentCancelled : {}),
+                }}
+                onClick={(e: React.MouseEvent) => {
                   e.stopPropagation();
                   onAppointmentClick(apt);
                 }}
                 title={`${apt.patient.firstName} ${apt.patient.lastName} - ${time} - ${apt.duration}min - ${apt.price.toFixed(2)}€${apt.cancelled ? ` (${t('appointments.cancelled')})` : ''}`}
               >
-                <span className={CALENDAR_APPOINTMENT_TIME}>{time}</span>
-                <span className={CALENDAR_APPOINTMENT_PATIENT}>
+                <Box component="span" sx={pageLayoutSx.calendarAppointmentTime}>
+                  {time}
+                </Box>
+                <Box component="span" sx={pageLayoutSx.calendarAppointmentPatient}>
                   {apt.patient.firstName} {apt.patient.lastName.charAt(0)}.
-                </span>
-              </div>
+                </Box>
+              </Box>
             );
           })}
           {hasMore && (
-            <Button
+            <Box
+              component="button"
               type="button"
-              variant="secondary"
-              size="small"
-              className={CALENDAR_SEE_ALL_BTN}
-              onClick={e => {
+              sx={pageLayoutSx.calendarSeeAllBtn}
+              onClick={(e: React.MouseEvent) => {
                 e.stopPropagation();
                 setSelectedDay({ day, appointments: sortedAppointments });
               }}
             >
               {t('appointments.calendarSeeAll')} ({sortedAppointments.length})
-            </Button>
+            </Box>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   };
 
   return (
-    <div className={CALENDAR_VIEW}>
-      <div className={CALENDAR_HEADER}>
-        <Button type="button" variant="secondary" size="small" onClick={handlePreviousMonth}>
+    <Box sx={pageLayoutSx.calendarView}>
+      <Box sx={pageLayoutSx.calendarHeader}>
+        <Button
+          type="button"
+          variant="outlined"
+          color="secondary"
+          size="small"
+          onClick={handlePreviousMonth}
+        >
           ← {t('appointments.calendarPrev')}
         </Button>
-        <div className={CALENDAR_MONTH_YEAR}>
-          <h3>
+        <Box sx={pageLayoutSx.calendarMonthYear}>
+          <Typography component="h3" sx={{ m: 0 }}>
             {monthNames[month]} {year}
-          </h3>
-          <Button type="button" variant="secondary" size="small" onClick={handleToday}>
+          </Typography>
+          <Button
+            type="button"
+            variant="outlined"
+            color="secondary"
+            size="small"
+            onClick={handleToday}
+          >
             {t('appointments.calendarToday')}
           </Button>
-        </div>
-        <Button type="button" variant="secondary" size="small" onClick={handleNextMonth}>
+        </Box>
+        <Button
+          type="button"
+          variant="outlined"
+          color="secondary"
+          size="small"
+          onClick={handleNextMonth}
+        >
           {t('appointments.calendarNext')} →
         </Button>
-      </div>
+      </Box>
 
-      <div className={CALENDAR_GRID_CONTAINER}>
-        <div className={CALENDAR_GRID}>
+      <Box sx={pageLayoutSx.calendarGridContainer}>
+        <Box sx={pageLayoutSx.calendarGrid}>
           {/* Day names header */}
           {dayNames.map(dayName => (
-            <div key={dayName} className={CALENDAR_DAY_HEADER}>
+            <Box key={dayName} sx={pageLayoutSx.calendarDayHeader}>
               {dayName}
-            </div>
+            </Box>
           ))}
 
           {/* Empty cells for days before month starts */}
           {Array.from({ length: adjustedStartingDay }).map((_, index) => (
-            <div key={`empty-${index}`} className={cn(CALENDAR_DAY, CALENDAR_DAY_EMPTY)} />
+            <Box
+              key={`empty-${index}`}
+              sx={[pageLayoutSx.calendarDay, pageLayoutSx.calendarDayEmpty]}
+            />
           ))}
 
           {/* Days of the month */}
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => renderDay(day))}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Modal for showing all appointments of a day */}
       {selectedDay && (
@@ -227,7 +225,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
           })}
           maxWidth="700px"
         >
-          <div className={CALENDAR_DAY_APPOINTMENTS_LIST}>
+          <Box sx={pageLayoutSx.calendarDayAppointmentsList}>
             {selectedDay.appointments
               .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
               .map(apt => {
@@ -237,41 +235,44 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                   minute: '2-digit',
                 });
                 return (
-                  <div
+                  <Box
                     key={apt.id}
-                    className={cn(
-                      CALENDAR_APPOINTMENT_ITEM,
-                      apt.cancelled && CALENDAR_APPOINTMENT_ITEM_CANCELLED
-                    )}
+                    sx={{
+                      ...pageLayoutSx.calendarAppointmentItem,
+                      ...(apt.cancelled ? pageLayoutSx.calendarAppointmentItemCancelled : {}),
+                    }}
                     onClick={() => {
                       onAppointmentClick(apt);
                       setSelectedDay(null);
                     }}
                   >
-                    <div className={CALENDAR_APPOINTMENT_ITEM_TIME}>{time}</div>
-                    <div className={CALENDAR_APPOINTMENT_ITEM_DETAILS}>
-                      <div className={CALENDAR_APPOINTMENT_ITEM_PATIENT}>
+                    <Box sx={pageLayoutSx.calendarAppointmentItemTime}>{time}</Box>
+                    <Box sx={pageLayoutSx.calendarAppointmentItemDetails}>
+                      <Box sx={pageLayoutSx.calendarAppointmentItemPatient}>
                         {apt.patient.firstName} {apt.patient.lastName}
                         {apt.cancelled && (
-                          <span className="ml-2 text-[#dc3545]">
+                          <Box component="span" sx={{ ml: 1, color: '#dc3545' }}>
                             ({t('appointments.cancelled')})
-                          </span>
+                          </Box>
                         )}
-                      </div>
-                      <div className={CALENDAR_APPOINTMENT_ITEM_INFO}>
+                      </Box>
+                      <Box sx={pageLayoutSx.calendarAppointmentItemInfo}>
                         {apt.duration} min - {apt.price.toFixed(2)}€
                         {apt.notes && (
-                          <span className={CALENDAR_APPOINTMENT_ITEM_NOTES}> - {apt.notes}</span>
+                          <Box component="span" sx={pageLayoutSx.calendarAppointmentItemNotes}>
+                            {' '}
+                            - {apt.notes}
+                          </Box>
                         )}
-                      </div>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
                 );
               })}
-          </div>
+          </Box>
         </Modal>
       )}
-    </div>
+    </Box>
   );
 };
 

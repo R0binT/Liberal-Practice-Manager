@@ -1,11 +1,13 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MODAL_INLINE_FORM } from '@/lib/layout-classes';
+import { layoutSx } from '@/lib/layout-sx';
 
 import { PaymentMethod } from '../../shared/types';
 
-import { Modal, Button, DatePicker, FormSelect } from './shared';
+import { Modal, DatePicker, FormSelect } from './shared';
 
 interface PaymentSelectionModalProps {
   isOpen: boolean;
@@ -54,13 +56,14 @@ const PaymentSelectionModal: React.FC<PaymentSelectionModalProps> = ({
 
   const footer = (
     <>
-      <Button type="button" variant="secondary" onClick={onClose}>
+      <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
         {t('common.cancel')}
       </Button>
       <Button
         type="submit"
         form="payment-selection-form"
-        variant="primary"
+        variant="contained"
+        color="primary"
         disabled={!paymentMethod}
       >
         {t('common.confirm')}
@@ -70,7 +73,12 @@ const PaymentSelectionModal: React.FC<PaymentSelectionModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('invoices.markAsPaid')} footer={footer}>
-      <form id="payment-selection-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
+      <Box
+        component="form"
+        id="payment-selection-form"
+        onSubmit={handleSubmit}
+        sx={layoutSx.modalInlineForm}
+      >
         <FormSelect
           name="paymentMethod"
           id="payment-method-select"
@@ -92,7 +100,7 @@ const PaymentSelectionModal: React.FC<PaymentSelectionModalProps> = ({
           value={paidAt}
           onChange={e => setPaidAt(e.target.value)}
         />
-      </form>
+      </Box>
     </Modal>
   );
 };

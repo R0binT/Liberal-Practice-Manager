@@ -1,28 +1,12 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button as UiButton } from '@/components/ui/button';
-import {
-  EMAIL_ATTACHMENT_ICON,
-  EMAIL_ATTACHMENT_INFO,
-  EMAIL_ATTACHMENT_NAME,
-  EMAIL_COMPOSE_ACTIONS,
-  EMAIL_COMPOSE_BODY,
-  EMAIL_NOT_CONFIGURED,
-  EMAIL_NOT_CONFIGURED_HINT,
-  FORM_CONTROL,
-  FORM_GROUP,
-  MODAL_BACKDROP,
-  MODAL_CLOSE_BUTTON,
-  MODAL_CONTENT,
-  MODAL_CONTENT_EMAIL,
-  MODAL_HEADER,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import { useNotificationContext } from '../contexts/NotificationContext';
-
-import { Button } from './shared';
 
 interface EmailComposeModalProps {
   isOpen: boolean;
@@ -115,98 +99,125 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div data-modal-backdrop className={MODAL_BACKDROP} onClick={onClose}>
-      <div className={cn(MODAL_CONTENT, MODAL_CONTENT_EMAIL)} onClick={e => e.stopPropagation()}>
-        <div className={MODAL_HEADER}>
-          <h2>{t('email.composeTitle')}</h2>
-          <UiButton
+    <Box data-modal-backdrop sx={layoutSx.modalBackdrop} onClick={onClose}>
+      <Box
+        sx={[layoutSx.modalContentPaper, pageLayoutSx.modalContentEmailMaxWidth]}
+        onClick={e => e.stopPropagation()}
+      >
+        <Box sx={layoutSx.modalHeader}>
+          <Typography
+            component="h2"
+            sx={{ m: 0, fontSize: 'var(--font-size-2xl)', fontWeight: 600 }}
+          >
+            {t('email.composeTitle')}
+          </Typography>
+          <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            className={MODAL_CLOSE_BUTTON}
+            variant="text"
+            color="inherit"
+            sx={layoutSx.modalCloseButton}
             onClick={onClose}
             aria-label={t('common.close')}
           >
             ×
-          </UiButton>
-        </div>
+          </Button>
+        </Box>
 
         {isConfigured === false ? (
-          <div className={EMAIL_COMPOSE_BODY}>
-            <div className={EMAIL_NOT_CONFIGURED}>
-              <p className="mb-2 text-[1.05rem] font-semibold text-foreground">
+          <Box sx={pageLayoutSx.emailComposeBody}>
+            <Box sx={pageLayoutSx.emailNotConfigured}>
+              <Typography component="p" sx={{ mb: 1, fontSize: '1.05rem', fontWeight: 600 }}>
                 {t('email.notConfigured')}
-              </p>
-              <p className={EMAIL_NOT_CONFIGURED_HINT}>{t('email.notConfiguredHint')}</p>
-            </div>
-            <div className={EMAIL_COMPOSE_ACTIONS}>
-              <Button type="button" variant="secondary" onClick={onClose}>
+              </Typography>
+              <Typography component="p" sx={pageLayoutSx.emailNotConfiguredHint}>
+                {t('email.notConfiguredHint')}
+              </Typography>
+            </Box>
+            <Box sx={pageLayoutSx.emailComposeActions}>
+              <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
                 {t('common.close')}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <div className={EMAIL_COMPOSE_BODY}>
-            <div className={cn(FORM_GROUP, '!mb-0')}>
+          <Box sx={pageLayoutSx.emailComposeBody}>
+            <Box sx={[layoutSx.formGroup, { mb: 0 }]}>
               <label htmlFor="email-to">{t('email.to')}</label>
-              <input
+              <Box
+                component="input"
                 type="email"
                 id="email-to"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={to}
                 onChange={e => setTo(e.target.value)}
                 placeholder={t('email.toPlaceholder')}
                 disabled={isSending}
               />
-            </div>
+            </Box>
 
-            <div className={cn(FORM_GROUP, '!mb-0')}>
+            <Box sx={[layoutSx.formGroup, { mb: 0 }]}>
               <label htmlFor="email-subject">{t('email.subject')}</label>
-              <input
+              <Box
+                component="input"
                 type="text"
                 id="email-subject"
-                className={FORM_CONTROL}
+                sx={layoutSx.formControl}
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('email.subjectPlaceholder')}
                 disabled={isSending}
               />
-            </div>
+            </Box>
 
-            <div className={cn(FORM_GROUP, '!mb-0')}>
+            <Box sx={[layoutSx.formGroup, { mb: 0 }]}>
               <label htmlFor="email-body">{t('email.body')}</label>
-              <textarea
+              <Box
+                component="textarea"
                 id="email-body"
-                className={cn(FORM_CONTROL, 'min-h-[120px] resize-y')}
+                sx={[layoutSx.formControl, { minHeight: 120, resize: 'vertical' }]}
                 value={body}
                 onChange={e => setBody(e.target.value)}
                 placeholder={t('email.bodyPlaceholder')}
                 rows={8}
                 disabled={isSending}
               />
-            </div>
+            </Box>
 
             {attachmentPath && (
-              <div className={EMAIL_ATTACHMENT_INFO}>
-                <span className={EMAIL_ATTACHMENT_ICON}>📎</span>
-                <span className={EMAIL_ATTACHMENT_NAME}>
+              <Box sx={pageLayoutSx.emailAttachmentInfo}>
+                <Box component="span" sx={pageLayoutSx.emailAttachmentIcon}>
+                  📎
+                </Box>
+                <Box component="span" sx={pageLayoutSx.emailAttachmentName}>
                   {attachmentName || attachmentPath.split(/[\\/]/).pop()}
-                </span>
-              </div>
+                </Box>
+              </Box>
             )}
 
-            <div className={EMAIL_COMPOSE_ACTIONS}>
-              <Button type="button" variant="primary" onClick={handleSend} disabled={isSending}>
+            <Box sx={pageLayoutSx.emailComposeActions}>
+              <Button
+                type="button"
+                variant="contained"
+                color="primary"
+                onClick={handleSend}
+                disabled={isSending}
+              >
                 {isSending ? t('email.sending') : t('email.send')}
               </Button>
-              <Button type="button" variant="secondary" onClick={onClose} disabled={isSending}>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                onClick={onClose}
+                disabled={isSending}
+              >
                 {t('common.cancel')}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 };
 

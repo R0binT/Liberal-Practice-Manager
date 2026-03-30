@@ -1,21 +1,16 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_GROUP, FORM_ROW, FORM_SECTION, MODAL_INLINE_FORM } from '@/lib/layout-classes';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import {
-  Modal,
-  FormInput,
-  FormTextarea,
-  Button,
-  DateTimePicker,
-  DatePicker,
-  FormSelect,
-} from './shared';
+import { Modal, FormTextarea, DateTimePicker, DatePicker, FormSelect } from './shared';
 
 export type AppointmentWithPatient = BillingSession & { patient?: Patient };
 
@@ -147,10 +142,10 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
 
   const footer = (
     <>
-      <Button type="button" variant="secondary" onClick={onClose}>
+      <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
         {t('common.cancel')}
       </Button>
-      <Button type="submit" form="edit-appointment-form" variant="primary">
+      <Button type="submit" form="edit-appointment-form" variant="contained" color="primary">
         {t('common.save')}
       </Button>
     </>
@@ -168,21 +163,26 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
       footer={footer}
     >
       {patientName && (
-        <div
-          className={FORM_GROUP}
-          style={{
-            marginBottom: '1rem',
-            padding: '0.75rem 1rem',
-            background: 'var(--color-surface-alt, #f5f5f5)',
+        <Box
+          sx={{
+            ...layoutSx.formGroup,
+            mb: 1,
+            p: '0.75rem 1rem',
+            bgcolor: 'var(--color-surface-alt, #f5f5f5)',
             borderRadius: 'var(--radius-md, 6px)',
           }}
         >
           <label className="mb-1 block text-xs text-muted">{t('common.patient')}</label>
           <div style={{ fontWeight: 600, fontSize: '1rem' }}>{patientName}</div>
-        </div>
+        </Box>
       )}
-      <form id="edit-appointment-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
-        <div className={FORM_ROW}>
+      <Box
+        component="form"
+        id="edit-appointment-form"
+        onSubmit={handleSubmit}
+        sx={layoutSx.modalInlineForm}
+      >
+        <Box sx={layoutSx.formRow}>
           <DateTimePicker
             id="edit-appointment-datetime"
             name="datetime"
@@ -191,26 +191,35 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             value={formData.datetime}
             onChange={handleChange}
           />
-          <FormInput
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              type="number"
+              name="duration"
+              label={t('common.duration')}
+              required
+              value={formData.duration}
+              onChange={handleChange}
+              inputProps={{ min: 1 }}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+        </Box>
+        <Box sx={layoutSx.formGroup}>
+          <TextField
             type="number"
-            name="duration"
-            label={t('common.duration')}
+            name="price"
+            label={t('common.price')}
             required
-            min={1}
-            value={formData.duration}
+            value={formData.price}
             onChange={handleChange}
+            inputProps={{ min: 0, step: 0.01 }}
+            fullWidth
+            variant="outlined"
+            margin="none"
           />
-        </div>
-        <FormInput
-          type="number"
-          name="price"
-          label={t('common.price')}
-          required
-          step="0.01"
-          min={0}
-          value={formData.price}
-          onChange={handleChange}
-        />
+        </Box>
         <FormTextarea
           name="notes"
           label={t('common.notes')}
@@ -219,9 +228,13 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
           onChange={handleChange}
         />
 
-        <div
-          className={FORM_GROUP}
-          style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}
+        <Box
+          sx={{
+            ...layoutSx.formGroup,
+            display: 'flex',
+            justifyContent: 'flex-start',
+            alignItems: 'center',
+          }}
         >
           <label
             style={{
@@ -240,9 +253,9 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             />
             <span>{t('appointments.cancelled')}</span>
           </label>
-        </div>
+        </Box>
 
-        <div className={FORM_SECTION}>
+        <Box sx={pageLayoutSx.formSectionPage}>
           <FormSelect
             name="paymentStatus"
             label={t('invoices.paymentStatus')}
@@ -285,8 +298,8 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
               />
             </>
           )}
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Modal>
   );
 };

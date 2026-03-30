@@ -2,8 +2,7 @@ import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import * as React from 'react';
 
-import { FORM_GROUP } from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
 
 interface FormTextareaProps extends Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -38,7 +37,7 @@ export const FormTextarea = React.forwardRef<HTMLTextAreaElement, FormTextareaPr
   ) => {
     const textareaId = id ?? name;
     return (
-      <Box className={cn(FORM_GROUP, className)}>
+      <Box sx={layoutSx.formGroup} className={className}>
         <TextField
           value={value}
           defaultValue={defaultValue}

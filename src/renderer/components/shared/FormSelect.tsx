@@ -2,8 +2,7 @@ import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import * as React from 'react';
 
-import { FORM_GROUP } from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
 
 export interface FormSelectProps {
   label?: string;
@@ -44,7 +43,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
 }) => {
   const selectId = id ?? name;
   return (
-    <Box className={cn(FORM_GROUP, className)}>
+    <Box sx={layoutSx.formGroup} className={className}>
       <TextField
         id={selectId ?? undefined}
         name={name}

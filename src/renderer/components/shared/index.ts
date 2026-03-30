@@ -1,11 +1,9 @@
 export { default as Modal } from './Modal';
 export { FormGroup } from './FormGroup';
-export { FormInput } from './FormInput';
 export { FormSelect } from './FormSelect';
 export { FormTextarea } from './FormTextarea';
 export { RichTextEditor } from './RichTextEditor';
 export { Badge } from './Badge';
-export { Button } from './Button';
 export { SearchableSelect } from './SearchableSelect';
 export { DateTimePicker } from './DateTimePicker';
 export { DatePickerComponent as DatePicker } from './DatePicker';

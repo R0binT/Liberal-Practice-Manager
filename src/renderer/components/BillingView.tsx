@@ -1,67 +1,12 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import type { SxProps, Theme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  APPOINTMENT_CHECKBOX_CHECKBOX,
-  APPOINTMENT_CHECKBOX_CONTENT,
-  APPOINTMENT_CHECKBOX_ITEM,
-  APPOINTMENT_CHECKBOX_ITEM_BILLED,
-  APPOINTMENT_CHECKBOX_ITEM_SELECTED,
-  APPOINTMENT_INVOICE_INFO,
-  APPOINTMENT_META,
-  APPOINTMENT_PRICE,
-  BILLED_BADGE,
-  BILLING_CONTAINER,
-  BILLING_GENERATE_SECTION,
-  BILLING_SELECTION_SIDEBAR,
-  FORM_GROUP,
-  FORM_ROW,
-  INVOICE_BADGE,
-  INVOICE_PREVIEW,
-  INVOICE_PREVIEW_COL_AMOUNT,
-  INVOICE_PREVIEW_COL_DATE,
-  INVOICE_PREVIEW_COL_DESC,
-  INVOICE_PREVIEW_COL_PRICE,
-  INVOICE_PREVIEW_CONTENT,
-  INVOICE_PREVIEW_DATE,
-  INVOICE_PREVIEW_DATE_LABEL,
-  INVOICE_PREVIEW_DATE_VALUE,
-  INVOICE_PREVIEW_EMITTER,
-  INVOICE_PREVIEW_EMITTER_EMAIL,
-  INVOICE_PREVIEW_EMITTER_NAME,
-  INVOICE_PREVIEW_EMITTER_TEXT,
-  INVOICE_PREVIEW_FOOTER,
-  INVOICE_PREVIEW_FOOTER_ITEM,
-  INVOICE_PREVIEW_HEADER,
-  INVOICE_PREVIEW_NUMBER,
-  INVOICE_PREVIEW_PAYMENT_CONDITIONS,
-  INVOICE_PREVIEW_PAYMENT_CONDITIONS_TEXT,
-  INVOICE_PREVIEW_PAYMENT_CONDITIONS_TITLE,
-  INVOICE_PREVIEW_RECIPIENT,
-  INVOICE_PREVIEW_RECIPIENT_NAME,
-  INVOICE_PREVIEW_RECIPIENT_TEXT,
-  INVOICE_PREVIEW_RECIPIENT_TOP_INFO,
-  INVOICE_PREVIEW_SECTION_TITLE,
-  INVOICE_PREVIEW_SIGNATURE,
-  INVOICE_PREVIEW_TABLE_BODY,
-  INVOICE_PREVIEW_TABLE_CONTAINER,
-  INVOICE_PREVIEW_TABLE_HEADER,
-  INVOICE_PREVIEW_TABLE_ROW,
-  INVOICE_PREVIEW_TOTAL,
-  INVOICE_PREVIEW_TOTAL_LABEL,
-  INVOICE_PREVIEW_TOTAL_VALUE,
-  INVOICE_PREVIEW_TVA,
-  INVOICE_PREVIEW_TWO_COLUMNS,
-  PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_BADGE_PAID,
-  SESSION_TOTAL,
-  SESSIONS_PREVIEW,
-  FORM_CARD,
-  VIEW_HEADER,
-  VIEW_HEADER_TITLE,
-  VIEW_SHELL,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
+import { pageLayoutSx } from '@/lib/page-layout-sx';
 
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { PaymentMethod, PaymentStatus } from '../../shared/types';
@@ -75,7 +20,7 @@ import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { Button, DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
+import { DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
 
 interface BillingViewProps {
   patients: Patient[];
@@ -715,15 +660,19 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   const paymentConditions = generatePaymentConditions(t, sortedSessions, i18n.language);
 
   return (
-    <div className={VIEW_SHELL}>
-      <div className={VIEW_HEADER}>
-        <h2 className={VIEW_HEADER_TITLE}>{t('billing.title')}</h2>
-      </div>
-      <div className={BILLING_CONTAINER}>
-        <div className={BILLING_SELECTION_SIDEBAR}>
-          <h3>{t('billing.recipient')}</h3>
-          <form className={FORM_CARD}>
-            <div className={FORM_GROUP}>
+    <Box sx={layoutSx.viewShell}>
+      <Box sx={layoutSx.viewHeader}>
+        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
+          {t('billing.title')}
+        </Typography>
+      </Box>
+      <Box sx={pageLayoutSx.billingContainer}>
+        <Box sx={pageLayoutSx.billingSelectionSidebar}>
+          <Typography component="h3" sx={{ m: 0, mb: 2, fontSize: '1.1rem', fontWeight: 600 }}>
+            {t('billing.recipient')}
+          </Typography>
+          <Box component="form" sx={layoutSx.formCard}>
+            <Box sx={layoutSx.formGroup}>
               <label>{t('quotes.recipientMode')}</label>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                 <label
@@ -770,7 +719,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   {t('quotes.manualEntry')}
                 </label>
               </div>
-            </div>
+            </Box>
 
             {recipientMode === 'patient' ? (
               <>
@@ -794,7 +743,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   emptyMessage={t('patients.noPatients')}
                 />
                 {selectedPatientId && (
-                  <div className={FORM_GROUP}>
+                  <Box sx={layoutSx.formGroup}>
                     <label>{t('quotes.displayFieldsLabel')}</label>
                     <div
                       style={{
@@ -838,12 +787,12 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         </label>
                       ))}
                     </div>
-                  </div>
+                  </Box>
                 )}
               </>
             ) : (
               <>
-                <div className={FORM_GROUP}>
+                <Box sx={layoutSx.formGroup}>
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
                   <textarea
                     id="manual-name"
@@ -852,8 +801,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     onChange={e => setManualRecipient({ ...manualRecipient, name: e.target.value })}
                     placeholder={t('quotes.recipientNamePlaceholder')}
                   />
-                </div>
-                <div className={FORM_GROUP}>
+                </Box>
+                <Box sx={layoutSx.formGroup}>
                   <label htmlFor="manual-address">{t('patients.address')}</label>
                   <input
                     type="text"
@@ -864,9 +813,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     }
                     placeholder={t('patients.address')}
                   />
-                </div>
-                <div className={FORM_ROW}>
-                  <div className={FORM_GROUP}>
+                </Box>
+                <Box sx={layoutSx.formRow}>
+                  <Box sx={layoutSx.formGroup}>
                     <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
                     <input
                       type="text"
@@ -877,8 +826,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                       }
                       placeholder={t('patients.postalCode')}
                     />
-                  </div>
-                  <div className={FORM_GROUP}>
+                  </Box>
+                  <Box sx={layoutSx.formGroup}>
                     <label htmlFor="manual-city">{t('patients.city')}</label>
                     <input
                       type="text"
@@ -889,8 +838,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                       }
                       placeholder={t('patients.city')}
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </>
             )}
             <RichTextEditor
@@ -901,7 +850,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               onChange={setRecipientTopInfo}
               rows={3}
             />
-            <div className={FORM_ROW}>
+            <Box sx={layoutSx.formRow}>
               <DatePicker
                 id="period-start"
                 name="period-start"
@@ -916,8 +865,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 value={periodEnd}
                 onChange={e => setPeriodEnd(e.target.value)}
               />
-            </div>
-            <div className={SESSIONS_PREVIEW}>
+            </Box>
+            <Box sx={pageLayoutSx.sessionsPreview}>
               {recipientMode === 'patient' && !selectedPatientId ? (
                 <EmptyState variant="inline" description={t('billing.selectPatient')} />
               ) : (
@@ -927,7 +876,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     <div style={{ marginBottom: '1rem' }}>
                       <Button
                         type="button"
-                        variant="primary"
+                        variant="contained"
+                        color="primary"
                         className="mb-4 w-full"
                         onClick={async () => {
                           // If in manual mode, create patient first if not already created
@@ -1020,16 +970,21 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                           : undefined;
                         const isBilled = invoiceInfo && invoiceInfo.length > 0;
 
+                        const appointmentRowSx: SxProps<Theme> = [
+                          pageLayoutSx.appointmentCheckboxItem,
+                          isSelected && pageLayoutSx.appointmentCheckboxItemSelected,
+                          isBilled && pageLayoutSx.appointmentCheckboxItemBilled,
+                        ].filter(Boolean) as SxProps<Theme>;
+                        const paidBadgeSx: SxProps<Theme> = [
+                          layoutSx.paymentStatusBadge,
+                          layoutSx.paymentStatusBadgePaid,
+                        ] as SxProps<Theme>;
                         return (
-                          <div
+                          <Box
                             key={appointment.id}
-                            className={cn(
-                              APPOINTMENT_CHECKBOX_ITEM,
-                              isSelected && APPOINTMENT_CHECKBOX_ITEM_SELECTED,
-                              isBilled && APPOINTMENT_CHECKBOX_ITEM_BILLED
-                            )}
+                            sx={appointmentRowSx}
                             onClick={() => appointment.id && toggleAppointment(appointment.id)}
-                            onContextMenu={e =>
+                            onContextMenu={(e: React.MouseEvent) =>
                               appointment.id && handleContextMenu(e, appointment.id)
                             }
                           >
@@ -1037,10 +992,18 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => appointment.id && toggleAppointment(appointment.id)}
-                              onClick={e => e.stopPropagation()}
-                              className={APPOINTMENT_CHECKBOX_CHECKBOX}
+                              onClick={(e: React.MouseEvent<HTMLInputElement>) =>
+                                e.stopPropagation()
+                              }
+                              style={{
+                                marginTop: 4,
+                                width: 18,
+                                height: 18,
+                                flexShrink: 0,
+                                cursor: 'pointer',
+                              }}
                             />
-                            <div className={APPOINTMENT_CHECKBOX_CONTENT}>
+                            <Box sx={pageLayoutSx.appointmentCheckboxContent}>
                               <div
                                 style={{
                                   display: 'flex',
@@ -1057,36 +1020,36 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                                 )}
                                 {!appointment.cancelled &&
                                   appointment.paymentStatus === PaymentStatus.PAID && (
-                                    <span
-                                      className={cn(
-                                        PAYMENT_STATUS_BADGE,
-                                        PAYMENT_STATUS_BADGE_PAID
-                                      )}
-                                    >
+                                    <Box component="span" sx={paidBadgeSx}>
                                       {t('invoices.paid')}
-                                    </span>
+                                    </Box>
                                   )}
                                 {isBilled && (
-                                  <span
-                                    className={BILLED_BADGE}
+                                  <Box
+                                    component="span"
+                                    sx={pageLayoutSx.billedBadge}
                                     title={t('invoices.billedIn', { count: invoiceInfo!.length })}
                                   >
                                     ✓ {t('invoices.billed')}
-                                  </span>
+                                  </Box>
                                 )}
                               </div>
-                              <div className={APPOINTMENT_META}>
+                              <Box sx={pageLayoutSx.appointmentMeta}>
                                 <span>
                                   {t('common.duration')}: {appointment.duration} {t('invoices.min')}
                                 </span>
                                 {appointment.notes && <span>• {appointment.notes}</span>}
-                              </div>
+                              </Box>
                               {isBilled && invoiceInfo && (
-                                <div className={APPOINTMENT_INVOICE_INFO}>
+                                <Box sx={pageLayoutSx.appointmentInvoiceInfo}>
                                   {invoiceInfo.map((info, idx) => {
                                     const invoiceDate = new Date(info.invoiceDate);
                                     return (
-                                      <span key={idx} className={INVOICE_BADGE}>
+                                      <Box
+                                        component="span"
+                                        key={idx}
+                                        sx={pageLayoutSx.invoiceBadge}
+                                      >
                                         {t('invoices.invoice')} #{info.invoiceId} (
                                         {invoiceDate.toLocaleDateString('fr-FR', {
                                           day: '2-digit',
@@ -1094,19 +1057,19 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                                           year: 'numeric',
                                         })}
                                         )
-                                      </span>
+                                      </Box>
                                     );
                                   })}
-                                </div>
+                                </Box>
                               )}
-                            </div>
-                            <div className={APPOINTMENT_PRICE}>
+                            </Box>
+                            <Box sx={pageLayoutSx.appointmentPrice}>
                               {appointment.price.toFixed(2)} €
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                         );
                       })}
-                      <div className={SESSION_TOTAL}>
+                      <Box sx={pageLayoutSx.sessionTotal}>
                         <strong>
                           {t('billing.total')}: {selectedSessions.length}{' '}
                           {t('billing.appointments')}
@@ -1118,18 +1081,20 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         <br />
                         {t('billing.totalAmount')}:{' '}
                         {selectedSessions.reduce((sum, s) => sum + s.price, 0).toFixed(2)} €
-                      </div>
+                      </Box>
                     </>
                   )}
                 </>
               )}
-            </div>
-          </form>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className={BILLING_GENERATE_SECTION}>
-          <h3>{t('billing.generateInvoice')}</h3>
-          <div className={INVOICE_PREVIEW}>
+        <Box sx={pageLayoutSx.billingGenerateSection}>
+          <Typography component="h3" sx={{ m: 0, mb: 2, fontSize: '1.1rem', fontWeight: 600 }}>
+            {t('billing.generateInvoice')}
+          </Typography>
+          <Box sx={pageLayoutSx.invoicePreview}>
             {(recipientMode === 'patient' && !selectedPatientId) ||
             selectedSessions.length === 0 ? (
               <EmptyState
@@ -1141,115 +1106,126 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 }
               />
             ) : (
-              <div className={INVOICE_PREVIEW_CONTENT}>
+              <Box sx={pageLayoutSx.invoicePreviewContent}>
                 {/* Invoice number at top center */}
-                <div className={INVOICE_PREVIEW_HEADER}>
-                  <h2 className={INVOICE_PREVIEW_NUMBER}>
+                <Box sx={pageLayoutSx.invoicePreviewHeader}>
+                  <Typography component="h2" sx={pageLayoutSx.invoicePreviewNumber}>
                     {previewInvoiceIdentifier
                       ? previewInvoiceIdentifier.toUpperCase()
                       : t('billing.invoice')}
-                  </h2>
-                </div>
+                  </Typography>
+                </Box>
 
                 {/* Two-column layout: EMETTEUR (left) and DESTINATAIRE (right) */}
-                <div className={INVOICE_PREVIEW_TWO_COLUMNS}>
+                <Box sx={pageLayoutSx.invoicePreviewTwoColumns}>
                   {/* Left column: EMETTEUR */}
-                  <div className={INVOICE_PREVIEW_EMITTER}>
-                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.emitter')}</div>
+                  <Box sx={pageLayoutSx.invoicePreviewEmitter}>
+                    <Box sx={pageLayoutSx.invoicePreviewSectionTitle}>{t('billing.emitter')}</Box>
                     {practitioner && (
                       <>
                         {practitioner.name && (
-                          <div className={INVOICE_PREVIEW_EMITTER_NAME}>{practitioner.name}</div>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterName}>{practitioner.name}</Box>
                         )}
                         {practitioner.title && (
-                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.title}</div>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterText}>
+                            {practitioner.title}
+                          </Box>
                         )}
                         {practitioner.address && (
-                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.address}</div>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterText}>
+                            {practitioner.address}
+                          </Box>
                         )}
                         {practitioner.postalCode && practitioner.city && (
-                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterText}>
                             {practitioner.postalCode} {practitioner.city}
-                          </div>
+                          </Box>
                         )}
                         {practitioner.phone && (
-                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.phone}</div>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterText}>
+                            {practitioner.phone}
+                          </Box>
                         )}
                         {practitioner.email && (
-                          <div className={INVOICE_PREVIEW_EMITTER_EMAIL}>{practitioner.email}</div>
+                          <Box sx={pageLayoutSx.invoicePreviewEmitterEmail}>
+                            {practitioner.email}
+                          </Box>
                         )}
                       </>
                     )}
 
                     {/* Date below emitter info */}
-                    <div className={INVOICE_PREVIEW_DATE}>
-                      <span className={INVOICE_PREVIEW_DATE_LABEL}>{t('invoices.date')} : </span>
-                      <span className={INVOICE_PREVIEW_DATE_VALUE}>
+                    <Box sx={pageLayoutSx.invoicePreviewDate}>
+                      <Box component="span" sx={pageLayoutSx.invoicePreviewDateLabel}>
+                        {t('invoices.date')} :{' '}
+                      </Box>
+                      <Box component="span" sx={pageLayoutSx.invoicePreviewDateValue}>
                         {new Date().toLocaleDateString('fr-FR', {
                           day: 'numeric',
                           month: 'long',
                           year: 'numeric',
                         })}
-                      </span>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
 
                   {/* Right column: DESTINATAIRE */}
-                  <div className={INVOICE_PREVIEW_RECIPIENT}>
-                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.recipient')}</div>
+                  <Box sx={pageLayoutSx.invoicePreviewRecipient}>
+                    <Box sx={pageLayoutSx.invoicePreviewSectionTitle}>{t('billing.recipient')}</Box>
                     {recipientTopInfo.trim() && (
-                      <div
-                        className={INVOICE_PREVIEW_RECIPIENT_TOP_INFO}
+                      <Box
+                        component="div"
+                        sx={pageLayoutSx.invoicePreviewRecipientTopInfo}
                         dangerouslySetInnerHTML={{ __html: recipientTopInfo }}
                       />
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (
                       <>
-                        <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
+                        <Box sx={pageLayoutSx.invoicePreviewRecipientName}>
                           {selectedPatient.firstName} {selectedPatient.lastName}
-                        </div>
+                        </Box>
                         {selectedPatient.address && (
-                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
                             {selectedPatient.address}
-                          </div>
+                          </Box>
                         )}
                         {selectedPatient.postalCode && selectedPatient.city && (
-                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
                             {selectedPatient.postalCode} {selectedPatient.city}
-                          </div>
+                          </Box>
                         )}
                       </>
                     ) : (
                       <>
                         {manualRecipient.name && (
-                          <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientName}>
                             {manualRecipient.name}
-                          </div>
+                          </Box>
                         )}
                         {manualRecipient.address && (
-                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
                             {manualRecipient.address}
-                          </div>
+                          </Box>
                         )}
                         {manualRecipient.postalCode && manualRecipient.city && (
-                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
                             {manualRecipient.postalCode} {manualRecipient.city}
-                          </div>
+                          </Box>
                         )}
                       </>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Table: DESCRIPTION, DATE, Prix unitaire, Montant HT */}
-                <div className={INVOICE_PREVIEW_TABLE_CONTAINER}>
-                  <div className={INVOICE_PREVIEW_TABLE_HEADER}>
-                    <div className={INVOICE_PREVIEW_COL_DESC}>{t('billing.description')}</div>
-                    <div className={INVOICE_PREVIEW_COL_DATE}>{t('invoices.date')}</div>
-                    <div className={INVOICE_PREVIEW_COL_PRICE}>{t('billing.unitPrice')}</div>
-                    <div className={INVOICE_PREVIEW_COL_AMOUNT}>{t('billing.amountHT')}</div>
-                  </div>
-                  <div className={INVOICE_PREVIEW_TABLE_BODY}>
+                <Box sx={pageLayoutSx.invoicePreviewTableContainer}>
+                  <Box sx={pageLayoutSx.invoicePreviewTableHeader}>
+                    <Box sx={pageLayoutSx.invoicePreviewColDesc}>{t('billing.description')}</Box>
+                    <Box sx={pageLayoutSx.invoicePreviewColDate}>{t('invoices.date')}</Box>
+                    <Box sx={pageLayoutSx.invoicePreviewColPrice}>{t('billing.unitPrice')}</Box>
+                    <Box sx={pageLayoutSx.invoicePreviewColAmount}>{t('billing.amountHT')}</Box>
+                  </Box>
+                  <Box sx={pageLayoutSx.invoicePreviewTableBody}>
                     {sortedSessions.map(session => {
                       const date = new Date(session.date);
                       const dateText = date.toLocaleDateString('fr-FR', {
@@ -1258,73 +1234,75 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         year: '2-digit',
                       });
                       return (
-                        <div key={session.id} className={INVOICE_PREVIEW_TABLE_ROW}>
-                          <div className={INVOICE_PREVIEW_COL_DESC}>
+                        <Box key={session.id} sx={pageLayoutSx.invoicePreviewTableRow}>
+                          <Box sx={pageLayoutSx.invoicePreviewColDesc}>
                             {t('billing.consultation')}
-                          </div>
-                          <div className={INVOICE_PREVIEW_COL_DATE}>{dateText}</div>
-                          <div className={INVOICE_PREVIEW_COL_PRICE}>
+                          </Box>
+                          <Box sx={pageLayoutSx.invoicePreviewColDate}>{dateText}</Box>
+                          <Box sx={pageLayoutSx.invoicePreviewColPrice}>
                             {session.price.toFixed(2)}
-                          </div>
-                          <div className={INVOICE_PREVIEW_COL_AMOUNT}>
+                          </Box>
+                          <Box sx={pageLayoutSx.invoicePreviewColAmount}>
                             {session.price.toFixed(2)}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       );
                     })}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Total HT - right aligned */}
-                <div className={INVOICE_PREVIEW_TOTAL}>
-                  <span className={INVOICE_PREVIEW_TOTAL_LABEL}>{t('billing.totalHT')} : </span>
-                  <span className={INVOICE_PREVIEW_TOTAL_VALUE}>
+                <Box sx={pageLayoutSx.invoicePreviewTotal}>
+                  <Box component="span" sx={pageLayoutSx.invoicePreviewTotalLabel}>
+                    {t('billing.totalHT')} :{' '}
+                  </Box>
+                  <Box component="span" sx={pageLayoutSx.invoicePreviewTotalValue}>
                     {totalAmount.toFixed(2).replace('.', ',')} euros
-                  </span>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* TVA note - right aligned */}
-                <div className={INVOICE_PREVIEW_TVA}>{t('billing.vatNote')}</div>
+                <Box sx={pageLayoutSx.invoicePreviewTva}>{t('billing.vatNote')}</Box>
 
                 {/* Payment conditions */}
                 {paymentConditions.length > 0 && (
-                  <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS}>
-                    <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS_TITLE}>
+                  <Box sx={pageLayoutSx.invoicePreviewPaymentConditions}>
+                    <Box sx={pageLayoutSx.invoicePreviewPaymentConditionsTitle}>
                       {t('billing.paymentConditions')} :
-                    </div>
-                    <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS_TEXT}>
+                    </Box>
+                    <Box sx={pageLayoutSx.invoicePreviewPaymentConditionsText}>
                       {paymentConditions.map((payment, index) => (
                         <div key={`payment-${index}`}>{payment}</div>
                       ))}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
 
                 {/* Signature at bottom right */}
                 {signaturePreview && (
-                  <div className={INVOICE_PREVIEW_SIGNATURE}>
+                  <Box sx={pageLayoutSx.invoicePreviewSignature}>
                     <img src={signaturePreview} alt={t('common.signature')} />
-                  </div>
+                  </Box>
                 )}
 
                 {/* SIRET and ADELI at bottom center */}
                 {(practitioner?.siret || practitioner?.adeli) && (
-                  <div className={INVOICE_PREVIEW_FOOTER}>
+                  <Box sx={pageLayoutSx.invoicePreviewFooter}>
                     {practitioner.siret && (
-                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
+                      <Box sx={pageLayoutSx.invoicePreviewFooterItem}>
                         <strong>SIRET :</strong> {practitioner.siret}
-                      </div>
+                      </Box>
                     )}
                     {practitioner.adeli && (
-                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
+                      <Box sx={pageLayoutSx.invoicePreviewFooterItem}>
                         <strong>ADELI :</strong> {practitioner.adeli}
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
           <div
             style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
           >
@@ -1345,12 +1323,18 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               />
               {t('email.sendAfterSave')}
             </label>
-            <Button type="button" variant="success" className="w-full" onClick={handleGeneratePDF}>
+            <Button
+              type="button"
+              variant="contained"
+              color="success"
+              sx={{ width: '100%' }}
+              onClick={handleGeneratePDF}
+            >
               {t('billing.generatePDF')}
             </Button>
           </div>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <ContextMenu
         x={contextMenu?.x || 0}
@@ -1402,7 +1386,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           patientId={emailModalDefaults.patientId}
         />
       )}
-    </div>
+    </Box>
   );
 };
 

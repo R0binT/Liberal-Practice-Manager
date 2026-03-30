@@ -1,32 +1,16 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableFooter from '@mui/material/TableFooter';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button as UiButton } from '@/components/ui/button';
-import {
-  INVOICE_DETAIL_ACTIONS,
-  INVOICE_DETAIL_CONTENT,
-  INVOICE_DETAIL_INFO,
-  INVOICE_DETAIL_SECTION,
-  INVOICE_DETAIL_SECTION_TITLE,
-  INVOICE_DETAIL_SESSIONS,
-  INVOICE_DETAIL_TABLE,
-  INVOICE_DETAIL_TBODY_ROW,
-  INVOICE_DETAIL_TD,
-  INVOICE_DETAIL_TFOOT,
-  INVOICE_DETAIL_TFOOT_TD,
-  INVOICE_DETAIL_THEAD,
-  INVOICE_DETAIL_TH,
-  MODAL_BACKDROP,
-  MODAL_CLOSE_BUTTON,
-  MODAL_CONTENT,
-  MODAL_CONTENT_INVOICE_DETAIL,
-  MODAL_HEADER,
-  PAYMENT_METHOD_BADGE,
-  PAYMENT_STATUS_BADGE,
-  PAYMENT_STATUS_BADGE_PAID,
-  PAYMENT_STATUS_BADGE_UNPAID,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -34,7 +18,7 @@ import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates
 
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { Button, ConfirmDialog } from './shared';
+import { ConfirmDialog } from './shared';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice | null;
@@ -153,51 +137,60 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   };
 
   return (
-    <div data-modal-backdrop className={MODAL_BACKDROP} onClick={onClose}>
-      <div
-        className={cn(MODAL_CONTENT, MODAL_CONTENT_INVOICE_DETAIL)}
+    <Box data-modal-backdrop sx={layoutSx.modalBackdrop} onClick={onClose}>
+      <Box
+        sx={[layoutSx.modalContentPaper, pageLayoutSx.modalContentInvoiceDetailMaxWidth]}
         onClick={e => e.stopPropagation()}
       >
-        <div className={MODAL_HEADER}>
-          <div className="flex flex-wrap items-center gap-4">
-            <h2>{t('invoices.detailsTitle')}</h2>
-            <span
-              className={cn(
-                PAYMENT_STATUS_BADGE,
-                isPaid ? PAYMENT_STATUS_BADGE_PAID : PAYMENT_STATUS_BADGE_UNPAID
-              )}
+        <Box sx={layoutSx.modalHeader}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+            <Typography
+              component="h2"
+              sx={{ m: 0, fontSize: 'var(--font-size-2xl)', fontWeight: 600 }}
+            >
+              {t('invoices.detailsTitle')}
+            </Typography>
+            <Box
+              component="span"
+              sx={[
+                layoutSx.paymentStatusBadge,
+                isPaid ? layoutSx.paymentStatusBadgePaid : layoutSx.paymentStatusBadgeUnpaid,
+              ]}
             >
               {isPaid ? t('invoices.paid') : t('invoices.pending')}
-            </span>
+            </Box>
             {isPaid && invoice.paymentMethod && (
-              <span className={PAYMENT_METHOD_BADGE}>
+              <Box component="span" sx={layoutSx.paymentMethodBadge}>
                 {paymentMethodLabels[invoice.paymentMethod]}
-              </span>
+              </Box>
             )}
-          </div>
-          <UiButton
+          </Box>
+          <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            className={MODAL_CLOSE_BUTTON}
+            variant="text"
+            color="inherit"
+            sx={layoutSx.modalCloseButton}
             onClick={onClose}
             aria-label={t('common.close')}
           >
             ×
-          </UiButton>
-        </div>
+          </Button>
+        </Box>
 
-        <div className={INVOICE_DETAIL_CONTENT}>
+        <Box sx={pageLayoutSx.invoiceDetailContent}>
           {/* Patient Info */}
-          <div className={INVOICE_DETAIL_SECTION}>
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="m-0 text-[1.1rem] font-semibold text-foreground">
+          <Box sx={pageLayoutSx.invoiceDetailSection}>
+            <Box
+              sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <Typography component="h3" sx={{ m: 0, fontSize: '1.1rem', fontWeight: 600 }}>
                 {t('invoices.patient')}
-              </h3>
+              </Typography>
               {onViewPatient && invoice.patientId && (
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="contained"
+                  color="primary"
                   size="small"
                   onClick={() => {
                     onViewPatient(invoice.patientId!);
@@ -207,8 +200,8 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   {t('invoices.viewPatient')}
                 </Button>
               )}
-            </div>
-            <div className={INVOICE_DETAIL_INFO}>
+            </Box>
+            <Box sx={pageLayoutSx.invoiceDetailInfo}>
               {invoice.patientName ? (
                 <p style={{ margin: 0 }}>
                   <strong>{t('invoices.name')}:</strong> {invoice.patientName}
@@ -232,20 +225,22 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   <strong>{t('invoices.name')}:</strong> -
                 </p>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Invoice Info */}
-          <div className={INVOICE_DETAIL_SECTION}>
+          <Box sx={pageLayoutSx.invoiceDetailSection}>
             {invoice.invoiceIdentifier && (
-              <div className={cn(INVOICE_DETAIL_INFO, 'mb-4')}>
+              <Box sx={[pageLayoutSx.invoiceDetailInfo, { mb: 2 }]}>
                 <p style={{ margin: 0 }}>
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
                 </p>
-              </div>
+              </Box>
             )}
-            <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.invoiceInfo')}</h3>
-            <div className={INVOICE_DETAIL_INFO}>
+            <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+              {t('invoices.invoiceInfo')}
+            </Typography>
+            <Box sx={pageLayoutSx.invoiceDetailInfo}>
               {invoice.invoiceIdentifier && (
                 <p>
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
@@ -286,7 +281,8 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   </p>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outlined"
+                    color="secondary"
                     size="small"
                     onClick={() => window.electronAPI.shell.showItemInFolder(invoice.savedPath!)}
                   >
@@ -294,32 +290,46 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   </Button>
                 </>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Sessions List */}
-          <div className={INVOICE_DETAIL_SECTION}>
-            <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.appointmentsList')}</h3>
-            <div className={INVOICE_DETAIL_SESSIONS}>
-              <table className={INVOICE_DETAIL_TABLE}>
-                <thead className={INVOICE_DETAIL_THEAD}>
-                  <tr>
-                    <th className={INVOICE_DETAIL_TH}>{t('invoices.date')}</th>
-                    <th className={INVOICE_DETAIL_TH}>{t('invoices.duration')}</th>
-                    <th className={INVOICE_DETAIL_TH}>{t('invoices.price')}</th>
+          <Box sx={pageLayoutSx.invoiceDetailSection}>
+            <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
+              {t('invoices.appointmentsList')}
+            </Typography>
+            <Box sx={pageLayoutSx.invoiceDetailSessions}>
+              <Table sx={pageLayoutSx.invoiceDetailTable} size="small">
+                <TableHead sx={pageLayoutSx.invoiceDetailThead}>
+                  <TableRow>
+                    <TableCell component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                      {t('invoices.date')}
+                    </TableCell>
+                    <TableCell component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                      {t('invoices.duration')}
+                    </TableCell>
+                    <TableCell component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                      {t('invoices.price')}
+                    </TableCell>
                     {sortedSessions.some(s => s.notes) && (
-                      <th className={INVOICE_DETAIL_TH}>{t('common.notes')}</th>
+                      <TableCell component="th" sx={pageLayoutSx.invoiceDetailTh}>
+                        {t('common.notes')}
+                      </TableCell>
                     )}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {sortedSessions.map((session, idx) => {
                     const sessionDate = new Date(session.date);
                     const isClickable = !!session.id;
                     return (
-                      <tr
+                      <TableRow
                         key={session.id ?? `session-${idx}`}
-                        className={cn(INVOICE_DETAIL_TBODY_ROW, isClickable && 'clickable')}
+                        hover
+                        sx={[
+                          pageLayoutSx.invoiceDetailTbodyRow,
+                          isClickable ? { cursor: 'pointer' } : {},
+                        ]}
                         onClick={() => isClickable && handleSessionClick(session)}
                         onKeyDown={e => {
                           if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
@@ -330,63 +340,74 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                         role={isClickable ? 'button' : undefined}
                         tabIndex={isClickable ? 0 : undefined}
                       >
-                        <td className={INVOICE_DETAIL_TD}>
+                        <TableCell sx={pageLayoutSx.invoiceDetailTd}>
                           {sessionDate.toLocaleDateString('fr-FR', {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric',
                           })}
-                        </td>
-                        <td className={INVOICE_DETAIL_TD}>
+                        </TableCell>
+                        <TableCell sx={pageLayoutSx.invoiceDetailTd}>
                           {session.duration} {t('invoices.min')}
-                        </td>
-                        <td className={INVOICE_DETAIL_TD}>{session.price.toFixed(2)} €</td>
+                        </TableCell>
+                        <TableCell sx={pageLayoutSx.invoiceDetailTd}>
+                          {session.price.toFixed(2)} €
+                        </TableCell>
                         {sortedSessions.some(s => s.notes) && (
-                          <td className={INVOICE_DETAIL_TD}>{session.notes || '-'}</td>
+                          <TableCell sx={pageLayoutSx.invoiceDetailTd}>
+                            {session.notes || '-'}
+                          </TableCell>
                         )}
-                      </tr>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-                <tfoot className={INVOICE_DETAIL_TFOOT}>
-                  <tr>
-                    <td className={INVOICE_DETAIL_TFOOT_TD}>
+                </TableBody>
+                <TableFooter sx={pageLayoutSx.invoiceDetailTfoot}>
+                  <TableRow>
+                    <TableCell sx={pageLayoutSx.invoiceDetailTfootTd}>
                       <strong>{t('invoices.total')}</strong>
-                    </td>
-                    <td className={INVOICE_DETAIL_TFOOT_TD}>
+                    </TableCell>
+                    <TableCell sx={pageLayoutSx.invoiceDetailTfootTd}>
                       <strong>
                         {invoice.totalDuration} {t('invoices.min')}
                       </strong>
-                    </td>
-                    <td className={INVOICE_DETAIL_TFOOT_TD}>
+                    </TableCell>
+                    <TableCell sx={pageLayoutSx.invoiceDetailTfootTd}>
                       <strong>{invoice.totalAmount.toFixed(2)} €</strong>
-                    </td>
+                    </TableCell>
                     {sortedSessions.some(s => s.notes) && (
-                      <td className={INVOICE_DETAIL_TFOOT_TD}></td>
+                      <TableCell sx={pageLayoutSx.invoiceDetailTfootTd} />
                     )}
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </Box>
+          </Box>
 
           {/* Actions */}
-          <div className={INVOICE_DETAIL_ACTIONS}>
+          <Box sx={pageLayoutSx.invoiceDetailActions}>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               onClick={() => invoice.id && onResave(invoice.id)}
             >
               {t('invoices.regenerate')}
             </Button>
             {invoice.savedPath && (
-              <Button type="button" variant="secondary" onClick={handleOpenEmailModal}>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                onClick={handleOpenEmailModal}
+              >
                 ✉️ {t('email.sendByEmail')}
               </Button>
             )}
             <Button
               type="button"
-              variant="danger"
+              variant="contained"
+              color="error"
               onClick={() => {
                 if (invoice.id) {
                   setConfirmDelete(true);
@@ -395,12 +416,12 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             >
               {t('common.delete')}
             </Button>
-            <Button type="button" variant="secondary" onClick={onClose}>
+            <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
               {t('common.close')}
             </Button>
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
       <ConfirmDialog
         isOpen={confirmDelete}
         title={t('invoices.deleteDetailTitle')}
@@ -434,7 +455,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           /* No refresh needed - invoice stores snapshot of sessions */
         }}
       />
-    </div>
+    </Box>
   );
 };
 

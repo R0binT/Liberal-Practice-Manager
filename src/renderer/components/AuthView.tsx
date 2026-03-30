@@ -1,25 +1,14 @@
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  AUTH_CARD,
-  AUTH_CARD_ACTIONS,
-  AUTH_CARD_BRAND,
-  AUTH_CARD_DESCRIPTION,
-  AUTH_CARD_MARK,
-  AUTH_CARD_PRODUCT_NAME,
-  AUTH_CARD_PRODUCT_TAGLINE,
-  AUTH_CARD_TITLE,
-  AUTH_SHELL,
-  AUTH_LOADING_ROW,
-  FORM_ERROR_TEXT,
-  VIEW_LOADING_SPINNER,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
+import { layoutSx } from '@/lib/layout-sx';
 
 import { MIN_APP_PASSWORD_LENGTH } from '../../shared/types';
-
-import { Button, FormInput } from './shared';
 
 type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
 type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
@@ -266,67 +255,80 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
   const renderBody = (): React.ReactNode => {
     if (authStatus === null) {
       return (
-        <div className={AUTH_LOADING_ROW}>
-          <div className={VIEW_LOADING_SPINNER} aria-hidden="true" />
+        <Box sx={layoutSx.authLoadingRow}>
+          <Box sx={layoutSx.viewLoadingSpinner} aria-hidden="true" />
           <span>{t('auth.checkingSecurity')}</span>
-        </div>
+        </Box>
       );
     }
     if (authStatus === 'uninitialized') {
       return (
         <>
-          <h1 className={AUTH_CARD_TITLE}>{t('auth.setupTitle')}</h1>
-          <p className={AUTH_CARD_DESCRIPTION}>
+          <Typography component="h1" variant="h5" sx={layoutSx.authCardTitle}>
+            {t('auth.setupTitle')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.authCardDescription}>
             {t('auth.setupDescription', { min: MIN_APP_PASSWORD_LENGTH })}
-          </p>
+          </Typography>
 
-          <FormInput
-            id="auth-setup-password"
-            name="auth-setup-password"
-            type="password"
-            autoComplete="new-password"
-            label={t('auth.passwordLabel')}
-            value={setupPassword}
-            onChange={event => setSetupPassword(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleSetupClick();
-              }
-            }}
-            aria-label={t('auth.passwordLabel')}
-          />
-          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, '-mt-2 mb-4')}>
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              id="auth-setup-password"
+              name="auth-setup-password"
+              type="password"
+              autoComplete="new-password"
+              label={t('auth.passwordLabel')}
+              value={setupPassword}
+              onChange={event => setSetupPassword(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void handleSetupClick();
+                }
+              }}
+              inputProps={{ 'aria-label': t('auth.passwordLabel') }}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
+          <Typography sx={{ ...layoutSx.authCardProductTagline, mt: -1, mb: 2 }}>
             {t('auth.passwordHint', { min: MIN_APP_PASSWORD_LENGTH })}
-          </p>
+          </Typography>
 
-          <FormInput
-            id="auth-setup-password-confirm"
-            name="auth-setup-password-confirm"
-            type="password"
-            autoComplete="new-password"
-            label={t('auth.passwordConfirmLabel')}
-            value={setupPasswordConfirm}
-            onChange={event => setSetupPasswordConfirm(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleSetupClick();
-              }
-            }}
-            aria-label={t('auth.passwordConfirmLabel')}
-          />
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              id="auth-setup-password-confirm"
+              name="auth-setup-password-confirm"
+              type="password"
+              autoComplete="new-password"
+              label={t('auth.passwordConfirmLabel')}
+              value={setupPasswordConfirm}
+              onChange={event => setSetupPasswordConfirm(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void handleSetupClick();
+                }
+              }}
+              inputProps={{ 'aria-label': t('auth.passwordConfirmLabel') }}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
 
           {formError ? (
-            <p className={FORM_ERROR_TEXT} role="alert">
+            <Typography component="p" role="alert" sx={layoutSx.formErrorText}>
               {formError}
-            </p>
+            </Typography>
           ) : null}
 
-          <div className={AUTH_CARD_ACTIONS}>
+          <Box sx={layoutSx.authCardActions}>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               aria-label={setupLabel}
               onClick={() => void handleSetupClick()}
               disabled={isActionPending}
@@ -336,21 +338,22 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
 
             {osUnlock?.supported ? (
               <>
-                <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-2')}>
+                <Typography sx={{ ...layoutSx.authCardProductTagline, mb: 1 }}>
                   {t('auth.setupWithOsDescription')}
-                </p>
+                </Typography>
                 {isOsSetupPending ? (
-                  <p
-                    className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-2')}
+                  <Typography
+                    sx={{ ...layoutSx.authCardProductTagline, mb: 1 }}
                     role="status"
                     aria-live="polite"
                   >
                     {t('auth.osUnlockWaitingForWindows')}
-                  </p>
+                  </Typography>
                 ) : null}
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outlined"
+                  color="secondary"
                   aria-label={t('auth.setupWithOsButton')}
                   onClick={() => void handleOsSetupClick()}
                   disabled={isActionPending}
@@ -359,51 +362,61 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
                 </Button>
               </>
             ) : null}
-          </div>
+          </Box>
         </>
       );
     }
     if (unlockFormatLoadFailed) {
       return (
         <>
-          <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
-          <p className={AUTH_CARD_DESCRIPTION}>{t('auth.unlockFormatLoadError')}</p>
-          <div className={AUTH_CARD_ACTIONS}>
+          <Typography component="h1" variant="h5" sx={layoutSx.authCardTitle}>
+            {t('auth.unlockTitle')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.authCardDescription}>
+            {t('auth.unlockFormatLoadError')}
+          </Typography>
+          <Box sx={layoutSx.authCardActions}>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               onClick={() => void onAuthStatusChange()}
               disabled={isActionPending}
             >
               {t('common.reload')}
             </Button>
-          </div>
+          </Box>
         </>
       );
     }
     if (unlockKeyFormat === null) {
       return (
-        <div className={AUTH_LOADING_ROW}>
-          <div className={VIEW_LOADING_SPINNER} aria-hidden="true" />
+        <Box sx={layoutSx.authLoadingRow}>
+          <Box sx={layoutSx.viewLoadingSpinner} aria-hidden="true" />
           <span>{t('auth.checkingSecurity')}</span>
-        </div>
+        </Box>
       );
     }
     if (unlockKeyFormat === 'none') {
       return (
         <>
-          <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
-          <p className={AUTH_CARD_DESCRIPTION}>{t('auth.unlockKeyStorageUnknown')}</p>
-          <div className={AUTH_CARD_ACTIONS}>
+          <Typography component="h1" variant="h5" sx={layoutSx.authCardTitle}>
+            {t('auth.unlockTitle')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.authCardDescription}>
+            {t('auth.unlockKeyStorageUnknown')}
+          </Typography>
+          <Box sx={layoutSx.authCardActions}>
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               onClick={() => void onAuthStatusChange()}
               disabled={isActionPending}
             >
               {t('common.reload')}
             </Button>
-          </div>
+          </Box>
         </>
       );
     }
@@ -418,45 +431,59 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           : t('auth.unlockDescriptionLegacy');
     return (
       <>
-        <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
-        <p className={AUTH_CARD_DESCRIPTION}>{description}</p>
+        <Typography component="h1" variant="h5" sx={layoutSx.authCardTitle}>
+          {t('auth.unlockTitle')}
+        </Typography>
+        <Typography component="p" sx={layoutSx.authCardDescription}>
+          {description}
+        </Typography>
         {osUnlock?.enabled && osUnlock.supported ? (
-          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-4')}>
+          <Typography sx={{ ...layoutSx.authCardProductTagline, mb: 2 }}>
             {unlockKeyFormat === 'password'
               ? t('auth.unlockWithOsOrPassword')
               : t('auth.unlockWithOsOnlyLegacy')}
-          </p>
+          </Typography>
         ) : null}
         {unlockKeyFormat === 'password' ? (
-          <FormInput
-            id="auth-unlock-password"
-            name="auth-unlock-password"
-            type="password"
-            autoComplete="current-password"
-            label={t('auth.passwordLabel')}
-            value={unlockPassword}
-            onChange={event => setUnlockPassword(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') void handleUnlockClick();
-            }}
-            aria-label={t('auth.passwordLabel')}
-          />
+          <Box sx={layoutSx.formGroup}>
+            <TextField
+              id="auth-unlock-password"
+              name="auth-unlock-password"
+              type="password"
+              autoComplete="current-password"
+              label={t('auth.passwordLabel')}
+              value={unlockPassword}
+              onChange={event => setUnlockPassword(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter') void handleUnlockClick();
+              }}
+              inputProps={{ 'aria-label': t('auth.passwordLabel') }}
+              fullWidth
+              variant="outlined"
+              margin="none"
+            />
+          </Box>
         ) : null}
         {formError ? (
-          <p className={cn(FORM_ERROR_TEXT, 'mb-4')} role="alert">
+          <Typography component="p" role="alert" sx={{ ...layoutSx.formErrorText, mb: 2 }}>
             {formError}
-          </p>
+          </Typography>
         ) : null}
         {isOsUnlockPending ? (
-          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-4')} role="status" aria-live="polite">
+          <Typography
+            sx={{ ...layoutSx.authCardProductTagline, mb: 2 }}
+            role="status"
+            aria-live="polite"
+          >
             {t('auth.osUnlockWaitingForWindows')}
-          </p>
+          </Typography>
         ) : null}
-        <div className={cn(AUTH_CARD_ACTIONS, 'gap-3')}>
+        <Box sx={{ ...layoutSx.authCardActions, gap: 1.5 }}>
           {osUnlock?.enabled && osUnlock.supported ? (
             <Button
               type="button"
-              variant={showPrimaryUnlock ? 'secondary' : 'primary'}
+              variant={showPrimaryUnlock ? 'outlined' : 'contained'}
+              color={showPrimaryUnlock ? 'secondary' : 'primary'}
               aria-label={t('auth.unlockWithOsButton')}
               onClick={() => void handleOsUnlockClick()}
               disabled={isActionPending}
@@ -467,7 +494,8 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           {showPrimaryUnlock ? (
             <Button
               type="button"
-              variant="primary"
+              variant="contained"
+              color="primary"
               aria-label={unlockLabel}
               onClick={() => void handleUnlockClick()}
               disabled={isActionPending}
@@ -475,24 +503,24 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
               {unlockLabel}
             </Button>
           ) : null}
-        </div>
+        </Box>
       </>
     );
   };
 
   return (
-    <div className={AUTH_SHELL} aria-label={t('auth.ariaLabel')}>
-      <article className={AUTH_CARD}>
-        <div className={AUTH_CARD_BRAND}>
-          <div className={AUTH_CARD_MARK} aria-hidden="true" />
-          <div>
-            <p className={AUTH_CARD_PRODUCT_NAME}>{t('app.productName')}</p>
-            <p className={AUTH_CARD_PRODUCT_TAGLINE}>{t('app.tagline')}</p>
-          </div>
-        </div>
+    <Box sx={layoutSx.authShell} aria-label={t('auth.ariaLabel')}>
+      <Paper component="article" elevation={3} sx={layoutSx.authCard}>
+        <Box sx={layoutSx.authCardBrand}>
+          <Box sx={layoutSx.authCardMark} aria-hidden="true" />
+          <Box>
+            <Typography sx={layoutSx.authCardProductName}>{t('app.productName')}</Typography>
+            <Typography sx={layoutSx.authCardProductTagline}>{t('app.tagline')}</Typography>
+          </Box>
+        </Box>
         {renderBody()}
-      </article>
-    </div>
+      </Paper>
+    </Box>
   );
 };
 

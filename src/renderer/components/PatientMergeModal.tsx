@@ -1,9 +1,10 @@
+import Button from '@mui/material/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Patient } from '../../shared/types';
 
-import { Modal, Button } from './shared';
+import { Modal } from './shared';
 
 interface PatientMergeModalProps {
   isOpen: boolean;
@@ -35,10 +36,10 @@ const PatientMergeModal: React.FC<PatientMergeModalProps> = ({
       title={t('import.mergePatient.title')}
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onCancel}>
+          <Button type="button" variant="outlined" color="secondary" onClick={onCancel}>
             {t('common.no')}
           </Button>
-          <Button type="button" variant="primary" onClick={onConfirm}>
+          <Button type="button" variant="contained" color="primary" onClick={onConfirm}>
             {t('common.yes')}
           </Button>
         </>

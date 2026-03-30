@@ -1,9 +1,10 @@
+import Button from '@mui/material/Button';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { MissingAppointmentFromImport } from '../../shared/types';
 
-import { Modal, Button } from './shared';
+import { Modal } from './shared';
 
 type Choice = 'keep' | 'delete';
 
@@ -76,12 +77,13 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
       maxWidth="560px"
       footer={
         <>
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button
             type="button"
-            variant={deleteCount > 0 ? 'danger' : 'primary'}
+            variant="contained"
+            color={deleteCount > 0 ? 'error' : 'primary'}
             onClick={handleValidate}
           >
             {deleteCount > 0
@@ -168,17 +170,19 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
               <span style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
                 <Button
                   type="button"
-                  variant={choice === 'keep' ? 'primary' : 'secondary'}
+                  variant={choice === 'keep' ? 'contained' : 'outlined'}
+                  color={choice === 'keep' ? 'primary' : 'secondary'}
                   onClick={() => setChoice(apt.id, 'keep')}
-                  style={{ fontSize: '0.85rem', padding: '0.35rem 0.6rem' }}
+                  sx={{ fontSize: '0.85rem', py: 0.5, px: 0.75 }}
                 >
                   {t('settings.import.missingAppointments.keep')}
                 </Button>
                 <Button
                   type="button"
-                  variant={choice === 'delete' ? 'danger' : 'secondary'}
+                  variant={choice === 'delete' ? 'contained' : 'outlined'}
+                  color={choice === 'delete' ? 'error' : 'secondary'}
                   onClick={() => setChoice(apt.id, 'delete')}
-                  style={{ fontSize: '0.85rem', padding: '0.35rem 0.6rem' }}
+                  sx={{ fontSize: '0.85rem', py: 0.5, px: 0.75 }}
                 >
                   {t('settings.import.missingAppointments.delete')}
                 </Button>
