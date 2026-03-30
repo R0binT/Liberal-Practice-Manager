@@ -24,6 +24,7 @@ Please be respectful and constructive in all interactions (issues, pull requests
 3. **Install dependencies**: `npm install`.
 4. **Make your changes** and ensure:
    - `npm run check` passes (lint + format check).
+   - For a full gate before opening a PR, run `npm run check:all` (adds tests and `tsc --noEmit`).
    - Code follows existing style (ESLint + Prettier).
 5. **Commit** with clear messages (e.g. "fix: validate file path in shell handler").
 6. **Push** to your fork and open a Pull Request against `main`.
@@ -36,6 +37,7 @@ Please be respectful and constructive in all interactions (issues, pull requests
 - **Lint**: `npm run lint` / `npm run lint:fix`.
 - **Format**: `npm run format` / `npm run format:check`.
 - **Full check**: `npm run check`.
+- **CI-equivalent check**: `npm run check:all` (lint, format, Jest with coverage, TypeScript).
 - **Seed test data**: `npm run seed`.
 - **Wipe data**: `npm run wipe`.
 

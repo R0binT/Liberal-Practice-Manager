@@ -22,13 +22,14 @@ Data is stored locally in a SQLite database (`facturation.db` in the app's user 
 - **React** — UI (components, lazy-loaded views, i18next for translations).
 - **TypeScript** — Typing across the project.
 - **Vite** — Build (main, preload, renderer) via Electron Forge (Vite plugin).
+- **Native modules** — `better-sqlite3` and `keytar` are rebuilt for Electron on install. Packaged builds use Electron Forge’s **auto-unpack natives** plugin so `.node` binaries load correctly from the ASAR bundle.
 - **SQLite** (better-sqlite3) — Local database (facturation.db).
 - **PDFKit** — Invoice and quote PDF generation (fallback engine).
 - **LaTeX / TinyTeX** — Primary PDF engine for professional-quality output. Automatically installed via `postinstall`. Falls back to PDFKit if unavailable.
 - **Nodemailer** — Email sending with Gmail OAuth2 authentication.
 - **ExcelJS** — Used on the main process for data import.
 - **date-fns** — Date manipulation and formatting.
-- **ESLint & Prettier** — Linting and formatting.
+- **ESLint & Prettier** — Linting and formatting (TypeScript, React, `react-hooks`, import ordering, Prettier integration).
 
 ## Prerequisites
 
@@ -63,7 +64,7 @@ These secrets are also configured in GitHub Actions for CI builds (see `GOOGLE_C
 | `npm start`            | Run the app in development mode                                          |
 | `npm run dev`          | Run in development mode with database reset                              |
 | `npm run seed`         | Populate the database with sample data                                   |
-| `npm run wipe`         | Delete `facturation.db` in all known user data folders (see docs)       |
+| `npm run wipe`         | Delete `facturation.db` in known user data folders (paths logged by the script; see `scripts/wipe.ts`) |
 | `npm run reset-app-data -- --yes` | Factory reset: remove entire app user data dirs (+ keytar hint) |
 | `npm run import-from-json` | Import data from a JSON file                                         |
 | `npm run lint`         | ESLint check                                                             |
@@ -71,11 +72,16 @@ These secrets are also configured in GitHub Actions for CI builds (see `GOOGLE_C
 | `npm run format`       | Prettier formatting                                                      |
 | `npm run format:check` | Check formatting                                                         |
 | `npm run check`        | Lint + format:check                                                      |
-| `npm run rebuild`      | Rebuild native modules (better-sqlite3) for Electron                     |
+| `npm run test`         | Run Jest unit tests locally                                              |
+| `npm run test:ci`      | Jest in CI mode with coverage (used by `check:all`)                      |
+| `npm run check:all`    | Lint, format check, tests, and TypeScript `noEmit` (recommended before a PR) |
+| `npm run rebuild`      | Rebuild native modules (`better-sqlite3`, `keytar`) for Electron       |
 | `npm run install-tinytex` | Manually install TinyTeX for LaTeX PDF generation                     |
 | `npm run verify-setup` | Verify the setup wizard configuration                                    |
 
 ## Build
+
+Native addons (`better-sqlite3`, `keytar`) must match the Electron ABI. `npm install` runs `electron-rebuild`; packaged apps rely on Forge’s **auto-unpack natives** configuration in `forge.config.ts`.
 
 - **Windows (WiX installer)**  
   WiX Toolset must be installed. Then:
@@ -149,7 +155,6 @@ src/
 │   │   ├── email/           # Email sending (nodemailer) + Gmail OAuth2 authentication
 │   │   ├── import/          # Doctolib import (CSV)
 │   │   └── pdf/             # PDF generation (LaTeX primary, PDFKit fallback)
-│   ├── scripts/             # seed.ts, wipe.ts
 │   └── utils/               # logger, errors, window (window creation, context menu)
 ├── preload/
 │   └── preload.ts           # Secure API exposure to the renderer
@@ -175,6 +180,8 @@ src/
 └── shared/
     └── types/               # Shared types (patient, billing, invoice, quote, practitioner, email, gdpr, pdf, common)
 ```
+
+At the **repository root**, `scripts/` holds `seed.ts`, `wipe.ts`, JSON import/reset, TinyTeX install, WiX/release automation, and optional `layout-div-to-box.mjs` for layout migrations (see `package.json` `scripts` for entry points).
 
 - **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (Gmail OAuth2), GDPR audit, Doctolib import.
 - **Preload**: bridge between main and renderer via `window.electronAPI`.
