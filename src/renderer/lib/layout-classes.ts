@@ -87,6 +87,9 @@ export const MODAL_HEADER = cn(
 
 export const MODAL_BODY = 'flex-1 overflow-y-auto p-[var(--modal-padding)]';
 
+/** Form layout inside {@link MODAL_BODY} (replaces legacy `.form` in index.css). */
+export const MODAL_INLINE_FORM = 'flex w-full min-w-0 flex-col gap-4';
+
 export const MODAL_FOOTER = cn(
   'flex justify-end gap-[var(--spacing-sm)] border-t-2 border-border bg-[var(--color-bg-tertiary)]',
   'px-[var(--spacing-xl)] py-[var(--spacing-lg)] [&_button]:min-w-[120px]'

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_GROUP, FORM_ROW } from '@/lib/layout-classes';
+import { FORM_GROUP, FORM_ROW, MODAL_INLINE_FORM } from '@/lib/layout-classes';
 
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -128,7 +128,7 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
       title={t('appointments.newAppointment')}
       footer={footer}
     >
-      <form id="create-appointment-form" onSubmit={handleSubmit} className="form">
+      <form id="create-appointment-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
         {patients && patients.length > 0 && !defaultPatientId ? (
           <FormSelect
             name="patientId"

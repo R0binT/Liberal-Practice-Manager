@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_GROUP, FORM_ROW, FORM_SECTION } from '@/lib/layout-classes';
+import { FORM_GROUP, FORM_ROW, FORM_SECTION, MODAL_INLINE_FORM } from '@/lib/layout-classes';
 
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -177,20 +177,11 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             borderRadius: 'var(--radius-md, 6px)',
           }}
         >
-          <label
-            className="form-label"
-            style={{
-              fontSize: '0.75rem',
-              color: 'var(--color-text-muted, #666)',
-              marginBottom: '0.25rem',
-            }}
-          >
-            {t('common.patient')}
-          </label>
+          <label className="mb-1 block text-xs text-muted">{t('common.patient')}</label>
           <div style={{ fontWeight: 600, fontSize: '1rem' }}>{patientName}</div>
         </div>
       )}
-      <form id="edit-appointment-form" onSubmit={handleSubmit} className="form">
+      <form id="edit-appointment-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
         <div className={FORM_ROW}>
           <DateTimePicker
             id="edit-appointment-datetime"

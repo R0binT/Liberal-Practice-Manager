@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MODAL_INLINE_FORM } from '@/lib/layout-classes';
+
 import { PaymentMethod } from '../../shared/types';
 
 import { Modal, Button, DatePicker, FormSelect } from './shared';
@@ -68,7 +70,7 @@ const PaymentSelectionModal: React.FC<PaymentSelectionModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('invoices.markAsPaid')} footer={footer}>
-      <form id="payment-selection-form" onSubmit={handleSubmit} className="form">
+      <form id="payment-selection-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
         <FormSelect
           name="paymentMethod"
           id="payment-method-select"

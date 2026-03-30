@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_ROW } from '@/lib/layout-classes';
+import { FORM_ROW, MODAL_INLINE_FORM } from '@/lib/layout-classes';
 
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -173,7 +173,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
       footer={footer}
       maxWidth="800px"
     >
-      <form id="patient-form" onSubmit={handleSubmit} className="form">
+      <form id="patient-form" onSubmit={handleSubmit} className={MODAL_INLINE_FORM}>
         <div className={FORM_ROW}>
           <FormInput
             type="text"
