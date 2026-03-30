@@ -118,6 +118,11 @@ export const FORM_ROW = 'grid grid-cols-1 gap-4 md:grid-cols-2';
 
 export const FORM_ACTIONS = 'mt-[var(--spacing-xl)] flex gap-[var(--spacing-md)]';
 
+/** Reset/clear row in appointments filter sidebar (replaces nested `.filters-content .form-actions`) */
+export const FILTERS_FORM_ACTIONS = cn(
+  'mt-2 flex gap-[var(--spacing-md)] border-t border-border pt-4'
+);
+
 export const FORM_CARD = cn(
   'w-full max-w-full rounded-[var(--card-border-radius)] p-[var(--card-padding)] shadow-[var(--card-shadow)]'
 );
@@ -292,3 +297,5 @@ export const PAYMENT_STATUS_BADGE_UNPAID =
 
 export const PAYMENT_METHOD_BADGE =
   'inline-block rounded-xl bg-[#e7f3ff] px-3 py-1 text-[0.8rem] font-medium text-[#004085]';
+
+export * from './page-layout-classes';

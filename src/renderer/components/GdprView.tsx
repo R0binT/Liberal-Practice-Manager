@@ -1,6 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  FORM_CONTROL,
+  GDPR_ACTIONS,
+  GDPR_AUDIT_TABLE,
+  GDPR_AUDIT_TD,
+  GDPR_AUDIT_TH,
+  GDPR_AUDIT_TR,
+  GDPR_CONTAINER,
+  GDPR_FORM_GROUP,
+  GDPR_INFO_CARD,
+  GDPR_PRIVACY_POLICY,
+  GDPR_PRIVACY_POLICY_H4,
+  GDPR_PRIVACY_POLICY_P,
+  GDPR_PRIVACY_POLICY_UL,
+  GDPR_RETENTION_NUMBER_INPUT,
+  GDPR_RETENTION_ROW,
+  GDPR_RETENTION_SETTINGS,
+  GDPR_SECTION,
+  GDPR_TAB,
+  GDPR_TAB_ACTIVE,
+  GDPR_TABS,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type {
   AuditLogEntry,
   RetentionPreview,
@@ -12,7 +39,6 @@ import { DEFAULT_RETENTION_SETTINGS } from '../../shared/types/gdpr';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import { Button } from './shared';
-import '../styles/gdpr.css';
 
 type GdprTab = 'privacy' | 'audit' | 'retention' | 'dpia' | 'ropa';
 
@@ -177,17 +203,18 @@ const GdprView: React.FC = () => {
   ];
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('gdpr.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('gdpr.title')}</h2>
       </div>
 
-      <div className="gdpr-container">
-        <div className="gdpr-tabs">
+      <div className={GDPR_CONTAINER}>
+        <div className={GDPR_TABS}>
           {tabs.map(tab => (
             <button
               key={tab.id}
-              className={`gdpr-tab ${activeTab === tab.id ? 'active' : ''}`}
+              type="button"
+              className={cn(GDPR_TAB, activeTab === tab.id && GDPR_TAB_ACTIVE)}
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
@@ -197,29 +224,29 @@ const GdprView: React.FC = () => {
 
         {/* Privacy Policy Tab */}
         {activeTab === 'privacy' && (
-          <div className="gdpr-section">
-            <div className="gdpr-privacy-policy">
-              <h4>{t('gdpr.privacy.dataCollected.title')}</h4>
-              <p>{t('gdpr.privacy.dataCollected.description')}</p>
-              <ul>
+          <div className={GDPR_SECTION}>
+            <div className={GDPR_PRIVACY_POLICY}>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.dataCollected.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.dataCollected.description')}</p>
+              <ul className={GDPR_PRIVACY_POLICY_UL}>
                 <li>{t('gdpr.privacy.dataCollected.identity')}</li>
                 <li>{t('gdpr.privacy.dataCollected.contact')}</li>
                 <li>{t('gdpr.privacy.dataCollected.health')}</li>
                 <li>{t('gdpr.privacy.dataCollected.billing')}</li>
               </ul>
 
-              <h4>{t('gdpr.privacy.purpose.title')}</h4>
-              <p>{t('gdpr.privacy.purpose.description')}</p>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.purpose.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.purpose.description')}</p>
 
-              <h4>{t('gdpr.privacy.legalBasis.title')}</h4>
-              <p>{t('gdpr.privacy.legalBasis.description')}</p>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.legalBasis.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.legalBasis.description')}</p>
 
-              <h4>{t('gdpr.privacy.retention.title')}</h4>
-              <p>{t('gdpr.privacy.retention.description')}</p>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.retention.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.retention.description')}</p>
 
-              <h4>{t('gdpr.privacy.rights.title')}</h4>
-              <p>{t('gdpr.privacy.rights.description')}</p>
-              <ul>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.rights.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.rights.description')}</p>
+              <ul className={GDPR_PRIVACY_POLICY_UL}>
                 <li>{t('gdpr.privacy.rights.access')}</li>
                 <li>{t('gdpr.privacy.rights.rectification')}</li>
                 <li>{t('gdpr.privacy.rights.erasure')}</li>
@@ -228,32 +255,32 @@ const GdprView: React.FC = () => {
                 <li>{t('gdpr.privacy.rights.objection')}</li>
               </ul>
 
-              <h4>{t('gdpr.privacy.security.title')}</h4>
-              <p>{t('gdpr.privacy.security.description')}</p>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.security.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.security.description')}</p>
 
-              <h4>{t('gdpr.privacy.thirdParty.title')}</h4>
-              <p>{t('gdpr.privacy.thirdParty.description')}</p>
+              <h4 className={GDPR_PRIVACY_POLICY_H4}>{t('gdpr.privacy.thirdParty.title')}</h4>
+              <p className={GDPR_PRIVACY_POLICY_P}>{t('gdpr.privacy.thirdParty.description')}</p>
             </div>
           </div>
         )}
 
         {/* Audit Log Tab */}
         {activeTab === 'audit' && (
-          <div className="gdpr-section">
+          <div className={GDPR_SECTION}>
             <p
               style={{ marginBottom: '1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}
             >
               {t('gdpr.audit.description', { count: auditLogCount })}
             </p>
             <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-              <table className="gdpr-audit-table">
+              <table className={GDPR_AUDIT_TABLE}>
                 <thead>
                   <tr>
-                    <th>{t('gdpr.audit.timestamp')}</th>
-                    <th>{t('gdpr.audit.action')}</th>
-                    <th>{t('gdpr.audit.entityType')}</th>
-                    <th>{t('gdpr.audit.entityId')}</th>
-                    <th>{t('gdpr.audit.details')}</th>
+                    <th className={GDPR_AUDIT_TH}>{t('gdpr.audit.timestamp')}</th>
+                    <th className={GDPR_AUDIT_TH}>{t('gdpr.audit.action')}</th>
+                    <th className={GDPR_AUDIT_TH}>{t('gdpr.audit.entityType')}</th>
+                    <th className={GDPR_AUDIT_TH}>{t('gdpr.audit.entityId')}</th>
+                    <th className={GDPR_AUDIT_TH}>{t('gdpr.audit.details')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -261,6 +288,7 @@ const GdprView: React.FC = () => {
                     <tr>
                       <td
                         colSpan={5}
+                        className={GDPR_AUDIT_TD}
                         style={{
                           textAlign: 'center',
                           padding: '2rem',
@@ -272,20 +300,22 @@ const GdprView: React.FC = () => {
                     </tr>
                   ) : (
                     auditLog.map(entry => (
-                      <tr key={entry.id}>
-                        <td>{new Date(entry.timestamp).toLocaleString()}</td>
-                        <td>
+                      <tr key={entry.id} className={GDPR_AUDIT_TR}>
+                        <td className={GDPR_AUDIT_TD}>
+                          {new Date(entry.timestamp).toLocaleString()}
+                        </td>
+                        <td className={GDPR_AUDIT_TD}>
                           {t(`gdpr.audit.actions.${entry.action}`, {
                             defaultValue: entry.action,
                           })}
                         </td>
-                        <td>
+                        <td className={GDPR_AUDIT_TD}>
                           {t(`gdpr.audit.entityTypes.${entry.entityType}`, {
                             defaultValue: entry.entityType,
                           })}
                         </td>
-                        <td>{entry.entityId ?? '-'}</td>
-                        <td>{entry.details ?? '-'}</td>
+                        <td className={GDPR_AUDIT_TD}>{entry.entityId ?? '-'}</td>
+                        <td className={GDPR_AUDIT_TD}>{entry.details ?? '-'}</td>
                       </tr>
                     ))
                   )}
@@ -329,10 +359,10 @@ const GdprView: React.FC = () => {
 
         {/* Retention Tab */}
         {activeTab === 'retention' && (
-          <div className="gdpr-section">
-            <div className="gdpr-info-card">{t('gdpr.retention.description')}</div>
-            <div className="gdpr-retention-settings">
-              <div className="gdpr-retention-row">
+          <div className={GDPR_SECTION}>
+            <div className={GDPR_INFO_CARD}>{t('gdpr.retention.description')}</div>
+            <div className={GDPR_RETENTION_SETTINGS}>
+              <div className={GDPR_RETENTION_ROW}>
                 <label>{t('gdpr.retention.enabled')}</label>
                 <label className="toggle-switch">
                   <input
@@ -343,11 +373,12 @@ const GdprView: React.FC = () => {
                   <span className="toggle-slider"></span>
                 </label>
               </div>
-              <div className="gdpr-retention-row">
+              <div className={GDPR_RETENTION_ROW}>
                 <label>{t('gdpr.retention.patientMonths')}</label>
                 <input
                   type="number"
                   min={1}
+                  className={GDPR_RETENTION_NUMBER_INPUT}
                   value={retention.patientRetentionMonths}
                   onChange={e =>
                     setRetention(prev => ({
@@ -357,11 +388,12 @@ const GdprView: React.FC = () => {
                   }
                 />
               </div>
-              <div className="gdpr-retention-row">
+              <div className={GDPR_RETENTION_ROW}>
                 <label>{t('gdpr.retention.invoiceMonths')}</label>
                 <input
                   type="number"
                   min={1}
+                  className={GDPR_RETENTION_NUMBER_INPUT}
                   value={retention.invoiceRetentionMonths}
                   onChange={e =>
                     setRetention(prev => ({
@@ -371,11 +403,12 @@ const GdprView: React.FC = () => {
                   }
                 />
               </div>
-              <div className="gdpr-retention-row">
+              <div className={GDPR_RETENTION_ROW}>
                 <label>{t('gdpr.retention.auditMonths')}</label>
                 <input
                   type="number"
                   min={1}
+                  className={GDPR_RETENTION_NUMBER_INPUT}
                   value={retention.auditLogRetentionMonths}
                   onChange={e =>
                     setRetention(prev => ({
@@ -394,7 +427,7 @@ const GdprView: React.FC = () => {
               )}
             </div>
 
-            <div className="gdpr-info-card">
+            <div className={GDPR_INFO_CARD}>
               <h4 style={{ margin: 0 }}>{t('gdpr.retention.previewTitle')}</h4>
               <p style={{ marginBottom: 0 }}>
                 {t('gdpr.retention.previewExpiredPatients', {
@@ -413,7 +446,7 @@ const GdprView: React.FC = () => {
               </p>
             </div>
 
-            <div className="gdpr-actions">
+            <div className={GDPR_ACTIONS}>
               <Button type="button" variant="primary" onClick={saveRetention}>
                 {t('common.save')}
               </Button>
@@ -428,8 +461,8 @@ const GdprView: React.FC = () => {
 
         {/* DPIA Tab */}
         {activeTab === 'dpia' && (
-          <div className="gdpr-section">
-            <div className="gdpr-info-card">{t('gdpr.dpia.description')}</div>
+          <div className={GDPR_SECTION}>
+            <div className={GDPR_INFO_CARD}>{t('gdpr.dpia.description')}</div>
             {dpia.lastUpdated && (
               <p
                 style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}
@@ -460,10 +493,11 @@ const GdprView: React.FC = () => {
               { key: 'riskAssessment', label: t('gdpr.dpia.riskAssessment'), textarea: true },
               { key: 'riskMitigation', label: t('gdpr.dpia.riskMitigation'), textarea: true },
             ].map(field => (
-              <div key={field.key} className="gdpr-form-group">
+              <div key={field.key} className={GDPR_FORM_GROUP}>
                 <label>{field.label}</label>
                 {field.textarea ? (
                   <textarea
+                    className={FORM_CONTROL}
                     value={(dpia as Record<string, string>)[field.key] || ''}
                     onChange={e => setDpia(prev => ({ ...prev, [field.key]: e.target.value }))}
                     rows={3}
@@ -471,13 +505,14 @@ const GdprView: React.FC = () => {
                 ) : (
                   <input
                     type="text"
+                    className={FORM_CONTROL}
                     value={(dpia as Record<string, string>)[field.key] || ''}
                     onChange={e => setDpia(prev => ({ ...prev, [field.key]: e.target.value }))}
                   />
                 )}
               </div>
             ))}
-            <div className="gdpr-actions">
+            <div className={GDPR_ACTIONS}>
               <Button type="button" variant="primary" onClick={saveDpia}>
                 {t('common.save')}
               </Button>
@@ -487,8 +522,8 @@ const GdprView: React.FC = () => {
 
         {/* ROPA Tab */}
         {activeTab === 'ropa' && (
-          <div className="gdpr-section">
-            <div className="gdpr-info-card">{t('gdpr.ropa.description')}</div>
+          <div className={GDPR_SECTION}>
+            <div className={GDPR_INFO_CARD}>{t('gdpr.ropa.description')}</div>
             {ropa.lastUpdated && (
               <p
                 style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}
@@ -505,16 +540,17 @@ const GdprView: React.FC = () => {
               { key: 'dpoName', label: t('gdpr.ropa.dpoName') },
               { key: 'dpoContact', label: t('gdpr.ropa.dpoContact') },
             ].map(field => (
-              <div key={field.key} className="gdpr-form-group">
+              <div key={field.key} className={GDPR_FORM_GROUP}>
                 <label>{field.label}</label>
                 <input
                   type="text"
+                  className={FORM_CONTROL}
                   value={(ropa as Record<string, string>)[field.key] || ''}
                   onChange={e => setRopa(prev => ({ ...prev, [field.key]: e.target.value }))}
                 />
               </div>
             ))}
-            <div className="gdpr-actions">
+            <div className={GDPR_ACTIONS}>
               <Button type="button" variant="primary" onClick={saveRopa}>
                 {t('common.save')}
               </Button>

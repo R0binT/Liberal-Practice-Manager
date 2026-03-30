@@ -1,6 +1,68 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  APPOINTMENT_CHECKBOX_CHECKBOX,
+  APPOINTMENT_CHECKBOX_CONTENT,
+  APPOINTMENT_CHECKBOX_ITEM,
+  APPOINTMENT_CHECKBOX_ITEM_BILLED,
+  APPOINTMENT_CHECKBOX_ITEM_SELECTED,
+  APPOINTMENT_INVOICE_INFO,
+  APPOINTMENT_META,
+  APPOINTMENT_PRICE,
+  BILLED_BADGE,
+  BILLING_CONTAINER,
+  BILLING_GENERATE_SECTION,
+  BILLING_SELECTION_SIDEBAR,
+  FORM_GROUP,
+  FORM_ROW,
+  INVOICE_BADGE,
+  INVOICE_PREVIEW,
+  INVOICE_PREVIEW_COL_AMOUNT,
+  INVOICE_PREVIEW_COL_DATE,
+  INVOICE_PREVIEW_COL_DESC,
+  INVOICE_PREVIEW_COL_PRICE,
+  INVOICE_PREVIEW_CONTENT,
+  INVOICE_PREVIEW_DATE,
+  INVOICE_PREVIEW_DATE_LABEL,
+  INVOICE_PREVIEW_DATE_VALUE,
+  INVOICE_PREVIEW_EMITTER,
+  INVOICE_PREVIEW_EMITTER_EMAIL,
+  INVOICE_PREVIEW_EMITTER_NAME,
+  INVOICE_PREVIEW_EMITTER_TEXT,
+  INVOICE_PREVIEW_FOOTER,
+  INVOICE_PREVIEW_FOOTER_ITEM,
+  INVOICE_PREVIEW_HEADER,
+  INVOICE_PREVIEW_NUMBER,
+  INVOICE_PREVIEW_PAYMENT_CONDITIONS,
+  INVOICE_PREVIEW_PAYMENT_CONDITIONS_TEXT,
+  INVOICE_PREVIEW_PAYMENT_CONDITIONS_TITLE,
+  INVOICE_PREVIEW_RECIPIENT,
+  INVOICE_PREVIEW_RECIPIENT_NAME,
+  INVOICE_PREVIEW_RECIPIENT_TEXT,
+  INVOICE_PREVIEW_RECIPIENT_TOP_INFO,
+  INVOICE_PREVIEW_SECTION_TITLE,
+  INVOICE_PREVIEW_SIGNATURE,
+  INVOICE_PREVIEW_TABLE_BODY,
+  INVOICE_PREVIEW_TABLE_CONTAINER,
+  INVOICE_PREVIEW_TABLE_HEADER,
+  INVOICE_PREVIEW_TABLE_ROW,
+  INVOICE_PREVIEW_TOTAL,
+  INVOICE_PREVIEW_TOTAL_LABEL,
+  INVOICE_PREVIEW_TOTAL_VALUE,
+  INVOICE_PREVIEW_TVA,
+  INVOICE_PREVIEW_TWO_COLUMNS,
+  PAYMENT_STATUS_BADGE,
+  PAYMENT_STATUS_BADGE_PAID,
+  SESSION_TOTAL,
+  SESSIONS_PREVIEW,
+  FORM_CARD,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
@@ -653,15 +715,15 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   const paymentConditions = generatePaymentConditions(t, sortedSessions, i18n.language);
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('billing.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('billing.title')}</h2>
       </div>
-      <div className="billing-container">
-        <div className="billing-selection-sidebar">
+      <div className={BILLING_CONTAINER}>
+        <div className={BILLING_SELECTION_SIDEBAR}>
           <h3>{t('billing.recipient')}</h3>
-          <form className="form">
-            <div className="form-group">
+          <form className={FORM_CARD}>
+            <div className={FORM_GROUP}>
               <label>{t('quotes.recipientMode')}</label>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                 <label
@@ -732,7 +794,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   emptyMessage={t('patients.noPatients')}
                 />
                 {selectedPatientId && (
-                  <div className="form-group">
+                  <div className={FORM_GROUP}>
                     <label>{t('quotes.displayFieldsLabel')}</label>
                     <div
                       style={{
@@ -781,7 +843,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               </>
             ) : (
               <>
-                <div className="form-group">
+                <div className={FORM_GROUP}>
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
                   <textarea
                     id="manual-name"
@@ -791,7 +853,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     placeholder={t('quotes.recipientNamePlaceholder')}
                   />
                 </div>
-                <div className="form-group">
+                <div className={FORM_GROUP}>
                   <label htmlFor="manual-address">{t('patients.address')}</label>
                   <input
                     type="text"
@@ -803,8 +865,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     placeholder={t('patients.address')}
                   />
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
+                <div className={FORM_ROW}>
+                  <div className={FORM_GROUP}>
                     <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
                     <input
                       type="text"
@@ -816,7 +878,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                       placeholder={t('patients.postalCode')}
                     />
                   </div>
-                  <div className="form-group">
+                  <div className={FORM_GROUP}>
                     <label htmlFor="manual-city">{t('patients.city')}</label>
                     <input
                       type="text"
@@ -839,7 +901,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               onChange={setRecipientTopInfo}
               rows={3}
             />
-            <div className="form-row">
+            <div className={FORM_ROW}>
               <DatePicker
                 id="period-start"
                 name="period-start"
@@ -855,7 +917,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 onChange={e => setPeriodEnd(e.target.value)}
               />
             </div>
-            <div className="sessions-preview">
+            <div className={SESSIONS_PREVIEW}>
               {recipientMode === 'patient' && !selectedPatientId ? (
                 <EmptyState variant="inline" description={t('billing.selectPatient')} />
               ) : (
@@ -961,7 +1023,11 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         return (
                           <div
                             key={appointment.id}
-                            className={`appointment-checkbox-item ${isSelected ? 'selected' : ''} ${isBilled ? 'billed' : ''}`}
+                            className={cn(
+                              APPOINTMENT_CHECKBOX_ITEM,
+                              isSelected && APPOINTMENT_CHECKBOX_ITEM_SELECTED,
+                              isBilled && APPOINTMENT_CHECKBOX_ITEM_BILLED
+                            )}
                             onClick={() => appointment.id && toggleAppointment(appointment.id)}
                             onContextMenu={e =>
                               appointment.id && handleContextMenu(e, appointment.id)
@@ -972,9 +1038,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                               checked={isSelected}
                               onChange={() => appointment.id && toggleAppointment(appointment.id)}
                               onClick={e => e.stopPropagation()}
-                              style={{ width: '18px', height: '18px' }}
+                              className={APPOINTMENT_CHECKBOX_CHECKBOX}
                             />
-                            <div className="appointment-checkbox-content">
+                            <div className={APPOINTMENT_CHECKBOX_CONTENT}>
                               <div
                                 style={{
                                   display: 'flex',
@@ -985,40 +1051,42 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                               >
                                 <strong>{formattedDate}</strong>
                                 {appointment.cancelled && (
-                                  <span
-                                    className="payment-status-badge"
-                                    style={{ backgroundColor: '#dc3545', color: 'white' }}
-                                  >
+                                  <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                                     {t('appointments.cancelled')}
                                   </span>
                                 )}
                                 {!appointment.cancelled &&
                                   appointment.paymentStatus === PaymentStatus.PAID && (
-                                    <span className="payment-status-badge paid">
+                                    <span
+                                      className={cn(
+                                        PAYMENT_STATUS_BADGE,
+                                        PAYMENT_STATUS_BADGE_PAID
+                                      )}
+                                    >
                                       {t('invoices.paid')}
                                     </span>
                                   )}
                                 {isBilled && (
                                   <span
-                                    className="billed-badge"
+                                    className={BILLED_BADGE}
                                     title={t('invoices.billedIn', { count: invoiceInfo!.length })}
                                   >
                                     ✓ {t('invoices.billed')}
                                   </span>
                                 )}
                               </div>
-                              <div className="appointment-meta">
+                              <div className={APPOINTMENT_META}>
                                 <span>
                                   {t('common.duration')}: {appointment.duration} {t('invoices.min')}
                                 </span>
                                 {appointment.notes && <span>• {appointment.notes}</span>}
                               </div>
                               {isBilled && invoiceInfo && (
-                                <div className="appointment-invoice-info">
+                                <div className={APPOINTMENT_INVOICE_INFO}>
                                   {invoiceInfo.map((info, idx) => {
                                     const invoiceDate = new Date(info.invoiceDate);
                                     return (
-                                      <span key={idx} className="invoice-badge">
+                                      <span key={idx} className={INVOICE_BADGE}>
                                         {t('invoices.invoice')} #{info.invoiceId} (
                                         {invoiceDate.toLocaleDateString('fr-FR', {
                                           day: '2-digit',
@@ -1032,13 +1100,13 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                                 </div>
                               )}
                             </div>
-                            <div className="appointment-price">
+                            <div className={APPOINTMENT_PRICE}>
                               {appointment.price.toFixed(2)} €
                             </div>
                           </div>
                         );
                       })}
-                      <div className="session-total">
+                      <div className={SESSION_TOTAL}>
                         <strong>
                           {t('billing.total')}: {selectedSessions.length}{' '}
                           {t('billing.appointments')}
@@ -1059,9 +1127,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           </form>
         </div>
 
-        <div className="billing-generate-section">
+        <div className={BILLING_GENERATE_SECTION}>
           <h3>{t('billing.generateInvoice')}</h3>
-          <div className="invoice-preview">
+          <div className={INVOICE_PREVIEW}>
             {(recipientMode === 'patient' && !selectedPatientId) ||
             selectedSessions.length === 0 ? (
               <EmptyState
@@ -1073,10 +1141,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 }
               />
             ) : (
-              <div className="invoice-preview-content">
+              <div className={INVOICE_PREVIEW_CONTENT}>
                 {/* Invoice number at top center */}
-                <div className="invoice-preview-header">
-                  <h2 className="invoice-preview-number">
+                <div className={INVOICE_PREVIEW_HEADER}>
+                  <h2 className={INVOICE_PREVIEW_NUMBER}>
                     {previewInvoiceIdentifier
                       ? previewInvoiceIdentifier.toUpperCase()
                       : t('billing.invoice')}
@@ -1084,39 +1152,39 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 </div>
 
                 {/* Two-column layout: EMETTEUR (left) and DESTINATAIRE (right) */}
-                <div className="invoice-preview-two-columns">
+                <div className={INVOICE_PREVIEW_TWO_COLUMNS}>
                   {/* Left column: EMETTEUR */}
-                  <div className="invoice-preview-emitter">
-                    <div className="invoice-preview-section-title">{t('billing.emitter')}</div>
+                  <div className={INVOICE_PREVIEW_EMITTER}>
+                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.emitter')}</div>
                     {practitioner && (
                       <>
                         {practitioner.name && (
-                          <div className="invoice-preview-emitter-name">{practitioner.name}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_NAME}>{practitioner.name}</div>
                         )}
                         {practitioner.title && (
-                          <div className="invoice-preview-emitter-text">{practitioner.title}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.title}</div>
                         )}
                         {practitioner.address && (
-                          <div className="invoice-preview-emitter-text">{practitioner.address}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.address}</div>
                         )}
                         {practitioner.postalCode && practitioner.city && (
-                          <div className="invoice-preview-emitter-text">
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>
                             {practitioner.postalCode} {practitioner.city}
                           </div>
                         )}
                         {practitioner.phone && (
-                          <div className="invoice-preview-emitter-text">{practitioner.phone}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.phone}</div>
                         )}
                         {practitioner.email && (
-                          <div className="invoice-preview-emitter-email">{practitioner.email}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_EMAIL}>{practitioner.email}</div>
                         )}
                       </>
                     )}
 
                     {/* Date below emitter info */}
-                    <div className="invoice-preview-date">
-                      <span className="invoice-preview-date-label">{t('invoices.date')} : </span>
-                      <span className="invoice-preview-date-value">
+                    <div className={INVOICE_PREVIEW_DATE}>
+                      <span className={INVOICE_PREVIEW_DATE_LABEL}>{t('invoices.date')} : </span>
+                      <span className={INVOICE_PREVIEW_DATE_VALUE}>
                         {new Date().toLocaleDateString('fr-FR', {
                           day: 'numeric',
                           month: 'long',
@@ -1127,26 +1195,26 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   </div>
 
                   {/* Right column: DESTINATAIRE */}
-                  <div className="invoice-preview-recipient">
-                    <div className="invoice-preview-section-title">{t('billing.recipient')}</div>
+                  <div className={INVOICE_PREVIEW_RECIPIENT}>
+                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.recipient')}</div>
                     {recipientTopInfo.trim() && (
                       <div
-                        className="invoice-preview-recipient-top-info"
+                        className={INVOICE_PREVIEW_RECIPIENT_TOP_INFO}
                         dangerouslySetInnerHTML={{ __html: recipientTopInfo }}
                       />
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (
                       <>
-                        <div className="invoice-preview-recipient-name">
+                        <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
                           {selectedPatient.firstName} {selectedPatient.lastName}
                         </div>
                         {selectedPatient.address && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {selectedPatient.address}
                           </div>
                         )}
                         {selectedPatient.postalCode && selectedPatient.city && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {selectedPatient.postalCode} {selectedPatient.city}
                           </div>
                         )}
@@ -1154,17 +1222,17 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     ) : (
                       <>
                         {manualRecipient.name && (
-                          <div className="invoice-preview-recipient-name">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
                             {manualRecipient.name}
                           </div>
                         )}
                         {manualRecipient.address && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {manualRecipient.address}
                           </div>
                         )}
                         {manualRecipient.postalCode && manualRecipient.city && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {manualRecipient.postalCode} {manualRecipient.city}
                           </div>
                         )}
@@ -1174,14 +1242,14 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 </div>
 
                 {/* Table: DESCRIPTION, DATE, Prix unitaire, Montant HT */}
-                <div className="invoice-preview-table-container">
-                  <div className="invoice-preview-table-header">
-                    <div className="invoice-preview-table-col-desc">{t('billing.description')}</div>
-                    <div className="invoice-preview-table-col-date">{t('invoices.date')}</div>
-                    <div className="invoice-preview-table-col-price">{t('billing.unitPrice')}</div>
-                    <div className="invoice-preview-table-col-amount">{t('billing.amountHT')}</div>
+                <div className={INVOICE_PREVIEW_TABLE_CONTAINER}>
+                  <div className={INVOICE_PREVIEW_TABLE_HEADER}>
+                    <div className={INVOICE_PREVIEW_COL_DESC}>{t('billing.description')}</div>
+                    <div className={INVOICE_PREVIEW_COL_DATE}>{t('invoices.date')}</div>
+                    <div className={INVOICE_PREVIEW_COL_PRICE}>{t('billing.unitPrice')}</div>
+                    <div className={INVOICE_PREVIEW_COL_AMOUNT}>{t('billing.amountHT')}</div>
                   </div>
-                  <div className="invoice-preview-table-body">
+                  <div className={INVOICE_PREVIEW_TABLE_BODY}>
                     {sortedSessions.map(session => {
                       const date = new Date(session.date);
                       const dateText = date.toLocaleDateString('fr-FR', {
@@ -1190,15 +1258,15 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         year: '2-digit',
                       });
                       return (
-                        <div key={session.id} className="invoice-preview-table-row">
-                          <div className="invoice-preview-table-col-desc">
+                        <div key={session.id} className={INVOICE_PREVIEW_TABLE_ROW}>
+                          <div className={INVOICE_PREVIEW_COL_DESC}>
                             {t('billing.consultation')}
                           </div>
-                          <div className="invoice-preview-table-col-date">{dateText}</div>
-                          <div className="invoice-preview-table-col-price">
+                          <div className={INVOICE_PREVIEW_COL_DATE}>{dateText}</div>
+                          <div className={INVOICE_PREVIEW_COL_PRICE}>
                             {session.price.toFixed(2)}
                           </div>
-                          <div className="invoice-preview-table-col-amount">
+                          <div className={INVOICE_PREVIEW_COL_AMOUNT}>
                             {session.price.toFixed(2)}
                           </div>
                         </div>
@@ -1208,23 +1276,23 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 </div>
 
                 {/* Total HT - right aligned */}
-                <div className="invoice-preview-total">
-                  <span className="invoice-preview-total-label">{t('billing.totalHT')} : </span>
-                  <span className="invoice-preview-total-value">
+                <div className={INVOICE_PREVIEW_TOTAL}>
+                  <span className={INVOICE_PREVIEW_TOTAL_LABEL}>{t('billing.totalHT')} : </span>
+                  <span className={INVOICE_PREVIEW_TOTAL_VALUE}>
                     {totalAmount.toFixed(2).replace('.', ',')} euros
                   </span>
                 </div>
 
                 {/* TVA note - right aligned */}
-                <div className="invoice-preview-tva">{t('billing.vatNote')}</div>
+                <div className={INVOICE_PREVIEW_TVA}>{t('billing.vatNote')}</div>
 
                 {/* Payment conditions */}
                 {paymentConditions.length > 0 && (
-                  <div className="invoice-preview-payment-conditions">
-                    <div className="invoice-preview-payment-conditions-title">
+                  <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS}>
+                    <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS_TITLE}>
                       {t('billing.paymentConditions')} :
                     </div>
-                    <div className="invoice-preview-payment-conditions-text">
+                    <div className={INVOICE_PREVIEW_PAYMENT_CONDITIONS_TEXT}>
                       {paymentConditions.map((payment, index) => (
                         <div key={`payment-${index}`}>{payment}</div>
                       ))}
@@ -1234,21 +1302,21 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
                 {/* Signature at bottom right */}
                 {signaturePreview && (
-                  <div className="invoice-preview-signature">
+                  <div className={INVOICE_PREVIEW_SIGNATURE}>
                     <img src={signaturePreview} alt={t('common.signature')} />
                   </div>
                 )}
 
                 {/* SIRET and ADELI at bottom center */}
                 {(practitioner?.siret || practitioner?.adeli) && (
-                  <div className="invoice-preview-footer">
+                  <div className={INVOICE_PREVIEW_FOOTER}>
                     {practitioner.siret && (
-                      <div className="invoice-preview-footer-item">
+                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
                         <strong>SIRET :</strong> {practitioner.siret}
                       </div>
                     )}
                     {practitioner.adeli && (
-                      <div className="invoice-preview-footer-item">
+                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
                         <strong>ADELI :</strong> {practitioner.adeli}
                       </div>
                     )}

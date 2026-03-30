@@ -1,7 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FORM_ERROR_TEXT } from '@/lib/layout-classes';
+import {
+  FORM_CONTROL,
+  FORM_ERROR_TEXT,
+  SETTINGS_CONTAINER,
+  SETTINGS_DESCRIPTION,
+  SETTINGS_ITEM,
+  SETTINGS_ITEM_CONTENT,
+  SETTINGS_ITEM_CONTROL,
+  SETTINGS_LABEL,
+  SETTINGS_SECTION,
+  SETTINGS_SECTION_TITLE,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
 
 import {
   MIN_APP_PASSWORD_LENGTH,
@@ -593,23 +607,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('settings.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('settings.title')}</h2>
       </div>
 
-      <div className="settings-container">
+      <div className={SETTINGS_CONTAINER}>
         {/* Appearance Section */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">{t('settings.appearance.title')}</h3>
-          <div className="settings-item">
-            <div className="settings-item-content">
-              <label htmlFor="dark-mode-toggle" className="settings-label">
+        <div className={SETTINGS_SECTION}>
+          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.appearance.title')}</h3>
+          <div className={SETTINGS_ITEM}>
+            <div className={SETTINGS_ITEM_CONTENT}>
+              <label htmlFor="dark-mode-toggle" className={SETTINGS_LABEL}>
                 {t('settings.appearance.darkMode')}
               </label>
-              <p className="settings-description">{t('settings.appearance.darkModeDescription')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('settings.appearance.darkModeDescription')}</p>
             </div>
-            <div className="settings-item-control">
+            <div className={SETTINGS_ITEM_CONTROL}>
               <label className="toggle-switch">
                 <input
                   type="checkbox"
@@ -624,15 +638,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         </div>
 
         {/* Language Section */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">{t('settings.language.title')}</h3>
-          <div className="settings-item">
-            <div className="settings-item-content">
-              <label htmlFor="language-select" className="settings-label">
+        <div className={SETTINGS_SECTION}>
+          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.language.title')}</h3>
+          <div className={SETTINGS_ITEM}>
+            <div className={SETTINGS_ITEM_CONTENT}>
+              <label htmlFor="language-select" className={SETTINGS_LABEL}>
                 {t('settings.language.select')}
               </label>
             </div>
-            <div className="settings-item-control">
+            <div className={SETTINGS_ITEM_CONTROL}>
               <FormSelect
                 id="language-select"
                 name="language"
@@ -647,18 +661,18 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           </div>
         </div>
 
-        <div className="settings-section">
-          <h3 className="settings-section-title">{t('settings.appPassword.title')}</h3>
-          <p className="settings-description">{t('settings.appPassword.description')}</p>
+        <div className={SETTINGS_SECTION}>
+          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.appPassword.title')}</h3>
+          <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.description')}</p>
           {isAppPasswordLoading ? (
-            <p className="settings-description">{t('common.loading')}</p>
+            <p className={SETTINGS_DESCRIPTION}>{t('common.loading')}</p>
           ) : unlockKeyFormat === 'legacy' ? (
             <>
-              <p className="settings-label">{t('settings.appPassword.legacyBadge')}</p>
-              <h4 className="settings-label" style={{ marginTop: '1rem' }}>
+              <p className={SETTINGS_LABEL}>{t('settings.appPassword.legacyBadge')}</p>
+              <h4 className={SETTINGS_LABEL} style={{ marginTop: '1rem' }}>
                 {t('settings.appPassword.migrateTitle')}
               </h4>
-              <p className="settings-description">{t('settings.appPassword.migrateDescription')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.migrateDescription')}</p>
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
                 <FormInput
                   id="settings-migrate-app-password"
@@ -695,11 +709,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
             </>
           ) : unlockKeyFormat === 'password' ? (
             <>
-              <p className="settings-label">{t('settings.appPassword.passwordBadge')}</p>
-              <h4 className="settings-label" style={{ marginTop: '1rem' }}>
+              <p className={SETTINGS_LABEL}>{t('settings.appPassword.passwordBadge')}</p>
+              <h4 className={SETTINGS_LABEL} style={{ marginTop: '1rem' }}>
                 {t('settings.appPassword.changeTitle')}
               </h4>
-              <p className="settings-description">{t('settings.appPassword.changeDescription')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.changeDescription')}</p>
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
                 <FormInput
                   id="settings-change-app-password"
@@ -735,21 +749,21 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </div>
             </>
           ) : (
-            <p className="settings-description">{t('settings.appPassword.loadError')}</p>
+            <p className={SETTINGS_DESCRIPTION}>{t('settings.appPassword.loadError')}</p>
           )}
         </div>
 
-        <div className="settings-section">
-          <h3 className="settings-section-title">{t('settings.sessionLock.title')}</h3>
-          <p className="settings-description">{t('settings.sessionLock.description')}</p>
-          <div className="settings-item">
-            <div className="settings-item-content">
-              <label htmlFor="session-idle-lock-select" className="settings-label">
+        <div className={SETTINGS_SECTION}>
+          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.sessionLock.title')}</h3>
+          <p className={SETTINGS_DESCRIPTION}>{t('settings.sessionLock.description')}</p>
+          <div className={SETTINGS_ITEM}>
+            <div className={SETTINGS_ITEM_CONTENT}>
+              <label htmlFor="session-idle-lock-select" className={SETTINGS_LABEL}>
                 {t('settings.sessionLock.idleLabel')}
               </label>
-              <p className="settings-description">{t('settings.sessionLock.idleHint')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('settings.sessionLock.idleHint')}</p>
             </div>
-            <div className="settings-item-control">
+            <div className={SETTINGS_ITEM_CONTROL}>
               <FormSelect
                 id="session-idle-lock-select"
                 name="session-idle-lock-minutes"
@@ -764,16 +778,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
 
         {!isAppPasswordLoading &&
         (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
-          <div className="settings-section">
-            <h3 className="settings-section-title">{t('settings.osUnlock.title')}</h3>
-            <p className="settings-description">{t('settings.osUnlock.description')}</p>
+          <div className={SETTINGS_SECTION}>
+            <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.osUnlock.title')}</h3>
+            <p className={SETTINGS_DESCRIPTION}>{t('settings.osUnlock.description')}</p>
             {osUnlockUi === null ? (
-              <p className="settings-description">{t('common.loading')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('common.loading')}</p>
             ) : !osUnlockUi.supported ? (
-              <p className="settings-description">{t('settings.osUnlock.notSupported')}</p>
+              <p className={SETTINGS_DESCRIPTION}>{t('settings.osUnlock.notSupported')}</p>
             ) : (
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <p className="settings-label">
+                <p className={SETTINGS_LABEL}>
                   {osUnlockUi.enabled
                     ? t('settings.osUnlock.enabledBadge')
                     : t('settings.osUnlock.disabledBadge')}
@@ -805,55 +819,55 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         ) : null}
 
         {isBackendSyncAvailable ? (
-          <div className="settings-section">
-            <h3 className="settings-section-title">{t('settings.sync.title')}</h3>
-            <p className="settings-description">{t('settings.sync.description')}</p>
-            <div className="settings-item">
-              <div className="settings-item-content">
-                <span className="settings-label">{t('settings.sync.configured')}</span>
-                <p className="settings-description">
+          <div className={SETTINGS_SECTION}>
+            <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.sync.title')}</h3>
+            <p className={SETTINGS_DESCRIPTION}>{t('settings.sync.description')}</p>
+            <div className={SETTINGS_ITEM}>
+              <div className={SETTINGS_ITEM_CONTENT}>
+                <span className={SETTINGS_LABEL}>{t('settings.sync.configured')}</span>
+                <p className={SETTINGS_DESCRIPTION}>
                   {syncStatus?.isConfigured
                     ? t('settings.sync.configuredYes')
                     : t('settings.sync.configuredNo')}
                 </p>
               </div>
             </div>
-            <div className="settings-item">
-              <div className="settings-item-content">
-                <span className="settings-label">{t('settings.sync.provider')}</span>
-                <p className="settings-description">
+            <div className={SETTINGS_ITEM}>
+              <div className={SETTINGS_ITEM_CONTENT}>
+                <span className={SETTINGS_LABEL}>{t('settings.sync.provider')}</span>
+                <p className={SETTINGS_DESCRIPTION}>
                   {syncStatus?.provider ?? t('settings.sync.notAvailable')}
                 </p>
               </div>
             </div>
-            <div className="settings-item">
-              <div className="settings-item-content">
-                <span className="settings-label">{t('settings.sync.lastSyncAt')}</span>
-                <p className="settings-description">
+            <div className={SETTINGS_ITEM}>
+              <div className={SETTINGS_ITEM_CONTENT}>
+                <span className={SETTINGS_LABEL}>{t('settings.sync.lastSyncAt')}</span>
+                <p className={SETTINGS_DESCRIPTION}>
                   {formatSyncDateTime(syncStatus?.lastSyncAt ?? null)}
                 </p>
               </div>
             </div>
-            <div className="settings-item">
-              <div className="settings-item-content">
-                <span className="settings-label">{t('settings.sync.pendingChanges')}</span>
-                <p className="settings-description">{syncStatus?.pendingChanges ?? 0}</p>
+            <div className={SETTINGS_ITEM}>
+              <div className={SETTINGS_ITEM_CONTENT}>
+                <span className={SETTINGS_LABEL}>{t('settings.sync.pendingChanges')}</span>
+                <p className={SETTINGS_DESCRIPTION}>{syncStatus?.pendingChanges ?? 0}</p>
               </div>
             </div>
-            <div className="settings-item">
-              <div className="settings-item-content">
-                <span className="settings-label">{t('settings.sync.state')}</span>
-                <p className="settings-description">
+            <div className={SETTINGS_ITEM}>
+              <div className={SETTINGS_ITEM_CONTENT}>
+                <span className={SETTINGS_LABEL}>{t('settings.sync.state')}</span>
+                <p className={SETTINGS_DESCRIPTION}>
                   {syncStatus?.state ?? t('settings.sync.notAvailable')}
                   {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
                 </p>
               </div>
             </div>
             {syncResultMessage && (
-              <div className="settings-item">
-                <div className="settings-item-content">
-                  <span className="settings-label">{t('settings.sync.lastResult')}</span>
-                  <p className="settings-description">{syncResultMessage}</p>
+              <div className={SETTINGS_ITEM}>
+                <div className={SETTINGS_ITEM_CONTENT}>
+                  <span className={SETTINGS_LABEL}>{t('settings.sync.lastResult')}</span>
+                  <p className={SETTINGS_DESCRIPTION}>{syncResultMessage}</p>
                 </div>
               </div>
             )}
@@ -865,37 +879,37 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </small>
             )}
             <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
-              <label htmlFor="sync-endpoint-url" className="settings-label">
+              <label htmlFor="sync-endpoint-url" className={SETTINGS_LABEL}>
                 {t('settings.sync.endpointUrl')}
               </label>
               <input
                 id="sync-endpoint-url"
                 type="url"
-                className="form-input"
+                className={FORM_CONTROL}
                 value={syncConfigForm.endpointUrl}
                 onChange={event => handleSyncFormChange('endpointUrl', event.target.value)}
                 placeholder={t('settings.sync.endpointUrlPlaceholder')}
                 aria-label={t('settings.sync.endpointUrl')}
               />
-              <label htmlFor="sync-device-id" className="settings-label">
+              <label htmlFor="sync-device-id" className={SETTINGS_LABEL}>
                 {t('settings.sync.deviceId')}
               </label>
               <input
                 id="sync-device-id"
                 type="text"
-                className="form-input"
+                className={FORM_CONTROL}
                 value={syncConfigForm.deviceId}
                 onChange={event => handleSyncFormChange('deviceId', event.target.value)}
                 placeholder={t('settings.sync.deviceIdPlaceholder')}
                 aria-label={t('settings.sync.deviceId')}
               />
-              <label htmlFor="sync-auth-token" className="settings-label">
+              <label htmlFor="sync-auth-token" className={SETTINGS_LABEL}>
                 {t('settings.sync.authToken')}
               </label>
               <input
                 id="sync-auth-token"
                 type="password"
-                className="form-input"
+                className={FORM_CONTROL}
                 value={syncConfigForm.authToken}
                 onChange={event => handleSyncFormChange('authToken', event.target.value)}
                 placeholder={t('settings.sync.authTokenPlaceholder')}
@@ -935,9 +949,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
         ) : null}
 
         {/* Data Export/Import Section */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">{t('settings.data.title')}</h3>
-          <p className="settings-description">{t('settings.data.description')}</p>
+        <div className={SETTINGS_SECTION}>
+          <h3 className={SETTINGS_SECTION_TITLE}>{t('settings.data.title')}</h3>
+          <p className={SETTINGS_DESCRIPTION}>{t('settings.data.description')}</p>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
             <Button type="button" variant="secondary" onClick={handleExport}>
               📥 {t('settings.data.export')}
@@ -956,7 +970,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
             }}
           >
             <h4 style={{ marginBottom: '0.5rem' }}>🔗 {t('settings.doctolib.title')}</h4>
-            <p className="settings-description" style={{ marginBottom: '1rem' }}>
+            <p className={SETTINGS_DESCRIPTION} style={{ marginBottom: '1rem' }}>
               {t('settings.doctolib.description')}
             </p>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>

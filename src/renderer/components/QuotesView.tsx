@@ -1,6 +1,52 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  APPOINTMENT_CHECKBOX_ITEM,
+  BILLING_CONTAINER,
+  BILLING_GENERATE_SECTION,
+  BILLING_SELECTION_SIDEBAR,
+  FORM_CARD,
+  FORM_GROUP,
+  FORM_ROW,
+  INVOICE_PREVIEW,
+  INVOICE_PREVIEW_CONTENT,
+  INVOICE_PREVIEW_DATE,
+  INVOICE_PREVIEW_DATE_LABEL,
+  INVOICE_PREVIEW_DATE_VALUE,
+  INVOICE_PREVIEW_EMITTER,
+  INVOICE_PREVIEW_EMITTER_EMAIL,
+  INVOICE_PREVIEW_EMITTER_NAME,
+  INVOICE_PREVIEW_EMITTER_TEXT,
+  INVOICE_PREVIEW_FOOTER,
+  INVOICE_PREVIEW_FOOTER_ITEM,
+  INVOICE_PREVIEW_HEADER,
+  INVOICE_PREVIEW_NUMBER,
+  INVOICE_PREVIEW_RECIPIENT,
+  INVOICE_PREVIEW_RECIPIENT_NAME,
+  INVOICE_PREVIEW_RECIPIENT_TEXT,
+  INVOICE_PREVIEW_RECIPIENT_TOP_INFO,
+  INVOICE_PREVIEW_SECTION_TITLE,
+  INVOICE_PREVIEW_SIGNATURE,
+  INVOICE_PREVIEW_TABLE_BODY,
+  INVOICE_PREVIEW_TABLE_CONTAINER,
+  INVOICE_PREVIEW_TABLE_HEADER,
+  INVOICE_PREVIEW_TABLE_ROW,
+  INVOICE_PREVIEW_COL_AMOUNT,
+  INVOICE_PREVIEW_COL_DESC,
+  INVOICE_PREVIEW_COL_PRICE,
+  INVOICE_PREVIEW_TOTAL,
+  INVOICE_PREVIEW_TOTAL_LABEL,
+  INVOICE_PREVIEW_TOTAL_VALUE,
+  INVOICE_PREVIEW_TVA,
+  INVOICE_PREVIEW_TWO_COLUMNS,
+  SESSION_TOTAL,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
@@ -328,15 +374,15 @@ const QuotesView: React.FC<QuotesViewProps> = ({
   );
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('quotes.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('quotes.title')}</h2>
       </div>
-      <div className="billing-container">
-        <div className="billing-selection-sidebar">
+      <div className={BILLING_CONTAINER}>
+        <div className={BILLING_SELECTION_SIDEBAR}>
           <h3>{t('quotes.recipient')}</h3>
-          <form className="form">
-            <div className="form-group">
+          <form className={FORM_CARD}>
+            <div className={FORM_GROUP}>
               <label>{t('quotes.recipientMode')}</label>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                 <label
@@ -405,7 +451,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   emptyMessage={t('patients.noPatients')}
                 />
                 {selectedPatientId && (
-                  <div className="form-group">
+                  <div className={FORM_GROUP}>
                     <label>{t('quotes.displayFieldsLabel')}</label>
                     <div
                       style={{
@@ -454,7 +500,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               </>
             ) : (
               <>
-                <div className="form-group">
+                <div className={FORM_GROUP}>
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
                   <textarea
                     id="manual-name"
@@ -464,7 +510,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                     placeholder={t('quotes.recipientNamePlaceholder')}
                   />
                 </div>
-                <div className="form-group">
+                <div className={FORM_GROUP}>
                   <label htmlFor="manual-address">{t('patients.address')}</label>
                   <input
                     type="text"
@@ -476,8 +522,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                     placeholder={t('patients.address')}
                   />
                 </div>
-                <div className="form-row">
-                  <div className="form-group">
+                <div className={FORM_ROW}>
+                  <div className={FORM_GROUP}>
                     <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
                     <input
                       type="text"
@@ -489,7 +535,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                       placeholder={t('patients.postalCode')}
                     />
                   </div>
-                  <div className="form-group">
+                  <div className={FORM_GROUP}>
                     <label htmlFor="manual-city">{t('patients.city')}</label>
                     <input
                       type="text"
@@ -516,7 +562,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
 
             <div style={{ marginTop: '2rem' }}>
               <h3>{t('quotes.quoteInfo')}</h3>
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="quote-validity">{t('quotes.validityDays')} *</label>
                 <input
                   type="number"
@@ -536,7 +582,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   {t('quotes.validityDaysHint')}
                 </small>
               </div>
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="quote-payment">{t('quotes.paymentConditions')}</label>
                 <textarea
                   id="quote-payment"
@@ -564,13 +610,9 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               ) : (
                 <>
                   {sessions.map((session, index) => (
-                    <div
-                      key={session.id}
-                      className="appointment-checkbox-item"
-                      style={{ marginBottom: '1rem', padding: '1rem' }}
-                    >
-                      <div className="form-row">
-                        <div className="form-group">
+                    <div key={session.id} className={cn(APPOINTMENT_CHECKBOX_ITEM, 'mb-4')}>
+                      <div className={FORM_ROW}>
+                        <div className={FORM_GROUP}>
                           <label>{t('quotes.quantity')}</label>
                           <input
                             type="number"
@@ -583,7 +625,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                             min="1"
                           />
                         </div>
-                        <div className="form-group">
+                        <div className={FORM_GROUP}>
                           <label>
                             {t('common.duration')} ({t('invoices.min')})
                           </label>
@@ -599,8 +641,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                           />
                         </div>
                       </div>
-                      <div className="form-row">
-                        <div className="form-group">
+                      <div className={FORM_ROW}>
+                        <div className={FORM_GROUP}>
                           <label>{t('common.price')} (€)</label>
                           <input
                             type="number"
@@ -612,7 +654,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                             min="0"
                           />
                         </div>
-                        <div className="form-group">
+                        <div className={FORM_GROUP}>
                           <label>{t('quotes.total')} (€)</label>
                           <input
                             type="number"
@@ -633,7 +675,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                       </Button>
                     </div>
                   ))}
-                  <div className="session-total">
+                  <div className={SESSION_TOTAL}>
                     <strong>
                       {t('quotes.totalLines')}: {sessions.length}
                     </strong>
@@ -651,54 +693,54 @@ const QuotesView: React.FC<QuotesViewProps> = ({
           </form>
         </div>
 
-        <div className="billing-generate-section">
+        <div className={BILLING_GENERATE_SECTION}>
           <h3>{t('quotes.generateQuote')}</h3>
-          <div className="invoice-preview">
+          <div className={INVOICE_PREVIEW}>
             {sessions.length === 0 ? (
               <EmptyState variant="inline" description={t('quotes.addSessionsFirst')} />
             ) : (
-              <div className="invoice-preview-content">
+              <div className={INVOICE_PREVIEW_CONTENT}>
                 {/* Quote number at top center */}
-                <div className="invoice-preview-header">
-                  <h2 className="invoice-preview-number">
+                <div className={INVOICE_PREVIEW_HEADER}>
+                  <h2 className={INVOICE_PREVIEW_NUMBER}>
                     {previewQuoteIdentifier ? previewQuoteIdentifier.toUpperCase() : 'DEVIS'}
                   </h2>
                 </div>
 
                 {/* Two-column layout: EMETTEUR (left) and DESTINATAIRE (right) */}
-                <div className="invoice-preview-two-columns">
+                <div className={INVOICE_PREVIEW_TWO_COLUMNS}>
                   {/* Left column: EMETTEUR */}
-                  <div className="invoice-preview-emitter">
-                    <div className="invoice-preview-section-title">{t('billing.emitter')}</div>
+                  <div className={INVOICE_PREVIEW_EMITTER}>
+                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.emitter')}</div>
                     {practitioner && (
                       <>
                         {practitioner.name && (
-                          <div className="invoice-preview-emitter-name">{practitioner.name}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_NAME}>{practitioner.name}</div>
                         )}
                         {practitioner.title && (
-                          <div className="invoice-preview-emitter-text">{practitioner.title}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.title}</div>
                         )}
                         {practitioner.address && (
-                          <div className="invoice-preview-emitter-text">{practitioner.address}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.address}</div>
                         )}
                         {practitioner.postalCode && practitioner.city && (
-                          <div className="invoice-preview-emitter-text">
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>
                             {practitioner.postalCode} {practitioner.city}
                           </div>
                         )}
                         {practitioner.phone && (
-                          <div className="invoice-preview-emitter-text">{practitioner.phone}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_TEXT}>{practitioner.phone}</div>
                         )}
                         {practitioner.email && (
-                          <div className="invoice-preview-emitter-email">{practitioner.email}</div>
+                          <div className={INVOICE_PREVIEW_EMITTER_EMAIL}>{practitioner.email}</div>
                         )}
                       </>
                     )}
 
                     {/* Date below emitter info */}
-                    <div className="invoice-preview-date">
-                      <span className="invoice-preview-date-label">{t('invoices.date')} : </span>
-                      <span className="invoice-preview-date-value">
+                    <div className={INVOICE_PREVIEW_DATE}>
+                      <span className={INVOICE_PREVIEW_DATE_LABEL}>{t('invoices.date')} : </span>
+                      <span className={INVOICE_PREVIEW_DATE_VALUE}>
                         {new Date().toLocaleDateString('fr-FR', {
                           day: 'numeric',
                           month: 'long',
@@ -709,26 +751,26 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   </div>
 
                   {/* Right column: DESTINATAIRE */}
-                  <div className="invoice-preview-recipient">
-                    <div className="invoice-preview-section-title">{t('billing.recipient')}</div>
+                  <div className={INVOICE_PREVIEW_RECIPIENT}>
+                    <div className={INVOICE_PREVIEW_SECTION_TITLE}>{t('billing.recipient')}</div>
                     {recipientTopInfo.trim() && (
                       <div
-                        className="invoice-preview-recipient-top-info"
+                        className={INVOICE_PREVIEW_RECIPIENT_TOP_INFO}
                         dangerouslySetInnerHTML={{ __html: recipientTopInfo }}
                       />
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (
                       <>
-                        <div className="invoice-preview-recipient-name">
+                        <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
                           {selectedPatient.firstName} {selectedPatient.lastName}
                         </div>
                         {selectedPatient.address && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {selectedPatient.address}
                           </div>
                         )}
                         {selectedPatient.postalCode && selectedPatient.city && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {selectedPatient.postalCode} {selectedPatient.city}
                           </div>
                         )}
@@ -736,17 +778,17 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                     ) : (
                       <>
                         {manualRecipient.name && (
-                          <div className="invoice-preview-recipient-name">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_NAME}>
                             {manualRecipient.name}
                           </div>
                         )}
                         {manualRecipient.address && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {manualRecipient.address}
                           </div>
                         )}
                         {manualRecipient.postalCode && manualRecipient.city && (
-                          <div className="invoice-preview-recipient-text">
+                          <div className={INVOICE_PREVIEW_RECIPIENT_TEXT}>
                             {manualRecipient.postalCode} {manualRecipient.city}
                           </div>
                         )}
@@ -756,13 +798,13 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                 </div>
 
                 {/* Table: DESCRIPTION, Prix unitaire, Montant HT */}
-                <div className="invoice-preview-table-container">
-                  <div className="invoice-preview-table-header">
-                    <div className="invoice-preview-table-col-desc">{t('billing.description')}</div>
-                    <div className="invoice-preview-table-col-price">{t('billing.unitPrice')}</div>
-                    <div className="invoice-preview-table-col-amount">{t('billing.amountHT')}</div>
+                <div className={INVOICE_PREVIEW_TABLE_CONTAINER}>
+                  <div className={INVOICE_PREVIEW_TABLE_HEADER}>
+                    <div className={INVOICE_PREVIEW_COL_DESC}>{t('billing.description')}</div>
+                    <div className={INVOICE_PREVIEW_COL_PRICE}>{t('billing.unitPrice')}</div>
+                    <div className={INVOICE_PREVIEW_COL_AMOUNT}>{t('billing.amountHT')}</div>
                   </div>
-                  <div className="invoice-preview-table-body">
+                  <div className={INVOICE_PREVIEW_TABLE_BODY}>
                     {sortedSessions.map((session, index) => {
                       const quantity = session.quantity || 1;
                       const unitPrice = session.price;
@@ -771,17 +813,13 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                         ? ` (${session.duration} ${t('invoices.min')})`
                         : '';
                       return (
-                        <div key={session.id || index} className="invoice-preview-table-row">
-                          <div className="invoice-preview-table-col-desc">
+                        <div key={session.id || index} className={INVOICE_PREVIEW_TABLE_ROW}>
+                          <div className={INVOICE_PREVIEW_COL_DESC}>
                             {t('billing.consultation')}
                             {durationText} {quantity > 1 ? `(x${quantity})` : ''}
                           </div>
-                          <div className="invoice-preview-table-col-price">
-                            {unitPrice.toFixed(2)}
-                          </div>
-                          <div className="invoice-preview-table-col-amount">
-                            {totalPrice.toFixed(2)}
-                          </div>
+                          <div className={INVOICE_PREVIEW_COL_PRICE}>{unitPrice.toFixed(2)}</div>
+                          <div className={INVOICE_PREVIEW_COL_AMOUNT}>{totalPrice.toFixed(2)}</div>
                         </div>
                       );
                     })}
@@ -789,33 +827,33 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                 </div>
 
                 {/* Total HT - right aligned */}
-                <div className="invoice-preview-total">
-                  <span className="invoice-preview-total-label">{t('billing.totalHT')} : </span>
-                  <span className="invoice-preview-total-value">
+                <div className={INVOICE_PREVIEW_TOTAL}>
+                  <span className={INVOICE_PREVIEW_TOTAL_LABEL}>{t('billing.totalHT')} : </span>
+                  <span className={INVOICE_PREVIEW_TOTAL_VALUE}>
                     {totalAmount.toFixed(2).replace('.', ',')} euros
                   </span>
                 </div>
 
                 {/* TVA note - right aligned */}
-                <div className="invoice-preview-tva">{t('billing.vatNote')}</div>
+                <div className={INVOICE_PREVIEW_TVA}>{t('billing.vatNote')}</div>
 
                 {/* Signature at bottom right */}
                 {signaturePreview && (
-                  <div className="invoice-preview-signature">
+                  <div className={INVOICE_PREVIEW_SIGNATURE}>
                     <img src={signaturePreview} alt={t('common.signature')} />
                   </div>
                 )}
 
                 {/* SIRET and ADELI at bottom center */}
                 {(practitioner?.siret || practitioner?.adeli) && (
-                  <div className="invoice-preview-footer">
+                  <div className={INVOICE_PREVIEW_FOOTER}>
                     {practitioner.siret && (
-                      <div className="invoice-preview-footer-item">
+                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
                         <strong>SIRET :</strong> {practitioner.siret}
                       </div>
                     )}
                     {practitioner.adeli && (
-                      <div className="invoice-preview-footer-item">
+                      <div className={INVOICE_PREVIEW_FOOTER_ITEM}>
                         <strong>ADELI :</strong> {practitioner.adeli}
                       </div>
                     )}

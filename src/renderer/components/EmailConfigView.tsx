@@ -1,6 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  EMAIL_CONFIG_TEMPLATES_LAYOUT,
+  EMAIL_CONFIG_TEMPLATES_SECTION,
+  EMAIL_CONFIG_VARIABLES_SECTION,
+  FORM_ACTIONS,
+  FORM_CARD,
+  FORM_CONTROL,
+  FORM_GROUP,
+  FORM_PAGE_BG,
+  FORM_SECTION,
+  FORM_SECTION_TITLE,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { EmailTemplates } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -187,10 +204,10 @@ const EmailConfigView: React.FC = () => {
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
         <div>
-          <h2>{t('emailConfig.title')}</h2>
+          <h2 className={VIEW_HEADER_TITLE}>{t('emailConfig.title')}</h2>
           <p
             style={{
               color: 'var(--color-text-secondary)',
@@ -204,9 +221,9 @@ const EmailConfigView: React.FC = () => {
       </div>
 
       {/* Google account connection section */}
-      <div className="form form--page-bg">
-        <div className="form-section">
-          <h3 className="form-section-title">{t('email.configTitle')}</h3>
+      <div className={cn(FORM_CARD, FORM_PAGE_BG)}>
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('email.configTitle')}</h3>
           <p
             style={{
               color: 'var(--color-text-secondary)',
@@ -240,24 +257,17 @@ const EmailConfigView: React.FC = () => {
               </div>
 
               {!useGmailSignature && (
-                <div className="form-group" style={{ marginTop: '1rem' }}>
+                <div className={cn(FORM_GROUP, 'mt-4')}>
                   <label htmlFor="email-custom-signature">
                     {t('emailConfig.customSignatureLabel')}
                   </label>
                   <textarea
                     id="email-custom-signature"
+                    className={FORM_CONTROL}
                     value={customSignature}
                     onChange={e => setCustomSignatureState(e.target.value)}
                     placeholder={t('emailConfig.customSignaturePlaceholder')}
                     rows={4}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      borderRadius: 'var(--border-radius)',
-                      border: '1px solid var(--color-border)',
-                      fontSize: '0.95rem',
-                      fontFamily: 'inherit',
-                    }}
                   />
                   <Button
                     type="button"
@@ -274,7 +284,7 @@ const EmailConfigView: React.FC = () => {
                 </div>
               )}
 
-              <div className="form-actions" style={{ gap: '0.75rem' }}>
+              <div className={cn(FORM_ACTIONS, 'gap-3')}>
                 <Button
                   type="button"
                   variant="secondary"
@@ -298,7 +308,7 @@ const EmailConfigView: React.FC = () => {
                   {t('email.oauthNotConfigured')}
                 </div>
               )}
-              <div className="form-actions">
+              <div className={FORM_ACTIONS}>
                 <Button
                   type="button"
                   variant="primary"
@@ -314,12 +324,9 @@ const EmailConfigView: React.FC = () => {
       </div>
 
       {/* Email templates + Variables side by side */}
-      <div
-        className="form form--page-bg email-config-templates-layout"
-        style={{ marginTop: '2rem' }}
-      >
-        <div className="form-section email-config-templates-section">
-          <h3 className="form-section-title">{t('emailConfig.templatesTitle')}</h3>
+      <div className={cn(FORM_CARD, FORM_PAGE_BG, EMAIL_CONFIG_TEMPLATES_LAYOUT, 'mt-8')}>
+        <div className={cn(FORM_SECTION, EMAIL_CONFIG_TEMPLATES_SECTION)}>
+          <h3 className={FORM_SECTION_TITLE}>{t('emailConfig.templatesTitle')}</h3>
           <p
             style={{
               color: 'var(--color-text-secondary)',
@@ -349,24 +356,26 @@ const EmailConfigView: React.FC = () => {
           {/* Invoice template */}
           {activeTemplateTab === 'invoice' && (
             <div className="email-template-block">
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="invoice-subject">
                   {t('email.subject')} ({t('emailConfig.invoiceLabel')})
                 </label>
                 <input
                   type="text"
                   id="invoice-subject"
+                  className={FORM_CONTROL}
                   value={invoiceSubject}
                   onChange={e => setInvoiceSubject(e.target.value)}
                   placeholder={t('email.defaultInvoiceSubject', { identifier: '{{identifier}}' })}
                 />
               </div>
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="invoice-body">
                   {t('email.body')} ({t('emailConfig.invoiceLabel')})
                 </label>
                 <textarea
                   id="invoice-body"
+                  className={FORM_CONTROL}
                   value={invoiceBody}
                   onChange={e => setInvoiceBody(e.target.value)}
                   placeholder={t('email.defaultInvoiceBody', {
@@ -385,24 +394,26 @@ const EmailConfigView: React.FC = () => {
           {/* Quote template */}
           {activeTemplateTab === 'quote' && (
             <div className="email-template-block">
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="quote-subject">
                   {t('email.subject')} ({t('emailConfig.quoteLabel')})
                 </label>
                 <input
                   type="text"
                   id="quote-subject"
+                  className={FORM_CONTROL}
                   value={quoteSubject}
                   onChange={e => setQuoteSubject(e.target.value)}
                   placeholder={t('email.defaultQuoteSubject', { identifier: '{{identifier}}' })}
                 />
               </div>
-              <div className="form-group">
+              <div className={FORM_GROUP}>
                 <label htmlFor="quote-body">
                   {t('email.body')} ({t('emailConfig.quoteLabel')})
                 </label>
                 <textarea
                   id="quote-body"
+                  className={FORM_CONTROL}
                   value={quoteBody}
                   onChange={e => setQuoteBody(e.target.value)}
                   placeholder={t('email.defaultQuoteBody', {
@@ -418,7 +429,7 @@ const EmailConfigView: React.FC = () => {
             </div>
           )}
 
-          <div className="form-actions" style={{ marginTop: '1.5rem' }}>
+          <div className={cn(FORM_ACTIONS, 'mt-6')}>
             <Button
               type="button"
               variant="primary"
@@ -430,8 +441,8 @@ const EmailConfigView: React.FC = () => {
           </div>
         </div>
 
-        <aside className="form-section email-config-variables-section">
-          <h3 className="form-section-title">{t('emailConfig.variablesReference')}</h3>
+        <aside className={EMAIL_CONFIG_VARIABLES_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('emailConfig.variablesReference')}</h3>
           <p
             style={{
               color: 'var(--color-text-secondary)',

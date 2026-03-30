@@ -1,6 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  APPOINTMENT_ACTIONS,
+  APPOINTMENT_DETAILS,
+  APPOINTMENT_INFO_STRONG,
+  APPOINTMENTS_LIST,
+  APPOINTMENT_ITEM,
+  PATIENT_APPOINTMENTS_SECTION,
+  PATIENT_DETAIL_INFO,
+  PATIENT_DETAIL_INFO_H3,
+  SECTION_HEADER,
+  SECTION_HEADER_H3,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -133,9 +150,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
 
   if (!patient) {
     return (
-      <div className="view active">
-        <div className="view-header">
-          <h2>{t('patients.detailsTitle')}</h2>
+      <div className={VIEW_SHELL}>
+        <div className={VIEW_HEADER}>
+          <h2 className={VIEW_HEADER_TITLE}>{t('patients.detailsTitle')}</h2>
           <Button type="button" variant="secondary" onClick={onBack}>
             ← {t('patients.back')}
           </Button>
@@ -146,9 +163,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   }
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>
           {patient.firstName} {patient.lastName}
         </h2>
         <Button type="button" variant="secondary" onClick={onBack}>
@@ -156,8 +173,8 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
         </Button>
       </div>
       <div id="patient-detail-content">
-        <div className="patient-detail-info">
-          <h3>
+        <div className={PATIENT_DETAIL_INFO}>
+          <h3 className={PATIENT_DETAIL_INFO_H3}>
             {patient.firstName} {patient.lastName}
           </h3>
           {patient.dateOfBirth && (
@@ -206,9 +223,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             </Button>
           </div>
         </div>
-        <div className="patient-appointments-section">
-          <div className="section-header">
-            <h3>{t('patients.appointments')}</h3>
+        <div className={PATIENT_APPOINTMENTS_SECTION}>
+          <div className={SECTION_HEADER}>
+            <h3 className={SECTION_HEADER_H3}>{t('patients.appointments')}</h3>
             <Button
               type="button"
               variant="primary"
@@ -218,7 +235,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
               + {t('patients.addAppointment')}
             </Button>
           </div>
-          <div className="appointments-list">
+          <div className={APPOINTMENTS_LIST}>
             {appointments.length === 0 ? (
               <EmptyState variant="inline" description={t('patients.noAppointments')} />
             ) : (
@@ -234,35 +251,27 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                 return (
                   <div
                     key={appointment.id}
-                    className="appointment-item"
-                    style={isCancelled ? { opacity: 0.7, borderLeft: '4px solid #dc3545' } : {}}
+                    className={cn(
+                      APPOINTMENT_ITEM,
+                      isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
+                    )}
                   >
-                    <div className="appointment-info">
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <strong>{formattedDate}</strong>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
                         {isCancelled && (
-                          <span
-                            className="payment-status-badge"
-                            style={{ backgroundColor: '#dc3545', color: 'white' }}
-                          >
+                          <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                             {t('appointments.cancelled')}
                           </span>
                         )}
                       </div>
-                      <div className="appointment-details">
+                      <div className={APPOINTMENT_DETAILS}>
                         {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}
                         {t('common.price')}: {appointment.price.toFixed(2)} €
                         {appointment.notes ? ` | ${appointment.notes}` : ''}
                       </div>
                     </div>
-                    <div className="appointment-actions">
+                    <div className={APPOINTMENT_ACTIONS}>
                       <Button
                         type="button"
                         variant="danger"

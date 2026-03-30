@@ -1,6 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  INVOICE_ACTIONS,
+  INVOICE_AMOUNT,
+  INVOICE_AMOUNT_STRONG,
+  INVOICE_DATE,
+  INVOICE_HEADER,
+  INVOICE_INFO,
+  INVOICE_INFO_H3,
+  INVOICE_IDENTIFIER,
+  INVOICE_ITEM,
+  INVOICE_ITEM_PAID,
+  INVOICE_ITEM_UNPAID,
+  INVOICE_PAID_DATE,
+  INVOICE_PERIOD,
+  INVOICE_SESSIONS,
+  LIST_CONTAINER,
+  LIST_CONTAINER_PAGE_BG,
+  PAYMENT_METHOD_BADGE,
+  PAYMENT_STATUS_BADGE,
+  PAYMENT_STATUS_BADGE_PAID,
+  PAYMENT_STATUS_BADGE_UNPAID,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -145,11 +172,11 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('invoices.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('invoices.title')}</h2>
       </div>
-      <div className="list-container list-container--page-bg">
+      <div className={cn(LIST_CONTAINER, LIST_CONTAINER_PAGE_BG)}>
         {invoices.length === 0 ? (
           <EmptyState description={t('invoices.noInvoices')} />
         ) : (
@@ -182,7 +209,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
             return (
               <div
                 key={invoice.id}
-                className={`invoice-item ${isPaid ? 'invoice-paid' : 'invoice-unpaid'}`}
+                className={cn(INVOICE_ITEM, isPaid ? INVOICE_ITEM_PAID : INVOICE_ITEM_UNPAID)}
                 onClick={() => invoice && setViewingInvoice(invoice)}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -198,38 +225,33 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                 tabIndex={0}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="invoice-header">
-                  <div className="invoice-info">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <h3>{invoice.patientName || invoice.manualRecipient?.name || '-'}</h3>
-                      <span className={`payment-status-badge ${isPaid ? 'paid' : 'unpaid'}`}>
+                <div className={INVOICE_HEADER}>
+                  <div className={INVOICE_INFO}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className={INVOICE_INFO_H3}>
+                        {invoice.patientName || invoice.manualRecipient?.name || '-'}
+                      </h3>
+                      <span
+                        className={cn(
+                          PAYMENT_STATUS_BADGE,
+                          isPaid ? PAYMENT_STATUS_BADGE_PAID : PAYMENT_STATUS_BADGE_UNPAID
+                        )}
+                      >
                         {isPaid ? t('invoices.paid') : t('invoices.pending')}
                       </span>
                       {isPaid && invoice.paymentMethod && (
-                        <span className="payment-method-badge">
+                        <span className={PAYMENT_METHOD_BADGE}>
                           {paymentMethodLabels[invoice.paymentMethod]}
                         </span>
                       )}
                     </div>
                     {invoice.invoiceIdentifier && (
-                      <p
-                        className="invoice-identifier"
-                        style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}
-                      >
-                        {invoice.invoiceIdentifier}
-                      </p>
+                      <p className={INVOICE_IDENTIFIER}>{invoice.invoiceIdentifier}</p>
                     )}
-                    <p className="invoice-date">{formattedDate}</p>
-                    {periodText && <p className="invoice-period">{periodText}</p>}
+                    <p className={INVOICE_DATE}>{formattedDate}</p>
+                    {periodText && <p className={INVOICE_PERIOD}>{periodText}</p>}
                     {isPaid && invoice.paidAt && (
-                      <p className="invoice-paid-date">
+                      <p className={INVOICE_PAID_DATE}>
                         {t('invoices.paidOn')}{' '}
                         {new Date(invoice.paidAt).toLocaleDateString('fr-FR', {
                           day: '2-digit',
@@ -239,14 +261,16 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                       </p>
                     )}
                   </div>
-                  <div className="invoice-amount">
-                    <strong>{invoice.totalAmount.toFixed(2)} €</strong>
-                    <p className="invoice-sessions">
+                  <div className={INVOICE_AMOUNT}>
+                    <strong className={INVOICE_AMOUNT_STRONG}>
+                      {invoice.totalAmount.toFixed(2)} €
+                    </strong>
+                    <p className={INVOICE_SESSIONS}>
                       {invoice.sessions.length} {t('invoices.appointments')}
                     </p>
                   </div>
                 </div>
-                <div className="invoice-actions" onClick={e => e.stopPropagation()}>
+                <div className={INVOICE_ACTIONS} onClick={e => e.stopPropagation()}>
                   <Button
                     type="button"
                     variant="primary"

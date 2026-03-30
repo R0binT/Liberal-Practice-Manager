@@ -1,6 +1,21 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  FORM_CARD,
+  FORM_CONTROL,
+  FORM_GROUP,
+  LIST_CONTAINER,
+  PATIENT_ACTIONS,
+  PATIENT_INFO_H3,
+  PATIENT_INFO_P,
+  PATIENT_ITEM,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -136,21 +151,18 @@ const PatientsView: React.FC<PatientsViewProps> = ({
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('patients.listTitle')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('patients.listTitle')}</h2>
         <Button type="button" variant="primary" onClick={onNewPatient}>
           + {t('patients.newPatient')}
         </Button>
       </div>
 
       {/* Filter Section */}
-      <div
-        className="form"
-        style={{ marginBottom: '2rem', padding: '1.5rem', width: '100%', maxWidth: '100%' }}
-      >
-        <div className="form-row">
-          <div className="form-group" style={{ flex: 2 }}>
+      <div className={cn(FORM_CARD, 'mb-8 w-full max-w-full')}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr]">
+          <div className={FORM_GROUP}>
             <label htmlFor="patient-search">{t('patients.search')}</label>
             <input
               type="text"
@@ -158,28 +170,16 @@ const PatientsView: React.FC<PatientsViewProps> = ({
               placeholder={t('patients.searchPlaceholder')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem',
-              }}
+              className={FORM_CONTROL}
             />
           </div>
-          <div className="form-group" style={{ flex: 1 }}>
+          <div className={FORM_GROUP}>
             <label htmlFor="patient-sort">{t('patients.sortBy')}</label>
             <select
               id="patient-sort"
               value={sortBy}
               onChange={e => setSortBy(e.target.value as typeof sortBy)}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem',
-              }}
+              className={FORM_CONTROL}
             >
               <option value="lastname-desc">{t('patients.sortLastNameDesc')}</option>
               <option value="lastname-asc">{t('patients.sortLastNameAsc')}</option>
@@ -197,7 +197,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
         )}
       </div>
 
-      <div className="list-container">
+      <div className={LIST_CONTAINER}>
         {patients.length === 0 ? (
           <EmptyState description={t('patients.noPatients')} />
         ) : filteredAndSortedPatients.length === 0 ? (
@@ -206,7 +206,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
           filteredAndSortedPatients.map(patient => (
             <div
               key={patient.id}
-              className="patient-item"
+              className={PATIENT_ITEM}
               onClick={() => patient.id && onViewPatient(patient.id)}
               onKeyDown={e => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -218,17 +218,17 @@ const PatientsView: React.FC<PatientsViewProps> = ({
               tabIndex={0}
               style={{ cursor: 'pointer' }}
             >
-              <div className="patient-info">
-                <h3>
+              <div className="min-w-0 flex-1 max-md:w-full">
+                <h3 className={PATIENT_INFO_H3}>
                   {patient.firstName} {patient.lastName}
                 </h3>
-                <p>
+                <p className={PATIENT_INFO_P}>
                   {patient.phone ? `Tél: ${patient.phone}` : ''}
                   {patient.email ? ` | Email: ${patient.email}` : ''}
                   {patient.city ? ` | ${patient.city}` : ''}
                 </p>
               </div>
-              <div className="patient-actions" onClick={e => e.stopPropagation()}>
+              <div className={PATIENT_ACTIONS} onClick={e => e.stopPropagation()}>
                 <Button
                   type="button"
                   variant="primary"

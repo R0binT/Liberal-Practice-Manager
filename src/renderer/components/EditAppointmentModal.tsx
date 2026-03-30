@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_GROUP, FORM_ROW, FORM_SECTION } from '@/lib/layout-classes';
+
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -167,7 +169,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
     >
       {patientName && (
         <div
-          className="form-group"
+          className={FORM_GROUP}
           style={{
             marginBottom: '1rem',
             padding: '0.75rem 1rem',
@@ -189,7 +191,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
         </div>
       )}
       <form id="edit-appointment-form" onSubmit={handleSubmit} className="form">
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <DateTimePicker
             id="edit-appointment-datetime"
             name="datetime"
@@ -227,7 +229,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
         />
 
         <div
-          className="form-group"
+          className={FORM_GROUP}
           style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center' }}
         >
           <label
@@ -249,7 +251,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
           </label>
         </div>
 
-        <div className="form-section">
+        <div className={FORM_SECTION}>
           <FormSelect
             name="paymentStatus"
             label={t('invoices.paymentStatus')}

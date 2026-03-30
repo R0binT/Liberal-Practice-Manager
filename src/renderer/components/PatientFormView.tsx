@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_ROW } from '@/lib/layout-classes';
+
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -172,7 +174,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
       maxWidth="800px"
     >
       <form id="patient-form" onSubmit={handleSubmit} className="form">
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <FormInput
             type="text"
             name="firstName"
@@ -190,7 +192,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
             onChange={handleChange}
           />
         </div>
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <DatePicker
             id="dateOfBirth"
             name="dateOfBirth"
@@ -213,7 +215,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
           value={formData.address}
           onChange={handleChange}
         />
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <FormInput
             type="text"
             name="postalCode"
@@ -229,7 +231,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
             onChange={handleChange}
           />
         </div>
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <FormInput
             type="tel"
             name="phone"

@@ -1,6 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  APPOINTMENT_ACTIONS,
+  APPOINTMENT_DETAILS,
+  APPOINTMENT_INFO_STRONG,
+  APPOINTMENTS_CONTENT,
+  APPOINTMENTS_FILTERS_SIDEBAR,
+  APPOINTMENTS_LAYOUT,
+  APPOINTMENTS_VIEW_CONTROLS,
+  APPOINTMENT_ITEM,
+  FILTERS_CONTENT,
+  FILTERS_FORM_ACTIONS,
+  FILTERS_HEADER,
+  FILTERS_HEADER_H3,
+  FORM_CONTROL,
+  FORM_GROUP,
+  LIST_CONTAINER,
+  PAYMENT_METHOD_BADGE,
+  PAYMENT_STATUS_BADGE,
+  PAYMENT_STATUS_BADGE_PAID,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_MODE_BUTTONS,
+  VIEW_MODE_LABEL,
+  VIEW_MODE_SELECTOR,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -111,24 +139,25 @@ const AppointmentsView: React.FC = () => {
   );
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('appointments.title')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('appointments.title')}</h2>
         <Button type="button" variant="primary" onClick={() => setShowCreateModal(true)}>
           + {t('appointments.newAppointment')}
         </Button>
       </div>
 
-      <div className="appointments-layout">
-        <div className="appointments-filters-sidebar">
-          <div className="filters-header">
-            <h3>{t('appointments.filters')}</h3>
+      <div className={APPOINTMENTS_LAYOUT}>
+        <div className={APPOINTMENTS_FILTERS_SIDEBAR}>
+          <div className={FILTERS_HEADER}>
+            <h3 className={FILTERS_HEADER_H3}>{t('appointments.filters')}</h3>
           </div>
-          <div className="filters-content">
-            <div className="form-group">
+          <div className={FILTERS_CONTENT}>
+            <div className={cn(FORM_GROUP, '!mb-0')}>
               <label htmlFor="filter-patient">{t('appointments.filterByPatient')}</label>
               <select
                 id="filter-patient"
+                className={FORM_CONTROL}
                 value={filterPatientId || ''}
                 onChange={e => setFilterPatientId(e.target.value ? parseInt(e.target.value) : null)}
               >
@@ -155,7 +184,7 @@ const AppointmentsView: React.FC = () => {
               onChange={e => setFilterDateEnd(e.target.value)}
             />
             {(filterPatientId || filterDateStart || filterDateEnd) && (
-              <div className="form-actions">
+              <div className={FILTERS_FORM_ACTIONS}>
                 <Button
                   type="button"
                   variant="secondary"
@@ -173,11 +202,11 @@ const AppointmentsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="appointments-content">
-          <div className="appointments-view-controls">
-            <div className="view-mode-selector">
-              <label>{t('appointments.view')}:</label>
-              <div className="view-mode-buttons">
+        <div className={APPOINTMENTS_CONTENT}>
+          <div className={APPOINTMENTS_VIEW_CONTROLS}>
+            <div className={VIEW_MODE_SELECTOR}>
+              <label className={VIEW_MODE_LABEL}>{t('appointments.view')}:</label>
+              <div className={VIEW_MODE_BUTTONS}>
                 <Button
                   type="button"
                   size="small"
@@ -199,7 +228,7 @@ const AppointmentsView: React.FC = () => {
           </div>
 
           {viewMode === 'list' ? (
-            <div className="list-container">
+            <div className={LIST_CONTAINER}>
               {sortedAppointments.length === 0 ? (
                 <EmptyState
                   description={
@@ -230,12 +259,11 @@ const AppointmentsView: React.FC = () => {
                   return (
                     <div
                       key={appointment.id}
-                      className="appointment-item"
-                      style={
-                        isCancelled
-                          ? { opacity: 0.7, borderLeft: '4px solid #dc3545', cursor: 'pointer' }
-                          : { cursor: 'pointer' }
-                      }
+                      className={cn(
+                        APPOINTMENT_ITEM,
+                        'cursor-pointer',
+                        isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
+                      )}
                       onClick={() => appointment.id && handleEdit(appointment)}
                       onKeyDown={e => {
                         if (e.key === 'Enter' || e.key === ' ') {
@@ -246,48 +274,30 @@ const AppointmentsView: React.FC = () => {
                       role="button"
                       tabIndex={0}
                     >
-                      <div className="appointment-info">
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <strong style={{ fontSize: '1.1rem' }}>{formattedDate}</strong>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
                           {isCancelled && (
-                            <span
-                              className="payment-status-badge"
-                              style={{ backgroundColor: '#dc3545', color: 'white' }}
-                            >
+                            <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                               {t('appointments.cancelled')}
                             </span>
                           )}
                           {!isCancelled && isPaid && (
-                            <span className={`payment-status-badge paid`}>
+                            <span className={cn(PAYMENT_STATUS_BADGE, PAYMENT_STATUS_BADGE_PAID)}>
                               {t('invoices.paid')}
                             </span>
                           )}
                           {!isCancelled && isPaid && appointment.paymentMethod && (
-                            <span className="payment-method-badge">
+                            <span className={PAYMENT_METHOD_BADGE}>
                               {paymentMethodLabels[appointment.paymentMethod]}
                             </span>
                           )}
                         </div>
-                        <div
-                          style={{
-                            fontSize: '1.1rem',
-                            fontWeight: 600,
-                            color: '#2c3e50',
-                            marginTop: '0.5rem',
-                            marginBottom: '0.5rem',
-                          }}
-                        >
+                        <div className="my-2 text-[1.1rem] font-semibold text-[#2c3e50]">
                           {appointment.patient?.firstName || ''}{' '}
                           {appointment.patient?.lastName || ''}
                         </div>
-                        <div className="appointment-details">
+                        <div className={APPOINTMENT_DETAILS}>
                           <span>
                             {t('common.duration')}: {appointment.duration} {t('invoices.min')}
                           </span>
@@ -298,7 +308,7 @@ const AppointmentsView: React.FC = () => {
                           {appointment.notes && <span>• {appointment.notes}</span>}
                         </div>
                       </div>
-                      <div className="appointment-actions" onClick={e => e.stopPropagation()}>
+                      <div className={APPOINTMENT_ACTIONS} onClick={e => e.stopPropagation()}>
                         <Button
                           type="button"
                           variant="primary"

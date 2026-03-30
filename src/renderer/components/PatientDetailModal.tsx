@@ -1,6 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  APPOINTMENT_DETAILS,
+  APPOINTMENT_INFO_STRONG,
+  APPOINTMENT_ITEM,
+  APPOINTMENTS_LIST,
+  PATIENT_APPOINTMENTS_SECTION,
+  PATIENT_DETAIL_INFO,
+  PATIENT_DETAIL_INFO_H3,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -80,8 +91,8 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
         <EmptyState variant="inline" description={t('patients.loading')} />
       ) : patient ? (
         <div id="patient-detail-modal-content">
-          <div className="patient-detail-info" style={{ marginBottom: '1.5rem' }}>
-            <h3 style={{ marginTop: 0 }}>
+          <div className={cn(PATIENT_DETAIL_INFO, 'mb-6')}>
+            <h3 className={cn(PATIENT_DETAIL_INFO_H3, 'mt-0')}>
               {patient.firstName} {patient.lastName}
             </h3>
             {patient.dateOfBirth && (
@@ -121,9 +132,9 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
               </p>
             )}
           </div>
-          <div className="patient-appointments-section">
-            <h3>{t('patients.appointments')}</h3>
-            <div className="appointments-list">
+          <div className={PATIENT_APPOINTMENTS_SECTION}>
+            <h3 className={PATIENT_DETAIL_INFO_H3}>{t('patients.appointments')}</h3>
+            <div className={APPOINTMENTS_LIST}>
               {appointments.length === 0 ? (
                 <EmptyState variant="inline" description={t('patients.noAppointments')} />
               ) : (
@@ -139,29 +150,21 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                   return (
                     <div
                       key={appointment.id}
-                      className="appointment-item"
-                      style={isCancelled ? { opacity: 0.7, borderLeft: '4px solid #dc3545' } : {}}
+                      className={cn(
+                        APPOINTMENT_ITEM,
+                        isCancelled && 'border-l-4 border-[#dc3545] opacity-70'
+                      )}
                     >
-                      <div className="appointment-info">
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <strong>{formattedDate}</strong>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className={APPOINTMENT_INFO_STRONG}>{formattedDate}</strong>
                           {isCancelled && (
-                            <span
-                              className="payment-status-badge"
-                              style={{ backgroundColor: '#dc3545', color: 'white' }}
-                            >
+                            <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
                               {t('appointments.cancelled')}
                             </span>
                           )}
                         </div>
-                        <div className="appointment-details">
+                        <div className={APPOINTMENT_DETAILS}>
                           {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}
                           {t('common.price')}: {appointment.price.toFixed(2)} €
                           {appointment.notes ? ` | ${appointment.notes}` : ''}

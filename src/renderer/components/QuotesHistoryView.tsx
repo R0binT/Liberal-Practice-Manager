@@ -15,11 +15,27 @@ import {
   INVOICE_DETAIL_TFOOT_TD,
   INVOICE_DETAIL_THEAD,
   INVOICE_DETAIL_TH,
+  INVOICE_ACTIONS,
+  INVOICE_AMOUNT,
+  INVOICE_DATE,
+  INVOICE_HEADER,
+  INVOICE_INFO,
+  INVOICE_INFO_H3,
+  INVOICE_IDENTIFIER,
+  INVOICE_ITEM,
+  INVOICE_AMOUNT_STRONG,
+  INVOICE_PERIOD,
+  INVOICE_SESSIONS,
+  LIST_CONTAINER,
+  LIST_CONTAINER_PAGE_BG,
   MODAL_BACKDROP,
   MODAL_CLOSE_BUTTON,
   MODAL_CONTENT,
   MODAL_CONTENT_INVOICE_DETAIL,
   MODAL_HEADER,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
 } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
@@ -183,11 +199,11 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
-        <h2>{t('quotes.historyTitle')}</h2>
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
+        <h2 className={VIEW_HEADER_TITLE}>{t('quotes.historyTitle')}</h2>
       </div>
-      <div className="list-container list-container--page-bg">
+      <div className={cn(LIST_CONTAINER, LIST_CONTAINER_PAGE_BG)}>
         {quotes.length === 0 ? (
           <EmptyState description={t('quotes.noQuotes')} />
         ) : (
@@ -206,7 +222,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
             return (
               <div
                 key={quote.id}
-                className="invoice-item"
+                className={INVOICE_ITEM}
                 onClick={() => quote.id && handleViewDetails(quote)}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -218,41 +234,33 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                 tabIndex={0}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="invoice-header">
-                  <div className="invoice-info">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <h3>{recipientName}</h3>
+                <div className={INVOICE_HEADER}>
+                  <div className={INVOICE_INFO}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className={INVOICE_INFO_H3}>{recipientName}</h3>
                     </div>
                     {quote.quoteIdentifier && (
-                      <p
-                        className="invoice-identifier"
-                        style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}
-                      >
+                      <p className={cn(INVOICE_IDENTIFIER, 'uppercase')}>
                         {quote.quoteIdentifier.toUpperCase()}
                       </p>
                     )}
-                    <p className="invoice-date">{formattedDate}</p>
+                    <p className={INVOICE_DATE}>{formattedDate}</p>
                     {quote.quoteValidityDays && (
-                      <p className="invoice-period">
+                      <p className={INVOICE_PERIOD}>
                         {t('quotes.validity')}: {quote.quoteValidityDays} {t('quotes.days')}
                       </p>
                     )}
                   </div>
-                  <div className="invoice-amount">
-                    <strong>{quote.totalAmount.toFixed(2)} €</strong>
-                    <p className="invoice-sessions">
+                  <div className={INVOICE_AMOUNT}>
+                    <strong className={INVOICE_AMOUNT_STRONG}>
+                      {quote.totalAmount.toFixed(2)} €
+                    </strong>
+                    <p className={INVOICE_SESSIONS}>
                       {quote.sessions.length} {t('invoices.appointments')}
                     </p>
                   </div>
                 </div>
-                <div className="invoice-actions" onClick={e => e.stopPropagation()}>
+                <div className={INVOICE_ACTIONS} onClick={e => e.stopPropagation()}>
                   <Button
                     type="button"
                     variant="primary"

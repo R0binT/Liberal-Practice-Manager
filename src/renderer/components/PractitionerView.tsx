@@ -1,6 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  ADDRESS_SUGGESTION_ICON,
+  ADDRESS_SUGGESTION_ITEM,
+  ADDRESS_SUGGESTIONS,
+  FORM_ACTIONS,
+  FORM_CARD,
+  FORM_CONTROL,
+  FORM_GROUP,
+  FORM_PAGE_BG,
+  FORM_ROW,
+  FORM_SECTION,
+  FORM_SECTION_TITLE,
+  PRACTITIONER_FORM,
+  SIGNATURE_INPUT_WRAPPER,
+  SIGNATURE_PREVIEW,
+  SIGNATURE_PREVIEW_IMG,
+  SIGNATURE_UPLOAD_CONTAINER,
+  SIGNATURE_UPLOAD_LABEL,
+  VIEW_HEADER,
+  VIEW_HEADER_TITLE,
+  VIEW_SHELL,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import type { Practitioner } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -206,10 +230,10 @@ const PractitionerView: React.FC = () => {
   };
 
   return (
-    <div className="view active">
-      <div className="view-header">
+    <div className={VIEW_SHELL}>
+      <div className={VIEW_HEADER}>
         <div>
-          <h2>{t('practitioner.title')}</h2>
+          <h2 className={VIEW_HEADER_TITLE}>{t('practitioner.title')}</h2>
           <p
             style={{
               color: 'var(--color-text-secondary)',
@@ -222,11 +246,14 @@ const PractitionerView: React.FC = () => {
         </div>
       </div>
 
-      <form className="form practitioner-form form--page-bg" onSubmit={handleSubmit}>
+      <form
+        className={cn(FORM_CARD, 'w-full max-w-full', FORM_PAGE_BG, PRACTITIONER_FORM)}
+        onSubmit={handleSubmit}
+      >
         {/* Personal Information Section */}
-        <div className="form-section">
-          <h3 className="form-section-title">{t('practitioner.personalInfo')}</h3>
-          <div className="form-group">
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.personalInfo')}</h3>
+          <div className={FORM_GROUP}>
             <label htmlFor="practitioner-name">{t('practitioner.fullName')} *</label>
             <input
               type="text"
@@ -235,10 +262,11 @@ const PractitionerView: React.FC = () => {
               value={formData.name || ''}
               onChange={handleChange}
               placeholder={t('practitioner.fullNamePlaceholder')}
+              className={FORM_CONTROL}
               required
             />
           </div>
-          <div className="form-group">
+          <div className={FORM_GROUP}>
             <label htmlFor="practitioner-title">{t('practitioner.professionalTitle')}</label>
             <input
               type="text"
@@ -247,14 +275,15 @@ const PractitionerView: React.FC = () => {
               value={formData.title || ''}
               onChange={handleChange}
               placeholder={t('practitioner.professionalTitlePlaceholder')}
+              className={FORM_CONTROL}
             />
           </div>
         </div>
 
         {/* Address Section */}
-        <div className="form-section">
-          <h3 className="form-section-title">{t('practitioner.address')}</h3>
-          <div className="form-group">
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.address')}</h3>
+          <div className={FORM_GROUP}>
             <label htmlFor="practitioner-address">{t('practitioner.address')}</label>
             <div style={{ position: 'relative' }}>
               <input
@@ -270,7 +299,7 @@ const PractitionerView: React.FC = () => {
                   }
                 }}
                 placeholder={t('practitioner.addressPlaceholder')}
-                style={{ paddingRight: isLoadingAddress ? '2.5rem' : '0.75rem' }}
+                className={cn(FORM_CONTROL, isLoadingAddress && 'pr-10')}
               />
               {isLoadingAddress && (
                 <span
@@ -286,14 +315,14 @@ const PractitionerView: React.FC = () => {
                 </span>
               )}
               {showSuggestions && addressSuggestions.length > 0 && (
-                <div ref={suggestionsRef} className="address-suggestions">
+                <div ref={suggestionsRef} className={ADDRESS_SUGGESTIONS}>
                   {addressSuggestions.map((suggestion, index) => (
                     <div
                       key={suggestion.label ? `addr-${suggestion.label}-${index}` : `addr-${index}`}
-                      className="address-suggestion-item"
+                      className={ADDRESS_SUGGESTION_ITEM}
                       onClick={() => handleAddressSelect(suggestion)}
                     >
-                      <span className="address-suggestion-icon">📍</span>
+                      <span className={ADDRESS_SUGGESTION_ICON}>📍</span>
                       <span>{suggestion.label}</span>
                     </div>
                   ))}
@@ -301,8 +330,8 @@ const PractitionerView: React.FC = () => {
               )}
             </div>
           </div>
-          <div className="form-row">
-            <div className="form-group">
+          <div className={FORM_ROW}>
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-postal-code">{t('practitioner.postalCode')}</label>
               <input
                 type="text"
@@ -311,9 +340,10 @@ const PractitionerView: React.FC = () => {
                 value={formData.postalCode || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.postalCodePlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
-            <div className="form-group">
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-city">{t('practitioner.city')}</label>
               <input
                 type="text"
@@ -322,16 +352,17 @@ const PractitionerView: React.FC = () => {
                 value={formData.city || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.cityPlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
           </div>
         </div>
 
         {/* Contact Information Section */}
-        <div className="form-section">
-          <h3 className="form-section-title">{t('practitioner.contact')}</h3>
-          <div className="form-row">
-            <div className="form-group">
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.contact')}</h3>
+          <div className={FORM_ROW}>
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-phone">{t('practitioner.phone')}</label>
               <input
                 type="tel"
@@ -340,9 +371,10 @@ const PractitionerView: React.FC = () => {
                 value={formData.phone || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.phonePlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
-            <div className="form-group">
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-email">{t('practitioner.email')}</label>
               <input
                 type="email"
@@ -351,16 +383,17 @@ const PractitionerView: React.FC = () => {
                 value={formData.email || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.emailPlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
           </div>
         </div>
 
         {/* Professional Information Section */}
-        <div className="form-section">
-          <h3 className="form-section-title">{t('practitioner.professionalInfo')}</h3>
-          <div className="form-row">
-            <div className="form-group">
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.professionalInfo')}</h3>
+          <div className={FORM_ROW}>
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-siret">{t('practitioner.siret')}</label>
               <input
                 type="text"
@@ -369,9 +402,10 @@ const PractitionerView: React.FC = () => {
                 value={formData.siret || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.siretPlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
-            <div className="form-group">
+            <div className={FORM_GROUP}>
               <label htmlFor="practitioner-adeli">{t('practitioner.adeli')}</label>
               <input
                 type="text"
@@ -380,18 +414,19 @@ const PractitionerView: React.FC = () => {
                 value={formData.adeli || ''}
                 onChange={handleChange}
                 placeholder={t('practitioner.adeliPlaceholder')}
+                className={FORM_CONTROL}
               />
             </div>
           </div>
         </div>
 
         {/* Signature Section */}
-        <div className="form-section">
-          <h3 className="form-section-title">{t('practitioner.signature')}</h3>
-          <div className="form-group">
+        <div className={FORM_SECTION}>
+          <h3 className={FORM_SECTION_TITLE}>{t('practitioner.signature')}</h3>
+          <div className={FORM_GROUP}>
             <label htmlFor="practitioner-signature">{t('practitioner.signatureImage')}</label>
-            <div className="signature-upload-container">
-              <div className="signature-input-wrapper">
+            <div className={SIGNATURE_UPLOAD_CONTAINER}>
+              <div className={SIGNATURE_INPUT_WRAPPER}>
                 <input
                   type="file"
                   id="practitioner-signature"
@@ -399,15 +434,19 @@ const PractitionerView: React.FC = () => {
                   accept="image/*"
                   onChange={handleSignatureChange}
                 />
-                <label htmlFor="practitioner-signature" className="signature-upload-label">
+                <label htmlFor="practitioner-signature" className={SIGNATURE_UPLOAD_LABEL}>
                   {signaturePreview
                     ? `📝 ${t('practitioner.changeSignature')}`
                     : `📤 ${t('practitioner.chooseImage')}`}
                 </label>
               </div>
               {signaturePreview && (
-                <div className="signature-preview">
-                  <img src={signaturePreview} alt={t('common.signaturePreview')} />
+                <div className={SIGNATURE_PREVIEW}>
+                  <img
+                    src={signaturePreview}
+                    alt={t('common.signaturePreview')}
+                    className={SIGNATURE_PREVIEW_IMG}
+                  />
                   <Button
                     type="button"
                     variant="secondary"
@@ -439,7 +478,7 @@ const PractitionerView: React.FC = () => {
           </div>
         </div>
 
-        <div className="form-actions">
+        <div className={FORM_ACTIONS}>
           <Button type="submit" variant="primary">
             💾 {t('practitioner.saveInfo')}
           </Button>

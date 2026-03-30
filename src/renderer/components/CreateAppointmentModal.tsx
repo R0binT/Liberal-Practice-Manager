@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_GROUP, FORM_ROW } from '@/lib/layout-classes';
+
 import type { BillingSession, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -140,14 +142,14 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
         ) : (
           defaultPatientId &&
           defaultPatientName && (
-            <div className="form-group">
+            <div className={FORM_GROUP}>
               <label>{t('common.patient')}</label>
               <div>{defaultPatientName}</div>
             </div>
           )
         )}
 
-        <div className="form-row">
+        <div className={FORM_ROW}>
           <DateTimePicker
             id="appointment-datetime"
             name="datetime"
