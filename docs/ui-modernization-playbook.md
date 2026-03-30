@@ -158,4 +158,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR14 (drawer a11y polish):** Added `aria-expanded`/`aria-controls` on the mobile menu toggle, linked sidebar with a stable `id`, and improved backdrop close control labeling.
 
+**PR15 (nav section Tailwind cleanup):** Migrated sidebar group header + divider styling in `Navigation.tsx` to Tailwind utilities and removed corresponding legacy CSS selectors.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

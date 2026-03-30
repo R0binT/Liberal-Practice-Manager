@@ -108,11 +108,16 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
         return (
           <div key={group.label} className="sidebar-nav-group">
             <div
-              className={`sidebar-nav-header ${isActive ? 'active' : ''}`}
+              className={cn(
+                'mb-1 flex w-full select-none items-center gap-2 rounded-sm px-4 pb-2 pt-4',
+                'text-left text-sm font-semibold uppercase tracking-[0.08em] leading-tight',
+                'pointer-events-none transition-colors',
+                isActive ? 'bg-black/25 text-white' : 'bg-black/20 text-white/85'
+              )}
               role="group"
               aria-labelledby={groupId}
             >
-              <span id={groupId} className="sidebar-nav-label">
+              <span id={groupId} className="flex-1">
                 {group.label}
               </span>
             </div>
@@ -150,7 +155,11 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
               })}
             </ul>
             {groupIndex < navGroups.length - 1 && (
-              <div className="sidebar-nav-divider" role="separator" aria-orientation="horizontal" />
+              <div
+                className="mx-4 my-4 h-px border-none bg-white/8"
+                role="separator"
+                aria-orientation="horizontal"
+              />
             )}
           </div>
         );
