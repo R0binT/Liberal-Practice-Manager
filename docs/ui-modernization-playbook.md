@@ -176,4 +176,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR23 (sidebar lock button Tailwind):** `shared/Button` `variant="sidebarLock"` now uses Tailwind utility classes instead of `.sidebar-lock-btn` in `index.css`.
 
+**PR24 (ignore Vite dist):** Added root `dist/` to `.gitignore` so renderer build output stays out of version control.
+
  Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
