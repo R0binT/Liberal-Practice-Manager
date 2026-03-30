@@ -461,20 +461,41 @@ function App() {
               tabIndex={isDrawerOpen ? 0 : -1}
             />
           )}
-          <aside id={APP_SIDEBAR_ID} className="sidebar" aria-label={t('app.sidebar')}>
-            <div className="sidebar-brand">
-              <div className="sidebar-brand-row">
-                <div className="sidebar-brand-mark" aria-hidden />
-                <div className="sidebar-brand-text">
-                  <span className="sidebar-brand-title">{t('app.productName')}</span>
-                  <span className="sidebar-brand-subtitle">{t('app.tagline')}</span>
-                </div>
+          <aside
+            id={APP_SIDEBAR_ID}
+            className={cn(
+              'sidebar',
+              'flex min-h-0 flex-col overflow-hidden bg-[var(--color-bg-header)] text-[var(--color-text-inverse)]',
+              'w-[var(--sidebar-width)] min-w-[var(--sidebar-width)]',
+              'shadow-[2px_0_12px_rgba(0,0,0,0.12)]',
+              isViewportNarrow && [
+                'fixed left-0 top-0 z-[var(--z-fixed)] h-[100dvh] max-h-screen',
+                'w-[min(var(--sidebar-width),88vw)] min-w-0 max-w-[20rem]',
+                'transition-transform duration-200 ease-out motion-reduce:transition-none',
+                isDrawerOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full shadow-none',
+                isDrawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none',
+              ]
+            )}
+            aria-label={t('app.sidebar')}
+          >
+            <div className="flex w-full shrink-0 flex-row items-center gap-[var(--spacing-md)] border-b border-white/10 p-[var(--spacing-lg)]">
+              <div
+                className="h-10 w-10 shrink-0 rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-primary-light)] to-[var(--color-primary)] shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
+                aria-hidden
+              />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[var(--font-size-md)] font-semibold leading-tight text-white/[0.96]">
+                  {t('app.productName')}
+                </span>
+                <span className="text-[var(--font-size-xs)] leading-normal text-white/65">
+                  {t('app.tagline')}
+                </span>
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <Navigation currentView={currentView} onNavigate={handleNavigate} />
             </div>
-            <div className="sidebar-footer">
+            <div className="shrink-0 border-t border-white/10 px-[var(--spacing-lg)] py-[var(--spacing-md)]">
               <SharedButton
                 type="button"
                 variant="sidebarLock"
@@ -486,7 +507,14 @@ function App() {
             </div>
           </aside>
 
-          <main id="main-content" className="app-main" tabIndex={-1}>
+          <main
+            id="main-content"
+            className={cn(
+              'app-main',
+              isViewportNarrow && isDrawerOpen && 'touch-none overflow-hidden'
+            )}
+            tabIndex={-1}
+          >
             {isViewportNarrow && (
               <div
                 className={cn(

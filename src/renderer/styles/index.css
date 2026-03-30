@@ -75,63 +75,6 @@ body {
   background-color: rgba(255, 255, 255, 0.5);
 }
 
-.sidebar {
-  background-color: var(--color-bg-header);
-  color: var(--color-text-inverse);
-  width: var(--sidebar-width);
-  min-width: var(--sidebar-width);
-  padding: 0;
-  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar-brand {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-md);
-  padding: var(--spacing-lg);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-}
-
-.sidebar-brand-mark {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.sidebar-brand-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.sidebar-brand-title {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  color: rgba(255, 255, 255, 0.96);
-  line-height: var(--line-height-tight);
-}
-
-.sidebar-brand-subtitle {
-  font-size: var(--font-size-xs);
-  color: rgba(255, 255, 255, 0.65);
-  line-height: var(--line-height-normal);
-}
-
-.sidebar-footer {
-  flex-shrink: 0;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
 .sidebar-lock-btn {
   width: 100%;
   padding: var(--spacing-sm) var(--spacing-md);
@@ -155,51 +98,6 @@ body {
 .sidebar-lock-btn:focus-visible {
   outline: var(--focus-ring-width) solid rgba(255, 255, 255, 0.65);
   outline-offset: var(--focus-ring-offset);
-}
-
-.sidebar-brand-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-md);
-  width: 100%;
-}
-
-@media (max-width: 960px) {
-  .sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: var(--z-fixed);
-    height: 100vh;
-    height: 100dvh;
-    width: min(var(--sidebar-width), 88vw);
-    min-width: unset;
-    max-width: 20rem;
-    transform: translateX(-100%);
-    transition: transform var(--transition-base);
-    box-shadow: none;
-  }
-
-  .app--drawer-open .sidebar {
-    transform: translateX(0);
-    box-shadow: var(--shadow-xl);
-  }
-
-  .app--viewport-narrow.app--drawer-open .app-main {
-    overflow: hidden;
-    touch-action: none;
-  }
-
-  .app--viewport-narrow:not(.app--drawer-open) .sidebar {
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .app--viewport-narrow.app--drawer-open .sidebar {
-    visibility: visible;
-    pointer-events: auto;
-  }
 }
 
 .visually-hidden {
