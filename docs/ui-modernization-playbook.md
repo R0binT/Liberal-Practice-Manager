@@ -170,8 +170,10 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR20 (drawer backdrop Tailwind):** Mobile sidebar overlay is now Tailwind-styled in `App.tsx` (only mounted when the viewport is narrow) with open/close opacity + pointer-events; removed `.sidebar-backdrop` rules from `index.css`.
 
-**PR21 (sidebar shell + brand Tailwind):** Sidebar `<aside>` layout, mobile fixed drawer transforms, brand header, and footer spacing moved to Tailwind in `App.tsx`; removed base `.sidebar`, brand/footer blocks, and the `@media (max-width: 960px)` sidebar rules from `index.css` (scroll lock moved to `main` classes). Kept `.sidebar` class name for scrollbar styling + `.sidebar-lock-btn` for the lock button.
+**PR21 (sidebar shell + brand Tailwind):** Sidebar `<aside>` layout, mobile fixed drawer transforms, brand header, and footer spacing moved to Tailwind in `App.tsx`; removed base `.sidebar`, brand/footer blocks, and the `@media (max-width: 960px)` sidebar rules from `index.css` (scroll lock moved to `main` classes). Kept the `sidebar` class name on `<aside>` for scrollbar styling.
 
 **PR22 (remove dead drawer class hooks):** Dropped unused `app--viewport-narrow` / `app--drawer-open` modifiers from `#app` after sidebar/drawer styles moved to Tailwind.
+
+**PR23 (sidebar lock button Tailwind):** `shared/Button` `variant="sidebarLock"` now uses Tailwind utility classes instead of `.sidebar-lock-btn` in `index.css`.
 
  Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
