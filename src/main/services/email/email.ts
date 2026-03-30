@@ -36,18 +36,31 @@ class EmailService {
 
   private createTransportConfig(config: EmailConnectionConfig): nodemailer.TransportOptions {
     if (config.authType === 'appPassword') {
-      if (config.provider !== 'icloud') {
-        throw new Error(`App password auth is not supported for provider: ${config.provider}`);
+      if (config.provider === 'icloud') {
+        return {
+          host: 'smtp.mail.me.com',
+          port: 587,
+          secure: false,
+          auth: {
+            user: config.email,
+            pass: config.secret,
+          },
+        };
       }
-      return {
-        host: 'smtp.mail.me.com',
-        port: 587,
-        secure: false,
-        auth: {
-          user: config.email,
-          pass: config.secret,
-        },
-      };
+
+      if (config.provider === 'yahoo' || config.provider === 'aol') {
+        return {
+          host: 'smtp.mail.yahoo.com',
+          port: 465,
+          secure: true,
+          auth: {
+            user: config.email,
+            pass: config.secret,
+          },
+        };
+      }
+
+      throw new Error(`App password auth is not supported for provider: ${config.provider}`);
     }
 
     const oauthProvider = config.provider === 'microsoft' ? 'microsoft' : 'gmail';

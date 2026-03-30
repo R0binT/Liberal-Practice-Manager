@@ -19,8 +19,8 @@ const EmailConfigView: React.FC = () => {
   const [emailAddress, setEmailAddress] = useState('');
   const [emailProvider, setEmailProvider] = useState<EmailProvider>('gmail');
   const [selectedProvider, setSelectedProvider] = useState<EmailProvider>('gmail');
-  const [icloudEmail, setIcloudEmail] = useState('');
-  const [icloudAppPassword, setIcloudAppPassword] = useState('');
+  const [appPasswordEmail, setAppPasswordEmail] = useState('');
+  const [appPasswordValue, setAppPasswordValue] = useState('');
   const [isConnectingEmail, setIsConnectingEmail] = useState(false);
   const [isTestingEmail, setIsTestingEmail] = useState(false);
   const [oauthConfigured, setOauthConfigured] = useState(true);
@@ -124,10 +124,12 @@ const EmailConfigView: React.FC = () => {
     try {
       const result = await window.electronAPI.email.connect({
         provider: selectedProvider,
-        ...(selectedProvider === 'icloud'
+        ...(selectedProvider === 'icloud' ||
+        selectedProvider === 'yahoo' ||
+        selectedProvider === 'aol'
           ? {
-              email: icloudEmail.trim(),
-              appPassword: icloudAppPassword.trim(),
+              email: appPasswordEmail.trim(),
+              appPassword: appPasswordValue.trim(),
             }
           : {}),
       });
@@ -340,32 +342,38 @@ const EmailConfigView: React.FC = () => {
                     <option value="gmail">Gmail</option>
                     <option value="microsoft">Microsoft (Outlook)</option>
                     <option value="icloud">iCloud</option>
+                    <option value="yahoo">Yahoo</option>
+                    <option value="aol">AOL</option>
                   </Box>
                 </Box>
-                {selectedProvider === 'icloud' && (
+                {(selectedProvider === 'icloud' ||
+                  selectedProvider === 'yahoo' ||
+                  selectedProvider === 'aol') && (
                   <>
                     <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
-                      <label htmlFor="icloud-email">{t('email.icloudEmail')}</label>
+                      <label htmlFor="provider-email">{t('email.providerEmail')}</label>
                       <Box
                         component="input"
                         type="email"
-                        id="icloud-email"
+                        id="provider-email"
                         sx={layoutSx.formControl}
-                        value={icloudEmail}
-                        onChange={e => setIcloudEmail(e.target.value)}
-                        placeholder="name@icloud.com"
+                        value={appPasswordEmail}
+                        onChange={e => setAppPasswordEmail(e.target.value)}
+                        placeholder={t('email.providerEmailPlaceholder')}
                       />
                     </Box>
                     <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
-                      <label htmlFor="icloud-app-password">{t('email.icloudAppPassword')}</label>
+                      <label htmlFor="provider-app-password">
+                        {t('email.providerAppPassword')}
+                      </label>
                       <Box
                         component="input"
                         type="password"
-                        id="icloud-app-password"
+                        id="provider-app-password"
                         sx={layoutSx.formControl}
-                        value={icloudAppPassword}
-                        onChange={e => setIcloudAppPassword(e.target.value)}
-                        placeholder={t('email.icloudAppPasswordPlaceholder')}
+                        value={appPasswordValue}
+                        onChange={e => setAppPasswordValue(e.target.value)}
+                        placeholder={t('email.providerAppPasswordPlaceholder')}
                       />
                     </Box>
                   </>

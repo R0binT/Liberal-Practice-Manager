@@ -156,20 +156,23 @@ export function registerEmailHandlers(): void {
         return { success: false, error: result.error || 'Connection failed' };
       }
 
-      if (provider === 'icloud') {
+      if (provider === 'icloud' || provider === 'yahoo' || provider === 'aol') {
         const email = input?.email?.trim() || '';
         const appPassword = input?.appPassword?.trim() || '';
         if (!email || !appPassword) {
-          return { success: false, error: 'iCloud requires an email and app-specific password.' };
+          return {
+            success: false,
+            error: `${provider} requires an email and app-specific password.`,
+          };
         }
-        dbManager.saveEmailOAuth2Config('icloud', 'appPassword', email, appPassword);
+        dbManager.saveEmailOAuth2Config(provider, 'appPassword', email, appPassword);
         emailService.configure({
-          provider: 'icloud',
+          provider,
           authType: 'appPassword',
           email,
           secret: appPassword,
         });
-        logger.info('iCloud app password connected successfully', { email });
+        logger.info('App password provider connected successfully', { provider, email });
         return { success: true, email };
       }
 

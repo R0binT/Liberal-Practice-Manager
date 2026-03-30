@@ -9,7 +9,7 @@ Desktop application for managing a liberal practice: patients, appointments, inv
 - **Billing** — Create invoices from selected sessions per patient; PDF generation; invoice history; re-issue. Payment selection workflow.
 - **Monthly revenue** — View revenue by month.
 - **Quotes** — Create quotes and quote history.
-- **Email** — Send invoices and quotes by email via Gmail and Microsoft (OAuth2), plus iCloud (app-specific password). Compose modal with rich text, PDF attachments.
+- **Email** — Send invoices and quotes by email via Gmail and Microsoft (OAuth2), plus iCloud/Yahoo/AOL (app-specific password). Compose modal with rich text, PDF attachments.
 - **GDPR compliance** — Audit logging (all data access and modifications), patient data export (right to portability), patient data erasure (right to erasure), data retention policies, DPIA and ROPA storage.
 - **Practitioner profile** — Configure profile (name, contact details, signature) on first launch.
 - **Settings** — Language (French / English), light/dark theme, data export/import (JSON), Doctolib import (patients and appointments from CSV).
