@@ -150,4 +150,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR10 (nav CSS cleanup):** Removed legacy `.sidebar-nav-item*` and related reduced-motion/mobile overrides from `index.css` that became unused after Tailwind navigation item migration.
 
+**PR11 (scrollbar polish):** Added compact cross-browser scrollbar styling (thin track/thumb) with a dark-sidebar override so overflow areas feel less heavy in small windows.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
