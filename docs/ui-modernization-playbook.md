@@ -11,15 +11,15 @@ This playbook turns the UI refresh into **parallel, reviewable PRs**. Use it wit
 
 ## Branch and PR map
 
-| Step | Branch | Title (suggested) | Depends on |
-| ---- | ------ | ----------------- | ---------- |
-| 0 | `docs/ui-playbook` | docs: UI modernization playbook | — |
-| 1 | `feat/ui-tailwind-foundation` | feat(renderer): Tailwind, aliases, cn, UI Button, dark class sync | — |
-| 2 | `feat/ui-app-shell` | feat(renderer): shell layout + Navigation styling via design system | 1 |
-| 3 | `feat/ui-shared-primitives` | feat(renderer): migrate Modal, forms, tables to tokens / Tailwind | 1, 2 |
-| 4 | `feat/ui-views-patients` | feat(renderer): Patients + detail + appointment modals UI | 3 |
-| 5 | `feat/ui-views-billing` | feat(renderer): Billing, quotes, invoice history UI | 3 |
-| 6 | `feat/ui-views-settings` | feat(renderer): Settings, GDPR, email config UI | 3 |
+| Step | Branch                        | Title (suggested)                                                   | Depends on |
+| ---- | ----------------------------- | ------------------------------------------------------------------- | ---------- |
+| 0    | `docs/ui-playbook`            | docs: UI modernization playbook                                     | —          |
+| 1    | `feat/ui-tailwind-foundation` | feat(renderer): Tailwind, aliases, cn, UI Button, dark class sync   | —          |
+| 2    | `feat/ui-app-shell`           | feat(renderer): shell layout + Navigation styling via design system | 1          |
+| 3    | `feat/ui-shared-primitives`   | feat(renderer): migrate Modal, forms, tables to tokens / Tailwind   | 1, 2       |
+| 4    | `feat/ui-views-patients`      | feat(renderer): Patients + detail + appointment modals UI           | 3          |
+| 5    | `feat/ui-views-billing`       | feat(renderer): Billing, quotes, invoice history UI                 | 3          |
+| 6    | `feat/ui-views-settings`      | feat(renderer): Settings, GDPR, email config UI                     | 3          |
 
 Adjust granularity if files conflict; **never** let two open PRs heavily edit the same file.
 
@@ -66,14 +66,14 @@ Readonly PR review for branch <name> against master. List findings as BLOCKER / 
 
 ## Cross-review matrix
 
-| PR | Author track | Reviewer (another subagent or human) |
-| -- | ------------ | ------------------------------------ |
-| 1 | A | B or C (shell/primitives perspective) |
-| 2 | B | A + D |
-| 3 | C | B + E |
-| 4 | D | C + F |
-| 5 | E | C + D |
-| 6 | F | C + E |
+| PR  | Author track | Reviewer (another subagent or human)  |
+| --- | ------------ | ------------------------------------- |
+| 1   | A            | B or C (shell/primitives perspective) |
+| 2   | B            | A + D                                 |
+| 3   | C            | B + E                                 |
+| 4   | D            | C + F                                 |
+| 5   | E            | C + D                                 |
+| 6   | F            | C + E                                 |
 
 After review, the **author** applies BLOCKER/HIGH on the **same branch** and pushes; optional short re-review on the delta.
 
@@ -128,14 +128,10 @@ Resolve conflicts preferring **newer token/Tailwind** patterns while keeping beh
 
 They **do not** replace GitHub permissions: you still **push**, **open PRs**, and **merge**.
 
-## Current repo status (PR1 baseline)
+## Current repo status
 
-The following are already on the branch that contains this playbook:
+**PR1 (foundation):** Tailwind, PostCSS, `components.json`, `@/*` alias, `cn`, `dark-mode-dom`, UI `Button`, fallbacks, Jest coverage for `utils.ts`.
 
-- `tailwind.config.ts`, `postcss.config.cjs`, `components.json`
-- `@/*` → `src/renderer/*` in `tsconfig.json` and `vite.renderer.config.ts`
-- `src/renderer/lib/utils.ts`, `dark-mode-dom.ts`, `components/ui/button.tsx`
-- Tailwind layers in `index.css`; `applyDarkModeToDocument` used from `App.tsx`, `SettingsView.tsx`, `renderer.tsx`
-- `src/renderer/lib/__tests__/utils.test.ts`
+**PR2 (shell, on `master` after foundation):** `#app` uses Tailwind flex layout (duplicate `#app` rules removed from `index.css`); sidebar nav scroll uses `min-h-0 flex-1 overflow-y-auto`; `#main-content` has `app-main` so the gradient background applies.
 
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

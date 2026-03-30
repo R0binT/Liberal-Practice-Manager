@@ -394,7 +394,7 @@ function App() {
       ) : authStatus !== 'unlocked' ? (
         <AuthView authStatus={authStatus} onAuthStatusChange={refreshAuthStatus} />
       ) : (
-        <div id="app">
+        <div id="app" className="flex h-screen w-full min-h-0 flex-row overflow-hidden">
           <aside className="sidebar" aria-label={t('app.sidebar')}>
             <div className="sidebar-brand">
               <div className="sidebar-brand-row">
@@ -405,7 +405,7 @@ function App() {
                 </div>
               </div>
             </div>
-            <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <div className="min-h-0 flex-1 overflow-y-auto">
               <Navigation currentView={currentView} onNavigate={showView} />
             </div>
             <div className="sidebar-footer">
@@ -420,7 +420,7 @@ function App() {
             </div>
           </aside>
 
-          <main id="main-content" tabIndex={-1}>
+          <main id="main-content" className="app-main" tabIndex={-1}>
             <ErrorBoundary>
               <Suspense fallback={<ViewLoadingFallback />}>
                 {currentView === ViewName.PATIENTS && (

@@ -42,14 +42,6 @@ body {
   overflow: hidden;
 }
 
-#app {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-}
-
 .sidebar {
   background-color: var(--color-bg-header);
   color: var(--color-text-inverse);
