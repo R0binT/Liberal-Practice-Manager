@@ -1,3 +1,4 @@
+import Chip from '@mui/material/Chip';
 import React from 'react';
 
 type BadgeVariant = 'paid' | 'unpaid' | 'billed' | 'payment-method' | 'invoice' | 'default';
@@ -9,22 +10,42 @@ interface BadgeProps {
 }
 
 export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', className = '' }) => {
-  const getClassName = () => {
+  const chipProps = (): {
+    readonly color: 'success' | 'error' | 'default' | 'info' | 'primary';
+    readonly variant: 'filled' | 'outlined';
+  } => {
     switch (variant) {
       case 'paid':
-        return 'payment-status-badge paid';
+        return { color: 'success', variant: 'filled' };
       case 'unpaid':
-        return 'payment-status-badge unpaid';
+        return { color: 'error', variant: 'filled' };
       case 'billed':
-        return 'billed-badge';
+        return { color: 'primary', variant: 'outlined' };
       case 'payment-method':
-        return 'payment-method-badge';
+        return { color: 'info', variant: 'filled' };
       case 'invoice':
-        return 'invoice-badge';
+        return { color: 'primary', variant: 'filled' };
       default:
-        return '';
+        return { color: 'default', variant: 'outlined' };
     }
   };
 
-  return <span className={`${getClassName()} ${className}`}>{children}</span>;
+  const { color, variant: chipVariant } = chipProps();
+
+  return (
+    <Chip
+      label={children}
+      color={color}
+      variant={chipVariant}
+      size="small"
+      className={className}
+      sx={{
+        fontWeight: 600,
+        fontSize: '0.8rem',
+        height: 'auto',
+        py: 0.25,
+        '& .MuiChip-label': { px: 1.5 },
+      }}
+    />
+  );
 };

@@ -1,6 +1,7 @@
+import FormLabel from '@mui/material/FormLabel';
+import Stack from '@mui/material/Stack';
 import React from 'react';
 
-import { FORM_GROUP } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 interface FormGroupProps {
@@ -17,11 +18,11 @@ export const FormGroup: React.FC<FormGroupProps> = ({
   className = '',
 }) => {
   return (
-    <div className={cn(FORM_GROUP, className)}>
-      <label>
-        {label} {required && '*'}
-      </label>
+    <Stack spacing={1} className={cn(className)} sx={{ mb: 2 }}>
+      <FormLabel required={required} sx={{ fontWeight: 500, color: 'text.primary' }}>
+        {label}
+      </FormLabel>
       {children}
-    </div>
+    </Stack>
   );
 };

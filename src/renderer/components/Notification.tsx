@@ -1,21 +1,9 @@
+import CloseIcon from '@mui/icons-material/Close';
+import Alert from '@mui/material/Alert';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import {
-  NOTIFICATION_BASE,
-  NOTIFICATION_CLICKABLE,
-  NOTIFICATION_CLOSE,
-  NOTIFICATION_CONTAINER,
-  NOTIFICATION_ERROR,
-  NOTIFICATION_ICON,
-  NOTIFICATION_ICON_ERROR,
-  NOTIFICATION_ICON_INFO,
-  NOTIFICATION_ICON_SUCCESS,
-  NOTIFICATION_INFO,
-  NOTIFICATION_MESSAGE,
-  NOTIFICATION_SUCCESS,
-} from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
 
 export type NotificationType = 'success' | 'error' | 'info';
 
@@ -23,7 +11,7 @@ export interface Notification {
   id: string;
   message: string;
   type: NotificationType;
-  filePath?: string; // Optional file path - if provided, notification becomes clickable
+  filePath?: string;
 }
 
 interface NotificationProps {
@@ -36,23 +24,9 @@ const NotificationItem: React.FC<NotificationProps> = ({ notification, onClose }
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose(notification.id);
-    }, 6000); // Auto-close after 6 seconds
-
+    }, 6000);
     return () => clearTimeout(timer);
   }, [notification.id, onClose]);
-
-  const getIcon = (): string => {
-    switch (notification.type) {
-      case 'success':
-        return '✓';
-      case 'error':
-        return '✕';
-      case 'info':
-        return 'ℹ';
-      default:
-        return '';
-    }
-  };
 
   const handleClick = async () => {
     if (notification.filePath) {
@@ -64,43 +38,37 @@ const NotificationItem: React.FC<NotificationProps> = ({ notification, onClose }
     }
   };
 
-  const typeSurface =
-    notification.type === 'success'
-      ? NOTIFICATION_SUCCESS
-      : notification.type === 'error'
-        ? NOTIFICATION_ERROR
-        : NOTIFICATION_INFO;
-
-  const iconTone =
-    notification.type === 'success'
-      ? NOTIFICATION_ICON_SUCCESS
-      : notification.type === 'error'
-        ? NOTIFICATION_ICON_ERROR
-        : NOTIFICATION_ICON_INFO;
+  const severity =
+    notification.type === 'success' ? 'success' : notification.type === 'error' ? 'error' : 'info';
 
   return (
-    <div
-      className={cn(
-        NOTIFICATION_BASE,
-        typeSurface,
-        notification.filePath && NOTIFICATION_CLICKABLE
-      )}
+    <Alert
+      severity={severity}
+      variant="filled"
+      elevation={2}
       onClick={notification.filePath ? handleClick : undefined}
-      style={notification.filePath ? { cursor: 'pointer' } : undefined}
+      sx={{
+        cursor: notification.filePath ? 'pointer' : 'default',
+        maxWidth: 420,
+        alignItems: 'flex-start',
+        '& .MuiAlert-message': { flex: 1, py: 0.25 },
+      }}
+      action={
+        <IconButton
+          size="small"
+          aria-label={t('common.close')}
+          color="inherit"
+          onClick={e => {
+            e.stopPropagation();
+            onClose(notification.id);
+          }}
+        >
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      }
     >
-      <span className={cn(NOTIFICATION_ICON, iconTone)}>{getIcon()}</span>
-      <span className={NOTIFICATION_MESSAGE}>{notification.message}</span>
-      <button
-        className={NOTIFICATION_CLOSE}
-        onClick={e => {
-          e.stopPropagation(); // Prevent triggering the notification click
-          onClose(notification.id);
-        }}
-        aria-label={t('common.close')}
-      >
-        ×
-      </button>
-    </div>
+      {notification.message}
+    </Alert>
   );
 };
 
@@ -118,10 +86,20 @@ export const NotificationContainer: React.FC<NotificationContainerProps> = ({
   }
 
   return (
-    <div className={NOTIFICATION_CONTAINER}>
+    <Stack
+      spacing={1}
+      sx={{
+        position: 'fixed',
+        top: 16,
+        right: 16,
+        zIndex: 10000,
+        maxWidth: 'min(420px, calc(100vw - 32px))',
+        pointerEvents: 'auto',
+      }}
+    >
       {notifications.map(notification => (
         <NotificationItem key={notification.id} notification={notification} onClose={onClose} />
       ))}
-    </div>
+    </Stack>
   );
 };

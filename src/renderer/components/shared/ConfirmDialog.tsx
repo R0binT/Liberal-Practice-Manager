@@ -1,8 +1,12 @@
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from './Button';
-import Modal from './Modal';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -26,24 +30,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = 'info',
 }) => {
   const { t } = useTranslation();
-  const footer = (
-    <>
-      <Button type="button" variant="secondary" onClick={onCancel}>
-        {cancelText ?? t('common.cancel')}
-      </Button>
-      <Button
-        type="button"
-        variant={variant === 'danger' ? 'danger' : 'primary'}
-        onClick={onConfirm}
-      >
-        {confirmText ?? t('common.confirm')}
-      </Button>
-    </>
-  );
 
   return (
-    <Modal isOpen={isOpen} onClose={onCancel} title={title} footer={footer}>
-      <p className="m-0 leading-relaxed text-foreground">{message}</p>
-    </Modal>
+    <Dialog open={isOpen} onClose={onCancel} maxWidth="sm" fullWidth scroll="paper">
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        <Typography component="p" variant="body1" color="text.primary" sx={{ m: 0 }}>
+          {message}
+        </Typography>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          {cancelText ?? t('common.cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant={variant === 'danger' ? 'danger' : 'primary'}
+          onClick={onConfirm}
+        >
+          {confirmText ?? t('common.confirm')}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 };

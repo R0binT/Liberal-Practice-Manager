@@ -1,3 +1,4 @@
+import TextField from '@mui/material/TextField';
 import type { Locale } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
 import React from 'react';
@@ -5,20 +6,44 @@ import DatePicker, { registerLocale } from 'react-datepicker';
 import { useTranslation } from 'react-i18next';
 import 'react-datepicker/dist/react-datepicker.css';
 
-import { FORM_ERROR_TEXT, FORM_GROUP } from '@/lib/layout-classes';
-
-// Register French locale (only register once, but safe to call multiple times)
 try {
   registerLocale('fr', fr as Locale);
 } catch {
   // Already registered
 }
 
+interface DatePickerTextFieldProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'color'
+> {
+  label?: string;
+  error?: string;
+  required?: boolean;
+}
+
+const DatePickerTextField = React.forwardRef<HTMLInputElement, DatePickerTextFieldProps>(
+  ({ label, error, required, ...props }, ref) => (
+    <TextField
+      inputRef={ref}
+      {...props}
+      fullWidth
+      size="small"
+      variant="outlined"
+      margin="none"
+      label={label}
+      error={Boolean(error)}
+      helperText={error}
+      required={required}
+    />
+  )
+);
+DatePickerTextField.displayName = 'DatePickerTextField';
+
 interface DatePickerProps {
   id: string;
   name: string;
   label?: string;
-  value: string; // YYYY-MM-DD format (HTML date input format)
+  value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   required?: boolean;
   error?: string;
@@ -36,27 +61,23 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
   placeholder,
 }) => {
   const { t } = useTranslation();
-  // Convert YYYY-MM-DD string to Date object
-  const dateValue = value ? new Date(value + 'T00:00:00') : null;
+  const dateValue = value ? new Date(`${value}T00:00:00`) : null;
   const isValidDate = dateValue && !isNaN(dateValue.getTime());
 
   const handleDateChange = (date: Date | null) => {
-    // Convert Date to YYYY-MM-DD format
     const dateString = date
       ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
       : '';
-
-    // Create a synthetic event with the date value
     const syntheticEvent = {
       target: {
-        name: name,
+        name,
         value: dateString,
       },
     } as React.ChangeEvent<HTMLInputElement>;
     onChange(syntheticEvent);
   };
 
-  const content = (
+  return (
     <div className="datetime-picker-wrapper">
       <DatePicker
         id={id}
@@ -64,7 +85,6 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
         onChange={handleDateChange}
         dateFormat="dd/MM/yyyy"
         locale="fr"
-        className={`datetime-picker-input ${error ? 'error' : ''}`}
         placeholderText={placeholder ?? t('common.selectDate')}
         required={required}
         popperPlacement="bottom-start"
@@ -73,25 +93,10 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
         dropdownMode="select"
         yearDropdownItemNumber={100}
         scrollableYearDropdown
+        customInput={
+          <DatePickerTextField id={id} label={label} error={error} required={required} />
+        }
       />
     </div>
   );
-
-  if (label) {
-    return (
-      <div className={FORM_GROUP}>
-        <label htmlFor={id}>
-          {label} {required && '*'}
-        </label>
-        {content}
-        {error && (
-          <span id={`${id}-error`} className={FORM_ERROR_TEXT}>
-            {error}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  return content;
 };

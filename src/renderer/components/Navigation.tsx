@@ -1,7 +1,10 @@
+import Divider from '@mui/material/Divider';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import ListSubheader from '@mui/material/ListSubheader';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { cn } from '@/lib/utils';
 
 import { ViewName } from '../../shared/types';
 
@@ -44,10 +47,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
     [t]
   );
 
-  // Check if any view in a group is active
-  const isGroupActive = (group: NavGroup): boolean => {
-    return group.views.includes(currentView);
-  };
+  const isGroupActive = (group: NavGroup): boolean => group.views.includes(currentView);
 
   const getViewLabel = (view: ViewName): string => {
     switch (view) {
@@ -79,7 +79,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
   };
 
   const handleNavigationKeyDown = (
-    event: React.KeyboardEvent<HTMLButtonElement>,
+    event: React.KeyboardEvent<HTMLDivElement>,
     view: ViewName
   ): void => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -88,87 +88,100 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
     }
   };
 
-  const itemBaseClassName =
-    'relative w-full rounded-sm px-6 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50';
-
-  const itemInactiveClassName = cn(
-    'bg-white/3 text-white/90',
-    'hover:bg-white/8 hover:text-white hover:translate-x-[2px]'
-  );
-
-  const itemActiveClassName =
-    'bg-white/15 text-white font-medium shadow-[0_2px_4px_rgba(0,0,0,0.1)] select-none';
-
   return (
-    <nav
-      className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto py-4 pb-6"
-      role="navigation"
+    <List
+      component="nav"
       aria-label={t('navigation.ariaLabel')}
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        overflow: 'auto',
+        py: 2,
+        pb: 3,
+        px: 0,
+      }}
     >
       {navGroups.map((group, groupIndex) => {
         const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;
 
         return (
-          <div key={group.label} className="mb-1 flex flex-col">
-            <div
-              className={cn(
-                'mb-1 flex w-full select-none items-center gap-2 rounded-sm px-4 pb-2 pt-4',
-                'text-left text-sm font-semibold uppercase tracking-[0.08em] leading-tight',
-                'pointer-events-none transition-colors',
-                isActive ? 'bg-black/25 text-white' : 'bg-black/20 text-white/85'
-              )}
-              role="group"
-              aria-labelledby={groupId}
+          <React.Fragment key={group.label}>
+            <ListSubheader
+              id={groupId}
+              component="div"
+              disableSticky
+              sx={{
+                mb: 0.5,
+                lineHeight: 1.25,
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                bgcolor: isActive ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.2)',
+                color: isActive ? 'common.white' : 'rgba(255,255,255,0.85)',
+                py: 1,
+                px: 2,
+                pt: 2,
+              }}
             >
-              <span id={groupId} className="flex-1">
-                {group.label}
-              </span>
-            </div>
-            <ul className="m-0 list-none rounded-sm bg-transparent py-1" role="list">
+              {group.label}
+            </ListSubheader>
+            <List dense disablePadding sx={{ py: 0.5 }}>
               {group.views.map(view => {
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
-
                 return (
-                  <li key={view} role="none" className="m-0 p-0">
-                    <button
-                      type="button"
-                      className={cn(
-                        itemBaseClassName,
-                        isItemActive ? itemActiveClassName : itemInactiveClassName
-                      )}
-                      onClick={() => onNavigate(view)}
-                      onKeyDown={e => handleNavigationKeyDown(e, view)}
-                      aria-current={isItemActive ? 'page' : undefined}
-                      aria-label={viewLabel}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'absolute left-0 top-0 bottom-0 w-[3px] rounded-r-sm transition-colors',
-                          isItemActive
-                            ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.3)]'
-                            : 'bg-transparent'
-                        )}
-                      />
-                      {viewLabel}
-                    </button>
-                  </li>
+                  <ListItemButton
+                    key={view}
+                    selected={isItemActive}
+                    onClick={() => onNavigate(view)}
+                    onKeyDown={e => handleNavigationKeyDown(e, view)}
+                    aria-current={isItemActive ? 'page' : undefined}
+                    aria-label={viewLabel}
+                    sx={{
+                      pl: 3,
+                      pr: 3,
+                      py: 1.5,
+                      borderRadius: 0.5,
+                      borderLeft: '3px solid',
+                      borderColor: isItemActive ? 'common.white' : 'transparent',
+                      boxShadow: isItemActive ? 'inset 0 0 0 1px rgba(255,255,255,0.08)' : 'none',
+                      color: 'rgba(255,255,255,0.9)',
+                      transition: 'background-color 0.2s, transform 0.2s',
+                      '&.Mui-selected': {
+                        bgcolor: 'rgba(255,255,255,0.15)',
+                        color: 'common.white',
+                        fontWeight: 600,
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                        borderLeftColor: 'common.white',
+                        '&:hover': {
+                          bgcolor: 'rgba(255,255,255,0.15)',
+                        },
+                      },
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,0.08)',
+                        transform: 'translateX(2px)',
+                      },
+                    }}
+                  >
+                    <ListItemText
+                      primary={viewLabel}
+                      primaryTypographyProps={{
+                        fontSize: '0.875rem',
+                      }}
+                    />
+                  </ListItemButton>
                 );
               })}
-            </ul>
-            {groupIndex < navGroups.length - 1 && (
-              <div
-                className="mx-4 my-4 h-px border-none bg-white/8"
-                role="separator"
-                aria-orientation="horizontal"
-              />
-            )}
-          </div>
+            </List>
+            {groupIndex < navGroups.length - 1 ? (
+              <Divider sx={{ mx: 2, my: 2, borderColor: 'rgba(255,255,255,0.08)' }} />
+            ) : null}
+          </React.Fragment>
         );
       })}
-    </nav>
+    </List>
   );
 };
 

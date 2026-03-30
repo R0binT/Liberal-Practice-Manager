@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { CONTEXT_MENU, CONTEXT_MENU_ITEM, CONTEXT_MENU_SECTION_HEADER } from '@/lib/layout-classes';
-import { cn } from '@/lib/utils';
 
 import { PaymentMethod } from '../../shared/types';
 
@@ -28,35 +28,6 @@ const InvoiceContextMenu: React.FC<InvoiceContextMenuProps> = ({
   onMarkAsUnpaid,
 }) => {
   const { t } = useTranslation();
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleEscape);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) {
-    return null;
-  }
 
   const paymentMethodLabels: Record<PaymentMethod, string> = {
     [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
@@ -72,61 +43,47 @@ const InvoiceContextMenu: React.FC<InvoiceContextMenuProps> = ({
   };
 
   return (
-    <div
-      ref={menuRef}
-      className={cn(CONTEXT_MENU, 'z-[2000]')}
-      style={{
-        position: 'fixed',
-        left: `${x}px`,
-        top: `${y}px`,
+    <Menu
+      open={isOpen}
+      onClose={onClose}
+      anchorReference="anchorPosition"
+      anchorPosition={{ top: y, left: x }}
+      slotProps={{
+        backdrop: {
+          sx: { backgroundColor: 'transparent' },
+        },
       }}
     >
       {!isPaid ? (
         <>
-          <div className={CONTEXT_MENU_SECTION_HEADER}>{t('invoices.markAsPaid')}</div>
-          <button
-            className={CONTEXT_MENU_ITEM}
-            onClick={() => handlePaymentMethodClick(PaymentMethod.CASH)}
-          >
+          <ListSubheader sx={{ lineHeight: 1.5 }}>{t('invoices.markAsPaid')}</ListSubheader>
+          <MenuItem onClick={() => handlePaymentMethodClick(PaymentMethod.CASH)}>
             💵 {paymentMethodLabels[PaymentMethod.CASH]}
-          </button>
-          <button
-            className={CONTEXT_MENU_ITEM}
-            onClick={() => handlePaymentMethodClick(PaymentMethod.CREDIT_CARD)}
-          >
+          </MenuItem>
+          <MenuItem onClick={() => handlePaymentMethodClick(PaymentMethod.CREDIT_CARD)}>
             💳 {paymentMethodLabels[PaymentMethod.CREDIT_CARD]}
-          </button>
-          <button
-            className={CONTEXT_MENU_ITEM}
-            onClick={() => handlePaymentMethodClick(PaymentMethod.CHECK)}
-          >
+          </MenuItem>
+          <MenuItem onClick={() => handlePaymentMethodClick(PaymentMethod.CHECK)}>
             📝 {paymentMethodLabels[PaymentMethod.CHECK]}
-          </button>
-          <button
-            className={CONTEXT_MENU_ITEM}
-            onClick={() => handlePaymentMethodClick(PaymentMethod.BANK_TRANSFER)}
-          >
+          </MenuItem>
+          <MenuItem onClick={() => handlePaymentMethodClick(PaymentMethod.BANK_TRANSFER)}>
             🏦 {paymentMethodLabels[PaymentMethod.BANK_TRANSFER]}
-          </button>
-          <button
-            className={CONTEXT_MENU_ITEM}
-            onClick={() => handlePaymentMethodClick(PaymentMethod.OTHER)}
-          >
+          </MenuItem>
+          <MenuItem onClick={() => handlePaymentMethodClick(PaymentMethod.OTHER)}>
             ➕ {paymentMethodLabels[PaymentMethod.OTHER]}
-          </button>
+          </MenuItem>
         </>
       ) : (
-        <button
-          className={CONTEXT_MENU_ITEM}
+        <MenuItem
           onClick={() => {
             onMarkAsUnpaid();
             onClose();
           }}
         >
           ↶ {t('invoices.markAsUnpaid')}
-        </button>
+        </MenuItem>
       )}
-    </div>
+    </Menu>
   );
 };
 

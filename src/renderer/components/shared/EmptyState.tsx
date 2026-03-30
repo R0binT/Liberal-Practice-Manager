@@ -1,11 +1,7 @@
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import {
-  EMPTY_STATE_DESCRIPTION,
-  EMPTY_STATE_PANEL,
-  EMPTY_STATE_PANEL_INLINE,
-  EMPTY_STATE_TITLE,
-} from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 export type EmptyStateVariant = 'panel' | 'inline';
@@ -28,16 +24,58 @@ export const EmptyState = ({
   className = '',
   children,
 }: EmptyStateProps): React.JSX.Element => {
+  const isInline = variant === 'inline';
   return (
-    <div
-      className={cn(EMPTY_STATE_PANEL, variant === 'inline' && EMPTY_STATE_PANEL_INLINE, className)}
+    <Paper
+      className={cn(className)}
+      elevation={isInline ? 0 : 1}
       role="status"
+      sx={{
+        mx: 'auto',
+        my: isInline ? 2 : 3,
+        display: 'flex',
+        width: '100%',
+        maxWidth: isInline ? 'none' : '28rem',
+        flexShrink: 0,
+        flexDirection: 'column',
+        alignItems: 'center',
+        alignSelf: 'center',
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: isInline ? 2 : 3,
+        px: isInline ? 2 : 4,
+        py: isInline ? 2 : 5,
+        textAlign: isInline ? 'left' : 'center',
+        bgcolor: 'background.paper',
+        color: 'text.secondary',
+        boxShadow: isInline ? 'none' : undefined,
+        '& > button': { mt: 2 },
+      }}
     >
-      {title != null && title !== '' ? <h3 className={EMPTY_STATE_TITLE}>{title}</h3> : null}
+      {title != null && title !== '' ? (
+        <Typography
+          component="h3"
+          variant="h6"
+          color="text.primary"
+          sx={{
+            mb: 1,
+            fontWeight: 600,
+            lineHeight: 1.25,
+          }}
+        >
+          {title}
+        </Typography>
+      ) : null}
       {description != null && !(typeof description === 'string' && description === '') ? (
-        <div className={EMPTY_STATE_DESCRIPTION}>{description}</div>
+        <Typography
+          component="div"
+          variant="body1"
+          sx={{ m: 0, lineHeight: 1.6, color: 'text.secondary' }}
+        >
+          {description}
+        </Typography>
       ) : null}
       {children !== undefined ? children : null}
-    </div>
+    </Paper>
   );
 };

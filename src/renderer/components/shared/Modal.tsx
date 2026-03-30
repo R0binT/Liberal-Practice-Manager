@@ -45,6 +45,8 @@ const Modal: React.FC<ModalProps> = ({
             backgroundColor: 'var(--modal-backdrop-bg)',
             backdropFilter: 'blur(var(--modal-backdrop-blur))',
           },
+          // Used by AppointmentContextMenu to ignore clicks on modal surfaces
+          ...({ 'data-modal-backdrop': '' } as Record<string, string>),
         },
         paper: {
           className: cn(MODAL_CONTENT, className),
