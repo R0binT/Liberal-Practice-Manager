@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/lib/utils';
+
 import { ViewName } from '../../shared/types';
 
 interface NavigationProps {
@@ -76,12 +78,26 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
     }
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, view: ViewName) => {
+  const handleNavigationKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    view: ViewName
+  ): void => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onNavigate(view);
     }
   };
+
+  const itemBaseClassName =
+    'relative w-full rounded-sm px-6 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50';
+
+  const itemInactiveClassName = cn(
+    'bg-white/3 text-white/90',
+    'hover:bg-white/8 hover:text-white hover:translate-x-[2px]'
+  );
+
+  const itemActiveClassName =
+    'bg-white/15 text-white font-medium shadow-[0_2px_4px_rgba(0,0,0,0.1)] select-none';
 
   return (
     <nav className="sidebar-nav" role="navigation" aria-label={t('navigation.ariaLabel')}>
@@ -103,16 +119,31 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
             <ul className="sidebar-nav-items" role="list">
               {group.views.map(view => {
                 const isItemActive = currentView === view;
+                const viewLabel = getViewLabel(view);
+
                 return (
                   <li key={view} role="none">
                     <button
-                      className={`sidebar-nav-item ${isItemActive ? 'active' : ''}`}
+                      type="button"
+                      className={cn(
+                        itemBaseClassName,
+                        isItemActive ? itemActiveClassName : itemInactiveClassName
+                      )}
                       onClick={() => onNavigate(view)}
-                      onKeyDown={e => handleKeyDown(e, view)}
+                      onKeyDown={e => handleNavigationKeyDown(e, view)}
                       aria-current={isItemActive ? 'page' : undefined}
-                      aria-label={getViewLabel(view)}
+                      aria-label={viewLabel}
                     >
-                      {getViewLabel(view)}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'absolute left-0 top-0 bottom-0 w-[3px] rounded-r-sm transition-colors',
+                          isItemActive
+                            ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.3)]'
+                            : 'bg-transparent'
+                        )}
+                      />
+                      {viewLabel}
                     </button>
                   </li>
                 );

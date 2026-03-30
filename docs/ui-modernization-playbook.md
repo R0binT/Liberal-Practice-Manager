@@ -142,6 +142,8 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR6 (RichTextEditor toolbar):** Shared `Button` gains `size="icon"` (maps to UI `icon`); `RichTextEditor` bold control uses `variant="secondary"` + `size="icon"` with `h-8 w-8`; removed `.rich-text-editor-toolbar-btn` from `index.css`.
 
-**Next (optional):** Further Tailwind on `modal-overlay` / `Navigation`; Expo mobile token alignment.
+**PR7 (Navigation Tailwind):** `Navigation` sidebar items now use Tailwind-based styling with an explicit active indicator (reduced reliance on `.sidebar-nav-item` CSS).
+
+**Next (optional):** Further Tailwind on `modal-overlay`; Expo mobile token alignment.
 
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
