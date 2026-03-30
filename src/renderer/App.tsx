@@ -398,7 +398,7 @@ function App() {
     }
   }, [t, showError]);
 
-  // Load data on startup (defer to avoid set-state-in-effect rule; async setState is safe)
+  // Load data on startup (async setState after await is intentional)
   useEffect(() => {
     const run = async () => {
       await loadPatientsInner();

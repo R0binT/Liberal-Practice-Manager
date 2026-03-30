@@ -62,10 +62,8 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
 
   useEffect(() => {
     if (patientId) {
-      /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data when patientId/refreshDetailKey change */
       loadPatient();
       loadAppointments();
-      /* eslint-enable react-hooks/set-state-in-effect */
     }
   }, [patientId, refreshDetailKey]);
 

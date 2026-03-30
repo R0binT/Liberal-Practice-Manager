@@ -61,7 +61,6 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
           ? new Date(appointment.paidAt).toISOString().split('T')[0]
           : '';
 
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync form with appointment when editing
         setFormData({
           datetime: appointmentDate.toISOString().slice(0, 16), // YYYY-MM-DDTHH:MM format for datetime-local
           duration: (appointment.duration || 60).toString(),

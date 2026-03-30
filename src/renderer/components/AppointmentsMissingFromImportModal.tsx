@@ -42,7 +42,6 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
       appointments.forEach(a => {
         initial[a.id] = 'keep';
       });
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: init choices when modal opens
       setChoices(initial);
     }
   }, [isOpen, appointments]);

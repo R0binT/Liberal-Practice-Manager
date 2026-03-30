@@ -246,19 +246,15 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
     loadPractitioner();
     loadPreviewInvoiceIdentifier();
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
     const patientIdToUse = recipientMode === 'patient' ? selectedPatientId : createdPatientId;
     if (patientIdToUse) {
-      /* eslint-disable react-hooks/set-state-in-effect -- intentional: load when patient/filters change */
       loadSessionsForPatient(patientIdToUse);
       loadInvoicesForPatient(patientIdToUse);
-      /* eslint-enable react-hooks/set-state-in-effect */
     } else {
       setAllAppointments([]);
       setSelectedSessions([]);

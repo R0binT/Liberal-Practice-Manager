@@ -52,14 +52,11 @@ const AppointmentsView: React.FC = () => {
   };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
     loadAppointments();
     loadPatients();
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reload when filters change
     loadAppointments();
   }, [filterPatientId, filterDateStart, filterDateEnd]);
 

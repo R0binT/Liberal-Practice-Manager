@@ -32,7 +32,6 @@ const PaymentSelectionModal: React.FC<PaymentSelectionModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: sync form with props when modal opens
       setPaymentMethod(defaultMethod || '');
       setPaidAt(defaultDate || new Date().toISOString().split('T')[0]);
     }

@@ -70,11 +70,9 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
   useEffect(() => {
     if (isOpen) {
       if (patientId) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: load patient when opening for edit
         loadPatient();
       } else {
         // Reset form for new patient
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reset form when opening for new patient
         setFormData({
           firstName: '',
           lastName: '',

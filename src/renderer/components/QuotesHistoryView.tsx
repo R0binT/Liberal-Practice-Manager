@@ -84,9 +84,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
     loadQuoteHistory();
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const handleResave = async (quoteId: number) => {

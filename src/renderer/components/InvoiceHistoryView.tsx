@@ -32,20 +32,40 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
     null
   );
 
-  const loadInvoiceHistory = async () => {
+  const fetchInvoiceHistory = async (): Promise<Invoice[]> => {
+    return window.electronAPI.invoices.getAll();
+  };
+
+  const loadInvoiceHistory = async (): Promise<void> => {
     try {
-      const loadedInvoices = await window.electronAPI.invoices.getAll();
+      const loadedInvoices = await fetchInvoiceHistory();
       setInvoices(loadedInvoices);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error loading invoice history:', error);
       showError(t('invoices.loadError'));
     }
   };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
-    loadInvoiceHistory();
-    /* eslint-enable react-hooks/set-state-in-effect */
+    let isCancelled = false;
+
+    const executeLoadInvoiceHistory = async (): Promise<void> => {
+      try {
+        const loadedInvoices = await fetchInvoiceHistory();
+        if (isCancelled) return;
+        setInvoices(loadedInvoices);
+      } catch (error: unknown) {
+        if (isCancelled) return;
+        console.error('Error loading invoice history:', error);
+        showError(t('invoices.loadError'));
+      }
+    };
+
+    void executeLoadInvoiceHistory();
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
 
   const handleResave = async (invoiceId: number) => {

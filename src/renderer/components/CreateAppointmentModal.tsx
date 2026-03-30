@@ -50,7 +50,6 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       const now = new Date();
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: reset form when modal opens
       setFormData({
         patientId: defaultPatientId ? String(defaultPatientId) : '',
         datetime: now.toISOString(), // ISO datetime string

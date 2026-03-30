@@ -98,10 +98,8 @@ const QuotesView: React.FC<QuotesViewProps> = ({
   };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- intentional: load data on mount */
     loadPractitioner();
     loadPreviewQuoteIdentifier();
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const handleAddSession = () => {
