@@ -39,8 +39,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const uiSize =
       size === 'small' ? 'sm' : size === 'large' ? 'lg' : size === 'icon' ? 'icon' : 'default';
-    const uiVariant: 'default' | 'secondary' | 'destructive' =
-      variant === 'secondary' ? 'secondary' : variant === 'danger' ? 'destructive' : 'default';
+    const uiVariant: 'default' | 'secondary' | 'destructive' | 'success' =
+      variant === 'secondary'
+        ? 'secondary'
+        : variant === 'danger'
+          ? 'destructive'
+          : variant === 'success'
+            ? 'success'
+            : 'default';
 
     return (
       <UiButton
@@ -48,11 +54,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         variant={uiVariant}
         size={uiSize}
-        className={cn(
-          variant === 'success' &&
-            'border-transparent bg-[var(--color-success)] text-white shadow-sm hover:opacity-90',
-          className
-        )}
+        className={className}
         {...props}
       >
         {children}

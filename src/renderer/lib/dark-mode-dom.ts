@@ -5,7 +5,10 @@ export function applyDarkModeToDocument(enabled: boolean): void {
   const root = document.documentElement;
   if (enabled) {
     root.classList.add('dark-mode', 'dark');
-    return;
+  } else {
+    root.classList.remove('dark-mode', 'dark');
   }
-  root.classList.remove('dark-mode', 'dark');
+  window.dispatchEvent(
+    new CustomEvent<{ enabled: boolean }>('dark-mode-changed', { detail: { enabled } })
+  );
 }

@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import i18n from './i18n/config'; // Initialize i18n before rendering App
 import { applyDarkModeToDocument } from './lib/dark-mode-dom';
+import { MuiThemeProvider } from './theme/MuiThemeProvider';
 
 // Global error handler for uncaught errors
 window.addEventListener('error', event => {
@@ -31,11 +32,17 @@ try {
   if (import.meta.env.DEV) {
     root.render(
       <React.StrictMode>
-        <App />
+        <MuiThemeProvider>
+          <App />
+        </MuiThemeProvider>
       </React.StrictMode>
     );
   } else {
-    root.render(<App />);
+    root.render(
+      <MuiThemeProvider>
+        <App />
+      </MuiThemeProvider>
+    );
   }
 } catch (error) {
   console.error('Failed to render app:', error);
