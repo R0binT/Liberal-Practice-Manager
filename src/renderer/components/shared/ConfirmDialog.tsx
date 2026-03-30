@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Modal, Button } from './index';
+import { Button } from './Button';
+import Modal from './Modal';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onCancel} title={title} footer={footer}>
-      <p style={{ margin: 0, lineHeight: '1.6' }}>{message}</p>
+      <p className="m-0 leading-relaxed text-foreground">{message}</p>
     </Modal>
   );
 };

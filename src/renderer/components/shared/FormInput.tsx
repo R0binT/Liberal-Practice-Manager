@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { cn } from '@/lib/utils';
+
 interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   required?: boolean;
@@ -16,7 +18,7 @@ export const FormInput: React.FC<FormInputProps> = ({
   const inputId = props.id || props.name;
 
   return (
-    <div className={`form-group ${className}`}>
+    <div className={cn('form-group', className)}>
       {label && (
         <label htmlFor={inputId}>
           {label} {required && '*'}

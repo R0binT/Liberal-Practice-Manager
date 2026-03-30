@@ -1,6 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/lib/utils';
+
 interface ConsentCheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -17,38 +19,27 @@ const ConsentCheckbox: React.FC<ConsentCheckboxProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="consent-checkbox-container" style={{ marginTop: '1rem' }}>
+    <div className="consent-checkbox-container mt-4">
       <label
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.5rem',
-          cursor: disabled ? 'default' : 'pointer',
-          fontSize: '0.9rem',
-          lineHeight: '1.4',
-        }}
+        className={cn(
+          'flex items-start gap-2 text-sm leading-snug',
+          disabled ? 'cursor-default' : 'cursor-pointer'
+        )}
       >
         <input
           type="checkbox"
           checked={checked}
           onChange={e => onChange(e.target.checked)}
           disabled={disabled}
-          style={{ marginTop: '0.2rem', flexShrink: 0 }}
+          className="mt-0.5 shrink-0"
         />
         <span>{t('gdpr.consent.label')}</span>
       </label>
-      {consentDate && (
-        <small
-          style={{
-            display: 'block',
-            marginTop: '0.3rem',
-            marginLeft: '1.5rem',
-            color: 'var(--text-secondary, #666)',
-          }}
-        >
+      {consentDate !== undefined && consentDate !== '' ? (
+        <small className="ml-6 mt-1 block text-muted">
           {t('gdpr.consent.givenOn', { date: new Date(consentDate).toLocaleDateString() })}
         </small>
-      )}
+      ) : null}
     </div>
   );
 };

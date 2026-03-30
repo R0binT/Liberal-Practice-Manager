@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { cn } from '@/lib/utils';
+
 export type EmptyStateVariant = 'panel' | 'inline';
 
 export interface EmptyStateProps {
@@ -20,13 +22,15 @@ export const EmptyState = ({
   className = '',
   children,
 }: EmptyStateProps): React.JSX.Element => {
-  const rootClass =
-    variant === 'inline'
-      ? `empty-state-panel empty-state-panel--inline ${className}`.trim()
-      : `empty-state-panel ${className}`.trim();
-
   return (
-    <div className={rootClass} role="status">
+    <div
+      className={cn(
+        'empty-state-panel',
+        variant === 'inline' && 'empty-state-panel--inline',
+        className
+      )}
+      role="status"
+    >
       {title != null && title !== '' ? <h3 className="empty-state-panel__title">{title}</h3> : null}
       {description != null && !(typeof description === 'string' && description === '') ? (
         <div className="empty-state-panel__description">{description}</div>

@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { cn } from '@/lib/utils';
+
 interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   required?: boolean;
@@ -20,7 +22,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
   const selectId = props.id || props.name;
 
   return (
-    <div className={`form-group ${className}`}>
+    <div className={cn('form-group', className)}>
       {label && (
         <label htmlFor={selectId}>
           {label} {required && '*'}

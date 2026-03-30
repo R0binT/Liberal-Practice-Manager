@@ -134,4 +134,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR2 (shell, on `master` after foundation):** `#app` uses Tailwind flex layout (duplicate `#app` rules removed from `index.css`); sidebar nav scroll uses `min-h-0 flex-1 overflow-y-auto`; `#main-content` has `app-main` so the gradient background applies.
 
+**PR3 (shared primitives):** Shared `Button` wraps the UI `Button` (Tailwind + tokens); `Modal` has dialog a11y (`role`, `aria-modal`, `aria-labelledby`) and drops circular imports in `ConfirmDialog`; forms / `EmptyState` use `cn()`; `ConsentCheckbox` uses Tailwind instead of inline styles; UI `Button` merges `className` with `buttonVariants` correctly.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

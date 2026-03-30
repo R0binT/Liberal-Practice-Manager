@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { cn } from '@/lib/utils';
+
 interface FormTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   required?: boolean;
@@ -16,7 +18,7 @@ export const FormTextarea: React.FC<FormTextareaProps> = ({
   const textareaId = props.id || props.name;
 
   return (
-    <div className={`form-group ${className}`}>
+    <div className={cn('form-group', className)}>
       {label && (
         <label htmlFor={textareaId}>
           {label} {required && '*'}
