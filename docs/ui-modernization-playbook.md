@@ -178,4 +178,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR24 (ignore Vite dist):** Added root `dist/` to `.gitignore` so renderer build output stays out of version control.
 
+**PR25 (screen-reader-only text):** Replaced custom `.visually-hidden` with Tailwind `sr-only` in `App.tsx` and removed the CSS rule.
+
  Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

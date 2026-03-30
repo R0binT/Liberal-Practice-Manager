@@ -534,7 +534,7 @@ function App() {
                     className="block h-0.5 w-full rounded-sm bg-foreground shadow-[0_-5px_0_0_var(--color-text-primary),0_5px_0_0_var(--color-text-primary)]"
                     aria-hidden
                   />
-                  <span className="visually-hidden">{t('app.sidebar')}</span>
+                  <span className="sr-only">{t('app.sidebar')}</span>
                 </button>
               </div>
             )}
