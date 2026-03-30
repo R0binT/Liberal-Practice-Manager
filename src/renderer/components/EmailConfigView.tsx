@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
-import type { EmailTemplates } from '../../shared/types';
+import type { EmailProvider, EmailTemplates } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 const EmailConfigView: React.FC = () => {
@@ -17,6 +17,10 @@ const EmailConfigView: React.FC = () => {
   // Email connection state
   const [emailConnected, setEmailConnected] = useState(false);
   const [emailAddress, setEmailAddress] = useState('');
+  const [emailProvider, setEmailProvider] = useState<EmailProvider>('gmail');
+  const [selectedProvider, setSelectedProvider] = useState<EmailProvider>('gmail');
+  const [icloudEmail, setIcloudEmail] = useState('');
+  const [icloudAppPassword, setIcloudAppPassword] = useState('');
   const [isConnectingEmail, setIsConnectingEmail] = useState(false);
   const [isTestingEmail, setIsTestingEmail] = useState(false);
   const [oauthConfigured, setOauthConfigured] = useState(true);
@@ -38,6 +42,9 @@ const EmailConfigView: React.FC = () => {
       if (config) {
         setEmailConnected(config.connected);
         setEmailAddress(config.email || '');
+        const provider = (config.provider as EmailProvider) || 'gmail';
+        setEmailProvider(provider);
+        setSelectedProvider(provider);
         setOauthConfigured(config.oauthConfigured !== false);
         setUseGmailSignatureState(config.useGmailSignature !== false);
         setCustomSignatureState(config.customSignature ?? '');
@@ -112,26 +119,35 @@ const EmailConfigView: React.FC = () => {
     loadTemplates();
   }, [loadEmailConfig, loadTemplates]);
 
-  const handleConnectGmail = async () => {
+  const handleConnectProvider = async () => {
     setIsConnectingEmail(true);
     try {
-      const result = await window.electronAPI.email.connect();
+      const result = await window.electronAPI.email.connect({
+        provider: selectedProvider,
+        ...(selectedProvider === 'icloud'
+          ? {
+              email: icloudEmail.trim(),
+              appPassword: icloudAppPassword.trim(),
+            }
+          : {}),
+      });
       if (result.success && result.email) {
         showSuccess(t('email.connectSuccess', { email: result.email }));
         setEmailConnected(true);
         setEmailAddress(result.email);
+        setEmailProvider(selectedProvider);
       } else {
         showError(t('email.connectError', { error: result.error || '' }));
       }
     } catch (error) {
-      console.error('Error connecting Gmail:', error);
+      console.error('Error connecting email provider:', error);
       showError(t('email.connectError', { error: String(error) }));
     } finally {
       setIsConnectingEmail(false);
     }
   };
 
-  const handleDisconnectGmail = async () => {
+  const handleDisconnectProvider = async () => {
     try {
       const result = await window.electronAPI.email.disconnect();
       if (result.success) {
@@ -142,7 +158,7 @@ const EmailConfigView: React.FC = () => {
         showError(t('email.disconnectError'));
       }
     } catch (error) {
-      console.error('Error disconnecting Gmail:', error);
+      console.error('Error disconnecting provider:', error);
       showError(t('email.disconnectError'));
     }
   };
@@ -190,6 +206,8 @@ const EmailConfigView: React.FC = () => {
     }
   };
 
+  const isProviderOAuth = selectedProvider === 'gmail' || selectedProvider === 'microsoft';
+
   return (
     <Box sx={layoutSx.viewShell}>
       <Box sx={layoutSx.viewHeader}>
@@ -209,7 +227,7 @@ const EmailConfigView: React.FC = () => {
         </div>
       </Box>
 
-      {/* Google account connection section */}
+      {/* Email provider connection section */}
       <Box sx={{ ...layoutSx.formCard, ...pageLayoutSx.formPageBg }}>
         <Box sx={pageLayoutSx.formSectionPage}>
           <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
@@ -228,26 +246,28 @@ const EmailConfigView: React.FC = () => {
           {emailConnected ? (
             <>
               <div className="email-config-status email-config-status--active">
-                ✓ {t('email.configActive', { email: emailAddress })}
+                ✓ {t('email.configActive', { email: emailAddress, provider: emailProvider })}
               </div>
-              <div className="email-signature-info-box">
-                <span className="email-signature-info-icon" aria-hidden="true">
-                  ⚠️
-                </span>
-                <div className="email-signature-info-content">
-                  <p style={{ margin: 0 }}>{t('email.signatureInfo')}</p>
-                  <label className="email-signature-info-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={useGmailSignature}
-                      onChange={e => handleUseGmailSignatureChange(e.target.checked)}
-                    />
-                    <span>{t('email.useGmailSignature')}</span>
-                  </label>
+              {emailProvider === 'gmail' && (
+                <div className="email-signature-info-box">
+                  <span className="email-signature-info-icon" aria-hidden="true">
+                    ⚠️
+                  </span>
+                  <div className="email-signature-info-content">
+                    <p style={{ margin: 0 }}>{t('email.signatureInfo')}</p>
+                    <label className="email-signature-info-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={useGmailSignature}
+                        onChange={e => handleUseGmailSignatureChange(e.target.checked)}
+                      />
+                      <span>{t('email.useGmailSignature')}</span>
+                    </label>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {!useGmailSignature && (
+              {!useGmailSignature && emailProvider === 'gmail' && (
                 <Box sx={{ ...layoutSx.formGroup, mt: 2 }}>
                   <label htmlFor="email-custom-signature">
                     {t('emailConfig.customSignatureLabel')}
@@ -291,7 +311,7 @@ const EmailConfigView: React.FC = () => {
                   type="button"
                   variant="contained"
                   color="error"
-                  onClick={handleDisconnectGmail}
+                  onClick={handleDisconnectProvider}
                 >
                   {t('email.disconnect')}
                 </Button>
@@ -299,7 +319,7 @@ const EmailConfigView: React.FC = () => {
             </>
           ) : (
             <>
-              {!oauthConfigured && (
+              {isProviderOAuth && !oauthConfigured && (
                 <div
                   className="email-config-status email-config-status--warning"
                   style={{ marginBottom: '1rem' }}
@@ -308,14 +328,56 @@ const EmailConfigView: React.FC = () => {
                 </div>
               )}
               <Box sx={layoutSx.formActions}>
+                <Box sx={{ ...layoutSx.formGroup, mb: 2, minWidth: 260 }}>
+                  <label htmlFor="email-provider">{t('email.selectProvider')}</label>
+                  <Box
+                    component="select"
+                    id="email-provider"
+                    sx={layoutSx.formControl}
+                    value={selectedProvider}
+                    onChange={e => setSelectedProvider(e.target.value as EmailProvider)}
+                  >
+                    <option value="gmail">Gmail</option>
+                    <option value="microsoft">Microsoft (Outlook)</option>
+                    <option value="icloud">iCloud</option>
+                  </Box>
+                </Box>
+                {selectedProvider === 'icloud' && (
+                  <>
+                    <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
+                      <label htmlFor="icloud-email">{t('email.icloudEmail')}</label>
+                      <Box
+                        component="input"
+                        type="email"
+                        id="icloud-email"
+                        sx={layoutSx.formControl}
+                        value={icloudEmail}
+                        onChange={e => setIcloudEmail(e.target.value)}
+                        placeholder="name@icloud.com"
+                      />
+                    </Box>
+                    <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
+                      <label htmlFor="icloud-app-password">{t('email.icloudAppPassword')}</label>
+                      <Box
+                        component="input"
+                        type="password"
+                        id="icloud-app-password"
+                        sx={layoutSx.formControl}
+                        value={icloudAppPassword}
+                        onChange={e => setIcloudAppPassword(e.target.value)}
+                        placeholder={t('email.icloudAppPasswordPlaceholder')}
+                      />
+                    </Box>
+                  </>
+                )}
                 <Button
                   type="button"
                   variant="contained"
                   color="primary"
-                  onClick={handleConnectGmail}
-                  disabled={isConnectingEmail || !oauthConfigured}
+                  onClick={handleConnectProvider}
+                  disabled={isConnectingEmail}
                 >
-                  {isConnectingEmail ? t('email.connecting') : t('email.connectGmail')}
+                  {isConnectingEmail ? t('email.connecting') : t('email.connectProvider')}
                 </Button>
               </Box>
             </>

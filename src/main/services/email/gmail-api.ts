@@ -30,7 +30,7 @@ export async function fetchGmailSignature(
   refreshToken: string
 ): Promise<string | null> {
   try {
-    const { accessToken } = await refreshAccessToken(refreshToken);
+    const { accessToken } = await refreshAccessToken('gmail', refreshToken);
 
     // List all send-as aliases to find the default/primary
     const listRes = await fetch(`${GMAIL_API_BASE}/me/settings/sendAs`, {

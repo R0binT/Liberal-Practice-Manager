@@ -1,9 +1,5 @@
 /**
- * Email service for sending invoices and quotes via Gmail.
- *
- * Uses nodemailer with OAuth2 authentication.
- * The user authenticates via Google's OAuth2 consent screen in their browser,
- * and the app stores the refresh token to send emails on their behalf.
+ * Email service for sending invoices and quotes with multiple providers.
  */
 
 import fs from 'node:fs';
@@ -12,36 +8,76 @@ import path from 'node:path';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 
-import type { SendEmailInput, EmailResult } from '../../../shared/types/email';
+import type {
+  EmailConnectionConfig,
+  EmailProvider,
+  SendEmailInput,
+  EmailResult,
+} from '../../../shared/types/email';
 import { logger } from '../../utils/logger';
 
-import { CLIENT_ID, CLIENT_SECRET } from './oauth2';
-
-interface OAuth2Config {
-  email: string;
-  refreshToken: string;
-}
+import { getOAuth2ClientCredentials } from './oauth2';
 
 class EmailService {
   private transporter: Transporter | null = null;
   private currentEmail: string | null = null;
+  private currentProvider: EmailProvider | null = null;
 
   /**
    * Configure the transporter with OAuth2 credentials.
    */
-  configure(config: OAuth2Config): void {
+  configure(config: EmailConnectionConfig): void {
+    const transportConfig = this.createTransportConfig(config);
     this.currentEmail = config.email;
-    this.transporter = nodemailer.createTransport({
+    this.currentProvider = config.provider;
+    this.transporter = nodemailer.createTransport(transportConfig);
+    logger.info('Email service configured', { provider: config.provider });
+  }
+
+  private createTransportConfig(config: EmailConnectionConfig): nodemailer.TransportOptions {
+    if (config.authType === 'appPassword') {
+      if (config.provider !== 'icloud') {
+        throw new Error(`App password auth is not supported for provider: ${config.provider}`);
+      }
+      return {
+        host: 'smtp.mail.me.com',
+        port: 587,
+        secure: false,
+        auth: {
+          user: config.email,
+          pass: config.secret,
+        },
+      };
+    }
+
+    const oauthProvider = config.provider === 'microsoft' ? 'microsoft' : 'gmail';
+    const credentials = getOAuth2ClientCredentials(oauthProvider);
+    if (oauthProvider === 'microsoft') {
+      return {
+        host: 'smtp-mail.outlook.com',
+        port: 587,
+        secure: false,
+        auth: {
+          type: 'OAuth2',
+          user: config.email,
+          clientId: credentials.clientId,
+          clientSecret: credentials.clientSecret,
+          refreshToken: config.secret,
+          accessUrl: credentials.tokenUrl,
+        },
+      };
+    }
+
+    return {
       service: 'gmail',
       auth: {
         type: 'OAuth2',
         user: config.email,
-        clientId: CLIENT_ID,
-        clientSecret: CLIENT_SECRET,
-        refreshToken: config.refreshToken,
+        clientId: credentials.clientId,
+        clientSecret: credentials.clientSecret,
+        refreshToken: config.secret,
       },
-    });
-    logger.info('Email service configured with OAuth2');
+    };
   }
 
   /**
@@ -64,6 +100,7 @@ class EmailService {
   disconnect(): void {
     this.transporter = null;
     this.currentEmail = null;
+    this.currentProvider = null;
     logger.info('Email service disconnected');
   }
 
@@ -90,7 +127,7 @@ class EmailService {
       ) {
         return {
           success: false,
-          error: 'Token expired or revoked. Please reconnect your Gmail account.',
+          error: 'Token expired or revoked. Please reconnect your account.',
         };
       }
 

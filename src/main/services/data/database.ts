@@ -1054,21 +1054,44 @@ class DatabaseManager {
       .run(errorMessage, ...changeIds);
   }
 
-  // --- Email OAuth2 config ---
-  getEmailOAuth2Config(): { email: string; refreshToken: string } | null {
+  // --- Email connection config ---
+  getEmailOAuth2Config(): {
+    provider: string;
+    authType: 'oauth2' | 'appPassword';
+    email: string;
+    secret: string;
+  } | null {
+    const provider = this.getMeta('emailProvider');
+    const authType = this.getMeta('emailAuthType') as 'oauth2' | 'appPassword' | undefined;
     const email = this.getMeta('emailOAuth2Email');
-    const refreshToken = this.decryptNullableString(this.getMeta('emailOAuth2RefreshToken'));
-    if (!email || !refreshToken) return null;
-    return { email, refreshToken };
+    const secret = this.decryptNullableString(this.getMeta('emailOAuth2RefreshToken'));
+    if (!email || !secret) {
+      return null;
+    }
+    return {
+      provider: provider || 'gmail',
+      authType: authType || 'oauth2',
+      email,
+      secret,
+    };
   }
 
-  saveEmailOAuth2Config(email: string, refreshToken: string): void {
+  saveEmailOAuth2Config(
+    provider: string,
+    authType: 'oauth2' | 'appPassword',
+    email: string,
+    secret: string
+  ): void {
+    this.setMeta('emailProvider', provider);
+    this.setMeta('emailAuthType', authType);
     this.setMeta('emailOAuth2Email', email);
-    this.setMeta('emailOAuth2RefreshToken', encryptText(refreshToken));
+    this.setMeta('emailOAuth2RefreshToken', encryptText(secret));
   }
 
   clearEmailOAuth2Config(): void {
     const db = this.getDb();
+    db.prepare("DELETE FROM meta WHERE key = 'emailProvider'").run();
+    db.prepare("DELETE FROM meta WHERE key = 'emailAuthType'").run();
     db.prepare("DELETE FROM meta WHERE key = 'emailOAuth2Email'").run();
     db.prepare("DELETE FROM meta WHERE key = 'emailOAuth2RefreshToken'").run();
     // Also clean up old app password config if it exists

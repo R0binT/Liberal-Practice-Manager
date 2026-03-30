@@ -1,5 +1,5 @@
 /**
- * IPC handlers for email operations (Gmail OAuth2)
+ * IPC handlers for email operations (multi-provider).
  */
 
 import { ipcMain } from 'electron';
@@ -12,7 +12,13 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-import type { EmailTemplates, SendEmailInput } from '../../../shared/types/email';
+import type {
+  ConnectEmailInput,
+  EmailConnectionConfig,
+  EmailProvider,
+  EmailTemplates,
+  SendEmailInput,
+} from '../../../shared/types/email';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
@@ -24,6 +30,26 @@ import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
 export function registerEmailHandlers(): void {
+  function mapDbConfigToConnectionConfig(
+    config: ReturnType<typeof dbManager.getEmailOAuth2Config>
+  ): EmailConnectionConfig | null {
+    if (!config) {
+      return null;
+    }
+    const provider = (config.provider || 'gmail') as EmailProvider;
+    const authType = config.authType || 'oauth2';
+    return {
+      provider,
+      authType,
+      email: config.email,
+      secret: config.secret,
+    };
+  }
+
+  function isOAuthProvider(provider: EmailProvider): provider is 'gmail' | 'microsoft' {
+    return provider === 'gmail' || provider === 'microsoft';
+  }
+
   /**
    * Get email configuration status (connected account email, never the tokens)
    */
@@ -39,15 +65,17 @@ export function registerEmailHandlers(): void {
       if (!config) {
         return {
           connected: false,
-          oauthConfigured: isOAuth2Configured(),
+          oauthConfigured: true,
           useGmailSignature: useGmailSignatureSetting,
           customSignature,
         };
       }
+      const provider = (config.provider || 'gmail') as EmailProvider;
       return {
         connected: true,
         email: config.email,
-        oauthConfigured: isOAuth2Configured(),
+        provider,
+        oauthConfigured: isOAuth2Configured(provider),
         useGmailSignature: useGmailSignatureSetting,
         customSignature,
       };
@@ -101,33 +129,53 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  /**
-   * Start the Gmail OAuth2 connection flow.
-   * Opens the user's browser to Google's consent screen.
-   */
-  ipcMain.handle(IPC_CHANNELS.EMAIL_CONNECT, async () => {
+  ipcMain.handle(IPC_CHANNELS.EMAIL_CONNECT, async (_event, input: ConnectEmailInput) => {
     try {
       ensureUnlocked();
-      logger.info('Starting Gmail OAuth2 connection flow');
-      const result = await startOAuth2Flow();
+      const provider = input?.provider || 'gmail';
+      logger.info('Starting email connection flow', { provider });
 
-      if (result.success && result.email && result.tokens) {
-        // Store the refresh token + email in the database
-        dbManager.saveEmailOAuth2Config(result.email, result.tokens.refreshToken);
-
-        // Configure the email service
-        emailService.configure({
-          email: result.email,
-          refreshToken: result.tokens.refreshToken,
-        });
-
-        logger.info('Gmail OAuth2 connected successfully', { email: result.email });
-        return { success: true, email: result.email };
+      if (isOAuthProvider(provider)) {
+        const result = await startOAuth2Flow(provider);
+        if (result.success && result.email && result.tokens) {
+          dbManager.saveEmailOAuth2Config(
+            provider,
+            'oauth2',
+            result.email,
+            result.tokens.refreshToken
+          );
+          emailService.configure({
+            provider,
+            authType: 'oauth2',
+            email: result.email,
+            secret: result.tokens.refreshToken,
+          });
+          logger.info('OAuth2 connected successfully', { provider, email: result.email });
+          return { success: true, email: result.email };
+        }
+        return { success: false, error: result.error || 'Connection failed' };
       }
 
-      return { success: false, error: result.error || 'Connection failed' };
+      if (provider === 'icloud') {
+        const email = input?.email?.trim() || '';
+        const appPassword = input?.appPassword?.trim() || '';
+        if (!email || !appPassword) {
+          return { success: false, error: 'iCloud requires an email and app-specific password.' };
+        }
+        dbManager.saveEmailOAuth2Config('icloud', 'appPassword', email, appPassword);
+        emailService.configure({
+          provider: 'icloud',
+          authType: 'appPassword',
+          email,
+          secret: appPassword,
+        });
+        logger.info('iCloud app password connected successfully', { email });
+        return { success: true, email };
+      }
+
+      return { success: false, error: `Unsupported provider: ${provider}` };
     } catch (error) {
-      logger.error('Failed to connect Gmail', error);
+      logger.error('Failed to connect email provider', error);
       return createErrorResponse(error);
     }
   });
@@ -138,22 +186,21 @@ export function registerEmailHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.EMAIL_DISCONNECT, async () => {
     try {
       ensureUnlocked();
-      logger.info('Disconnecting Gmail account');
+      logger.info('Disconnecting email account');
       const config = dbManager.getEmailOAuth2Config();
-
-      // Revoke the refresh token at Google's end (best-effort)
-      if (config?.refreshToken) {
-        await revokeToken(config.refreshToken);
+      const provider = (config?.provider || 'gmail') as EmailProvider;
+      if (config?.secret && provider === 'gmail') {
+        await revokeToken('gmail', config.secret);
       }
-
-      // Clear local config
+      if (config?.secret && provider === 'microsoft') {
+        await revokeToken('microsoft', config.secret);
+      }
       dbManager.clearEmailOAuth2Config();
       emailService.disconnect();
-
-      logger.info('Gmail account disconnected');
+      logger.info('Email account disconnected', { provider });
       return { success: true };
     } catch (error) {
-      logger.error('Failed to disconnect Gmail', error);
+      logger.error('Failed to disconnect email account', error);
       return createErrorResponse(error);
     }
   });
@@ -166,11 +213,11 @@ export function registerEmailHandlers(): void {
       ensureUnlocked();
       logger.info('Testing email configuration');
       if (!emailService.isConfigured()) {
-        const config = dbManager.getEmailOAuth2Config();
-        if (!config) {
+        const connectionConfig = mapDbConfigToConnectionConfig(dbManager.getEmailOAuth2Config());
+        if (!connectionConfig) {
           return { success: false, error: 'Email not configured' };
         }
-        emailService.configure(config);
+        emailService.configure(connectionConfig);
       }
       return await emailService.testConnection();
     } catch (error) {
@@ -188,14 +235,13 @@ export function registerEmailHandlers(): void {
       ensureUnlocked();
       logger.info('Sending email', { to: input.to, subject: input.subject });
       if (!emailService.isConfigured()) {
-        const config = dbManager.getEmailOAuth2Config();
-        if (!config) {
+        const connectionConfig = mapDbConfigToConnectionConfig(dbManager.getEmailOAuth2Config());
+        if (!connectionConfig) {
           return { success: false, error: 'Email not configured' };
         }
-        emailService.configure(config);
+        emailService.configure(connectionConfig);
       }
-
-      const config = dbManager.getEmailOAuth2Config();
+      const config = mapDbConfigToConnectionConfig(dbManager.getEmailOAuth2Config());
       let finalInput: SendEmailInput = input;
 
       const useGmailSignature = dbManager.getMetaValue('emailUseGmailSignature') !== 'false';
@@ -204,8 +250,13 @@ export function registerEmailHandlers(): void {
         ? decryptText(encryptedCustomSignature).trim()
         : undefined;
 
-      if (config && useGmailSignature) {
-        const signature = await fetchGmailSignature(config.email, config.refreshToken);
+      if (
+        config &&
+        useGmailSignature &&
+        config.provider === 'gmail' &&
+        config.authType === 'oauth2'
+      ) {
+        const signature = await fetchGmailSignature(config.email, config.secret);
         if (signature) {
           const textSignature = signature
             .replace(/<br\s*\/?>/gi, '\n')

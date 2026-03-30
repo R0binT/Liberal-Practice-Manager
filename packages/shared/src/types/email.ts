@@ -5,6 +5,24 @@
 export interface EmailConfigStatus {
   connected: boolean;
   email?: string;
+  provider?: EmailProvider;
+}
+
+export type EmailProvider = 'gmail' | 'microsoft' | 'icloud' | 'yahoo' | 'aol';
+
+export type EmailAuthType = 'oauth2' | 'appPassword';
+
+export interface EmailConnectionConfig {
+  provider: EmailProvider;
+  authType: EmailAuthType;
+  email: string;
+  secret: string;
+}
+
+export interface ConnectEmailInput {
+  provider: EmailProvider;
+  email?: string;
+  appPassword?: string;
 }
 
 export interface SendEmailInput {

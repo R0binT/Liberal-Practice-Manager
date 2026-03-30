@@ -9,7 +9,7 @@ Desktop application for managing a liberal practice: patients, appointments, inv
 - **Billing** — Create invoices from selected sessions per patient; PDF generation; invoice history; re-issue. Payment selection workflow.
 - **Monthly revenue** — View revenue by month.
 - **Quotes** — Create quotes and quote history.
-- **Email** — Send invoices and quotes by email via Gmail (OAuth2). Compose modal with rich text, PDF attachments.
+- **Email** — Send invoices and quotes by email via Gmail and Microsoft (OAuth2), plus iCloud (app-specific password). Compose modal with rich text, PDF attachments.
 - **GDPR compliance** — Audit logging (all data access and modifications), patient data export (right to portability), patient data erasure (right to erasure), data retention policies, DPIA and ROPA storage.
 - **Practitioner profile** — Configure profile (name, contact details, signature) on first launch.
 - **Settings** — Language (French / English), light/dark theme, data export/import (JSON), Doctolib import (patients and appointments from CSV).
@@ -26,7 +26,7 @@ Data is stored locally in a SQLite database (`facturation.db` in the app's user 
 - **SQLite** (better-sqlite3) — Local database (facturation.db).
 - **PDFKit** — Invoice and quote PDF generation (fallback engine).
 - **LaTeX / TinyTeX** — Primary PDF engine for professional-quality output. Automatically installed via `postinstall`. Falls back to PDFKit if unavailable.
-- **Nodemailer** — Email sending with Gmail OAuth2 authentication.
+- **Nodemailer** — Email sending with provider-specific SMTP + OAuth2/app-password authentication.
 - **ExcelJS** — Used on the main process for data import.
 - **date-fns** — Date manipulation and formatting.
 - **ESLint & Prettier** — Linting and formatting (TypeScript, React, `react-hooks`, import ordering, Prettier integration).
@@ -47,15 +47,15 @@ The `postinstall` script automatically rebuilds `better-sqlite3` for Electron an
 
 ## Environment variables
 
-To enable email sending (Gmail OAuth2), copy `.env.example` to `.env` and fill in your Google OAuth2 credentials:
+To enable email sending (Gmail/Microsoft OAuth2), copy `.env.example` to `.env` and fill in your OAuth2 credentials:
 
 ```bash
 cp .env.example .env
 ```
 
-See `.env.example` for setup instructions (Google Cloud Console, Gmail API, OAuth client ID).
+See `.env.example` for setup instructions (Google Cloud Console and Microsoft Entra app registration).
 
-These secrets are also configured in GitHub Actions for CI builds (see `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the workflow).
+These secrets are also configured in GitHub Actions for CI builds (see OAuth variables in the workflow).
 
 ## Useful scripts
 
@@ -152,7 +152,7 @@ src/
 │   ├── services/
 │   │   ├── audit/           # GDPR audit logging
 │   │   ├── data/            # SQLite (database.ts, schema.ts), load/save
-│   │   ├── email/           # Email sending (nodemailer) + Gmail OAuth2 authentication
+│   │   ├── email/           # Email sending (nodemailer) + provider authentication (OAuth2/app-password)
 │   │   ├── import/          # Doctolib import (CSV)
 │   │   └── pdf/             # PDF generation (LaTeX primary, PDFKit fallback)
 │   └── utils/               # logger, errors, window (window creation, context menu)
@@ -183,7 +183,7 @@ src/
 
 At the **repository root**, `scripts/` holds `seed.ts`, `wipe.ts`, JSON import/reset, TinyTeX install, WiX/release automation, and optional `layout-div-to-box.mjs` for layout migrations (see `package.json` `scripts` for entry points).
 
-- **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (Gmail OAuth2), GDPR audit, Doctolib import.
+- **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (multi-provider), GDPR audit, Doctolib import.
 - **Preload**: bridge between main and renderer via `window.electronAPI`.
 - **Renderer**: React, view-based navigation, calls to `electronAPI` for all operations.
 

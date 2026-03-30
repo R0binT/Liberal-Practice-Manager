@@ -27,6 +27,7 @@ import type {
   EmailTemplates,
   SendEmailInput,
   EmailResult,
+  ConnectEmailInput,
   SyncConfig,
   SyncStatus,
   TriggerSyncResult,
@@ -189,7 +190,9 @@ interface ElectronAPI {
     setCustomSignature: (signature: string) => Promise<{ success: boolean }>;
     getTemplates: () => Promise<EmailTemplates>;
     saveTemplates: (templates: EmailTemplates) => Promise<{ success: boolean }>;
-    connect: () => Promise<{ success: boolean; email?: string; error?: string }>;
+    connect: (
+      input: ConnectEmailInput
+    ) => Promise<{ success: boolean; email?: string; error?: string }>;
     disconnect: () => Promise<{ success: boolean; error?: string }>;
     test: () => Promise<EmailResult>;
     send: (input: SendEmailInput) => Promise<EmailResult>;
@@ -348,7 +351,7 @@ const electronAPI: ElectronAPI = {
     getTemplates: () => ipcRenderer.invoke('email:getTemplates'),
     saveTemplates: (templates: EmailTemplates) =>
       ipcRenderer.invoke('email:saveTemplates', templates),
-    connect: () => ipcRenderer.invoke('email:connect'),
+    connect: (input: ConnectEmailInput) => ipcRenderer.invoke('email:connect', input),
     disconnect: () => ipcRenderer.invoke('email:disconnect'),
     test: () => ipcRenderer.invoke('email:test'),
     send: (input: SendEmailInput) => ipcRenderer.invoke('email:send', input),
