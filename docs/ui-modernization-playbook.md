@@ -164,4 +164,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR17 (legacy nav CSS removal):** Removed unused global `nav` and `.nav-btn*` legacy rules from `index.css` now that sidebar/navigation styling is fully component-driven.
 
+**PR18 (shell CSS dead-code cleanup):** Removed unused shell-era selectors (`.sidebar-icon-btn*`, `.app-menu-toggle--sidebar-expand`, `.app-menu-toggle__expand`, `.app--sidebar-collapsed-desktop`) that are no longer referenced.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
