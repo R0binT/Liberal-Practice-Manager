@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { BillingSession, Patient } from '../../shared/types';
 
-import Modal from './shared/Modal';
+import { Button, Modal } from './shared';
 
 interface CalendarViewProps {
   appointments: (BillingSession & { patient: Patient })[];
@@ -142,20 +142,20 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <div className="calendar-view">
       <div className="calendar-header">
-        <button className="btn btn-secondary btn-small" onClick={handlePreviousMonth}>
+        <Button type="button" variant="secondary" size="small" onClick={handlePreviousMonth}>
           ← {t('appointments.calendarPrev')}
-        </button>
+        </Button>
         <div className="calendar-month-year">
           <h3>
             {monthNames[month]} {year}
           </h3>
-          <button className="btn btn-secondary btn-small" onClick={handleToday}>
+          <Button type="button" variant="secondary" size="small" onClick={handleToday}>
             {t('appointments.calendarToday')}
-          </button>
+          </Button>
         </div>
-        <button className="btn btn-secondary btn-small" onClick={handleNextMonth}>
+        <Button type="button" variant="secondary" size="small" onClick={handleNextMonth}>
           {t('appointments.calendarNext')} →
-        </button>
+        </Button>
       </div>
 
       <div className="calendar-grid-container">

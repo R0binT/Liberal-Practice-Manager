@@ -7,7 +7,7 @@ import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates
 
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { ConfirmDialog } from './shared';
+import { Button, ConfirmDialog } from './shared';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice | null;
@@ -160,15 +160,17 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 {t('invoices.patient')}
               </h3>
               {onViewPatient && invoice.patientId && (
-                <button
-                  className="btn btn-primary btn-small"
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="small"
                   onClick={() => {
                     onViewPatient(invoice.patientId!);
                     onClose();
                   }}
                 >
                   {t('invoices.viewPatient')}
-                </button>
+                </Button>
               )}
             </div>
             <div className="invoice-detail-info">
@@ -247,12 +249,14 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   <p>
                     <strong>{t('invoices.file')}:</strong> {invoice.savedPath}
                   </p>
-                  <button
-                    className="btn btn-secondary btn-small"
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="small"
                     onClick={() => window.electronAPI.shell.showItemInFolder(invoice.savedPath!)}
                   >
                     {t('invoices.openFile')}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -327,16 +331,21 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
           {/* Actions */}
           <div className="invoice-detail-actions">
-            <button className="btn btn-primary" onClick={() => invoice.id && onResave(invoice.id)}>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => invoice.id && onResave(invoice.id)}
+            >
               {t('invoices.regenerate')}
-            </button>
+            </Button>
             {invoice.savedPath && (
-              <button className="btn btn-secondary" onClick={handleOpenEmailModal}>
+              <Button type="button" variant="secondary" onClick={handleOpenEmailModal}>
                 ✉️ {t('email.sendByEmail')}
-              </button>
+              </Button>
             )}
-            <button
-              className="btn btn-danger"
+            <Button
+              type="button"
+              variant="danger"
               onClick={() => {
                 if (invoice.id) {
                   setConfirmDelete(true);
@@ -344,10 +353,10 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               }}
             >
               {t('common.delete')}
-            </button>
-            <button className="btn btn-secondary" onClick={onClose}>
+            </Button>
+            <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.close')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

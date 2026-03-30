@@ -8,7 +8,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import CalendarView from './CalendarView';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
-import { ConfirmDialog, DatePicker, EmptyState } from './shared';
+import { Button, ConfirmDialog, DatePicker, EmptyState } from './shared';
 
 const AppointmentsView: React.FC = () => {
   const { t } = useTranslation();
@@ -114,9 +114,9 @@ const AppointmentsView: React.FC = () => {
     <div className="view active">
       <div className="view-header">
         <h2>{t('appointments.title')}</h2>
-        <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
+        <Button type="button" variant="primary" onClick={() => setShowCreateModal(true)}>
           + {t('appointments.newAppointment')}
-        </button>
+        </Button>
       </div>
 
       <div className="appointments-layout">
@@ -156,8 +156,10 @@ const AppointmentsView: React.FC = () => {
             />
             {(filterPatientId || filterDateStart || filterDateEnd) && (
               <div className="form-actions">
-                <button
-                  className="btn btn-secondary btn-small"
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
                   onClick={() => {
                     setFilterPatientId(null);
                     setFilterDateStart('');
@@ -165,7 +167,7 @@ const AppointmentsView: React.FC = () => {
                   }}
                 >
                   {t('appointments.reset')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -176,18 +178,22 @@ const AppointmentsView: React.FC = () => {
             <div className="view-mode-selector">
               <label>{t('appointments.view')}:</label>
               <div className="view-mode-buttons">
-                <button
-                  className={`btn btn-small ${viewMode === 'list' ? 'btn-primary' : 'btn-secondary'}`}
+                <Button
+                  type="button"
+                  size="small"
+                  variant={viewMode === 'list' ? 'primary' : 'secondary'}
                   onClick={() => setViewMode('list')}
                 >
                   {t('appointments.list')}
-                </button>
-                <button
-                  className={`btn btn-small ${viewMode === 'calendar' ? 'btn-primary' : 'btn-secondary'}`}
+                </Button>
+                <Button
+                  type="button"
+                  size="small"
+                  variant={viewMode === 'calendar' ? 'primary' : 'secondary'}
                   onClick={() => setViewMode('calendar')}
                 >
                   {t('appointments.calendar')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -293,18 +299,22 @@ const AppointmentsView: React.FC = () => {
                         </div>
                       </div>
                       <div className="appointment-actions" onClick={e => e.stopPropagation()}>
-                        <button
-                          className="btn btn-primary btn-small"
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="small"
                           onClick={() => appointment.id && handleEdit(appointment)}
                         >
                           {t('common.edit')}
-                        </button>
-                        <button
-                          className="btn btn-danger btn-small"
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="small"
                           onClick={() => appointment.id && handleDelete(appointment.id)}
                         >
                           {t('common.delete')}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );

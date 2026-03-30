@@ -901,33 +901,33 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               />
             </div>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-              <button
+              <Button
                 type="button"
-                className="btn btn-primary"
+                variant="primary"
                 onClick={handleSaveSyncConfig}
                 disabled={isSyncActionLoading}
                 aria-label={t('settings.sync.saveConfig')}
               >
                 {t('settings.sync.saveConfig')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-secondary"
+                variant="secondary"
                 onClick={handleTriggerSync}
                 disabled={isSyncActionLoading || !syncStatus?.isConfigured}
                 aria-label={t('settings.sync.triggerSync')}
               >
                 {t('settings.sync.triggerSync')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn btn-secondary"
+                variant="secondary"
                 onClick={handleRefreshSyncStatus}
                 disabled={isSyncStatusLoading || isSyncActionLoading}
                 aria-label={t('settings.sync.refreshStatus')}
               >
                 {t('settings.sync.refreshStatus')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -937,12 +937,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           <h3 className="settings-section-title">{t('settings.data.title')}</h3>
           <p className="settings-description">{t('settings.data.description')}</p>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={handleExport}>
+            <Button type="button" variant="secondary" onClick={handleExport}>
               📥 {t('settings.data.export')}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={handleImportClick}>
+            </Button>
+            <Button type="button" variant="secondary" onClick={handleImportClick}>
               📤 {t('settings.data.import')}
-            </button>
+            </Button>
           </div>
 
           {/* Doctolib Import Section */}
@@ -958,20 +958,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               {t('settings.doctolib.description')}
             </p>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleDoctolibImportPatients}
-              >
+              <Button type="button" variant="primary" onClick={handleDoctolibImportPatients}>
                 👥 {t('settings.doctolib.importPatients')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleDoctolibImportAppointments}
-              >
+              </Button>
+              <Button type="button" variant="primary" onClick={handleDoctolibImportAppointments}>
                 📅 {t('settings.doctolib.importAppointments')}
-              </button>
+              </Button>
             </div>
             <small style={{ color: 'var(--color-info)', display: 'block', marginTop: '0.5rem' }}>
               💡 {t('settings.doctolib.importOrderHint')}

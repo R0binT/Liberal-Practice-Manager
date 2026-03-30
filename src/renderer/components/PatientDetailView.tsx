@@ -5,7 +5,7 @@ import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
-import { ConfirmDialog, EmptyState } from './shared';
+import { Button, ConfirmDialog, EmptyState } from './shared';
 
 interface PatientDetailViewProps {
   patientId: number | null;
@@ -136,9 +136,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
       <div className="view active">
         <div className="view-header">
           <h2>{t('patients.detailsTitle')}</h2>
-          <button className="btn btn-secondary" onClick={onBack}>
+          <Button type="button" variant="secondary" onClick={onBack}>
             ← {t('patients.back')}
-          </button>
+          </Button>
         </div>
         <EmptyState description={t('patients.loading')} />
       </div>
@@ -151,9 +151,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
         <h2>
           {patient.firstName} {patient.lastName}
         </h2>
-        <button className="btn btn-secondary" onClick={onBack}>
+        <Button type="button" variant="secondary" onClick={onBack}>
           ← {t('patients.back')}
-        </button>
+        </Button>
       </div>
       <div id="patient-detail-content">
         <div className="patient-detail-info">
@@ -196,23 +196,27 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             </p>
           )}
           <div style={{ marginTop: '1rem' }}>
-            <button
-              className="btn btn-primary btn-small"
+            <Button
+              type="button"
+              variant="primary"
+              size="small"
               onClick={() => patient.id && onEdit(patient.id)}
             >
               {t('common.edit')}
-            </button>
+            </Button>
           </div>
         </div>
         <div className="patient-appointments-section">
           <div className="section-header">
             <h3>{t('patients.appointments')}</h3>
-            <button
-              className="btn btn-primary btn-small"
+            <Button
+              type="button"
+              variant="primary"
+              size="small"
               onClick={() => setShowAppointmentModal(true)}
             >
               + {t('patients.addAppointment')}
-            </button>
+            </Button>
           </div>
           <div className="appointments-list">
             {appointments.length === 0 ? (
@@ -259,12 +263,14 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                       </div>
                     </div>
                     <div className="appointment-actions">
-                      <button
-                        className="btn btn-danger btn-small"
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="small"
                         onClick={() => appointment.id && handleDeleteAppointment(appointment.id)}
                       >
                         {t('common.delete')}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -293,15 +299,17 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             {t('gdpr.patientRights.title')}
           </h3>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-secondary btn-small" onClick={handleGdprExport}>
+            <Button type="button" variant="secondary" size="small" onClick={handleGdprExport}>
               {t('gdpr.patientRights.exportData')}
-            </button>
-            <button
-              className="btn btn-danger btn-small"
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="small"
               onClick={() => setShowGdprErasureConfirm(true)}
             >
               {t('gdpr.patientRights.eraseData')}
-            </button>
+            </Button>
           </div>
         </div>
 

@@ -5,7 +5,7 @@ import type { Invoice, BillingSession, Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import PatientDetailModal from './PatientDetailModal';
-import { EmptyState } from './shared';
+import { Button, EmptyState } from './shared';
 
 interface PatientMonthlyData {
   patientName: string;
@@ -294,20 +294,23 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
       <div className="view-header">
         <h2>{t('monthlyRevenue.title')}</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <button
-            className="btn btn-secondary btn-small"
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
             onClick={loadData}
             title={t('monthlyRevenue.refresh')}
           >
             🔄 {t('monthlyRevenue.refresh')}
-          </button>
-          <button
-            className="btn btn-primary"
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
             onClick={handleExport}
             disabled={selectedMonthKeys.size === 0 || isExporting}
           >
             {isExporting ? t('common.loading') : `📊 ${t('monthlyRevenue.exportToExcel')}`}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -415,20 +418,24 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
               alignItems: 'center',
             }}
           >
-            <button
-              className="btn btn-secondary btn-small"
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
               onClick={handleSelectAllMonths}
               disabled={selectedMonthKeys.size === monthlyData.length}
             >
               {t('monthlyRevenue.selectAllMonths')}
-            </button>
-            <button
-              className="btn btn-secondary btn-small"
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
               onClick={handleDeselectAllMonths}
               disabled={selectedMonthKeys.size === 0}
             >
               {t('monthlyRevenue.deselectAllMonths')}
-            </button>
+            </Button>
           </div>
           <div className="list-container list-container--page-bg">
             {displayMonthlyData.map(month => {

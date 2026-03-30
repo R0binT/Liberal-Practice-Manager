@@ -10,6 +10,8 @@ import type {
 } from '../../shared/types';
 import { DEFAULT_RETENTION_SETTINGS } from '../../shared/types/gdpr';
 import { useNotificationContext } from '../contexts/NotificationContext';
+
+import { Button } from './shared';
 import '../styles/gdpr.css';
 
 type GdprTab = 'privacy' | 'audit' | 'retention' | 'dpia' | 'ropa';
@@ -299,23 +301,27 @@ const GdprView: React.FC = () => {
                   justifyContent: 'center',
                 }}
               >
-                <button
-                  className="btn btn-secondary btn-small"
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
                   disabled={auditPage === 0}
                   onClick={() => setAuditPage(p => p - 1)}
                 >
                   &larr;
-                </button>
+                </Button>
                 <span style={{ padding: '0.3rem 0.75rem', fontSize: '0.85rem' }}>
                   {auditPage + 1} / {Math.ceil(auditLogCount / auditPageSize)}
                 </span>
-                <button
-                  className="btn btn-secondary btn-small"
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
                   disabled={(auditPage + 1) * auditPageSize >= auditLogCount}
                   onClick={() => setAuditPage(p => p + 1)}
                 >
                   &rarr;
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -408,13 +414,13 @@ const GdprView: React.FC = () => {
             </div>
 
             <div className="gdpr-actions">
-              <button className="btn btn-primary" onClick={saveRetention}>
+              <Button type="button" variant="primary" onClick={saveRetention}>
                 {t('common.save')}
-              </button>
+              </Button>
               {retention.enabled && (
-                <button className="btn btn-secondary" onClick={handleApplyRetention}>
+                <Button type="button" variant="secondary" onClick={handleApplyRetention}>
                   {t('gdpr.retention.runCleanup')}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -472,9 +478,9 @@ const GdprView: React.FC = () => {
               </div>
             ))}
             <div className="gdpr-actions">
-              <button className="btn btn-primary" onClick={saveDpia}>
+              <Button type="button" variant="primary" onClick={saveDpia}>
                 {t('common.save')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -509,9 +515,9 @@ const GdprView: React.FC = () => {
               </div>
             ))}
             <div className="gdpr-actions">
-              <button className="btn btn-primary" onClick={saveRopa}>
+              <Button type="button" variant="primary" onClick={saveRopa}>
                 {t('common.save')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

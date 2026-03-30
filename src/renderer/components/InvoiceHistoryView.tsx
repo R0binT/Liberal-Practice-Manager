@@ -7,7 +7,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 
 import InvoiceContextMenu from './InvoiceContextMenu';
 import InvoiceDetailModal from './InvoiceDetailModal';
-import { ConfirmDialog, EmptyState } from './shared';
+import { Button, ConfirmDialog, EmptyState } from './shared';
 
 interface InvoiceHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -247,12 +247,14 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                   </div>
                 </div>
                 <div className="invoice-actions" onClick={e => e.stopPropagation()}>
-                  <button
-                    className="btn btn-primary btn-small"
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="small"
                     onClick={() => setViewingInvoice(invoice)}
                   >
                     {t('invoices.viewDetails')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             );

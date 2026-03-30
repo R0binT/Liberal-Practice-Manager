@@ -10,7 +10,7 @@ import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates
 import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
 
 import EmailComposeModal from './EmailComposeModal';
-import { EmptyState, SearchableSelect, RichTextEditor } from './shared';
+import { Button, EmptyState, SearchableSelect, RichTextEditor } from './shared';
 
 interface QuotesViewProps {
   patients: Patient[];
@@ -550,14 +550,14 @@ const QuotesView: React.FC<QuotesViewProps> = ({
 
             <div style={{ marginTop: '2rem' }}>
               <h3>{t('quotes.sessions')}</h3>
-              <button
+              <Button
                 type="button"
-                className="btn btn-primary"
-                style={{ width: '100%', marginBottom: '1rem' }}
+                variant="primary"
+                className="mb-4 w-full"
                 onClick={handleAddSession}
               >
                 {t('quotes.addSession')}
-              </button>
+              </Button>
 
               {sessions.length === 0 ? (
                 <EmptyState variant="inline" description={t('quotes.noSessions')} />
@@ -623,13 +623,14 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                           />
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
-                        className="btn btn-secondary btn-small"
+                        variant="secondary"
+                        size="small"
                         onClick={() => handleRemoveSession(index)}
                       >
                         {t('common.delete')}
-                      </button>
+                      </Button>
                     </div>
                   ))}
                   <div className="session-total">
@@ -843,14 +844,9 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               />
               {t('email.sendAfterSave')}
             </label>
-            <button
-              type="button"
-              className="btn btn-success"
-              style={{ width: '100%' }}
-              onClick={handleGeneratePDF}
-            >
+            <Button type="button" variant="success" className="w-full" onClick={handleGeneratePDF}>
               {t('quotes.generatePDF')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useNotificationContext } from '../contexts/NotificationContext';
 
+import { Button } from './shared';
+
 interface EmailComposeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -110,9 +112,9 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               <p className="email-not-configured-hint">{t('email.notConfiguredHint')}</p>
             </div>
             <div className="email-compose-actions">
-              <button className="btn btn-secondary" onClick={onClose}>
+              <Button type="button" variant="secondary" onClick={onClose}>
                 {t('common.close')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -163,12 +165,12 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
             )}
 
             <div className="email-compose-actions">
-              <button className="btn btn-primary" onClick={handleSend} disabled={isSending}>
+              <Button type="button" variant="primary" onClick={handleSend} disabled={isSending}>
                 {isSending ? t('email.sending') : t('email.send')}
-              </button>
-              <button className="btn btn-secondary" onClick={onClose} disabled={isSending}>
+              </Button>
+              <Button type="button" variant="secondary" onClick={onClose} disabled={isSending}>
                 {t('common.cancel')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

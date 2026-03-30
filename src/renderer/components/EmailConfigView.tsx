@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { EmailTemplates } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
+import { Button } from './shared';
+
 const EmailConfigView: React.FC = () => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
@@ -257,32 +259,33 @@ const EmailConfigView: React.FC = () => {
                       fontFamily: 'inherit',
                     }}
                   />
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-primary btn-small"
+                    variant="primary"
+                    size="small"
+                    className="mt-2"
                     onClick={handleSaveCustomSignature}
                     disabled={isSavingCustomSignature}
-                    style={{ marginTop: '0.5rem' }}
                   >
                     {isSavingCustomSignature
                       ? t('common.loading')
                       : '💾 ' + t('emailConfig.saveCustomSignature')}
-                  </button>
+                  </Button>
                 </div>
               )}
 
               <div className="form-actions" style={{ gap: '0.75rem' }}>
-                <button
+                <Button
                   type="button"
-                  className="btn btn-secondary"
+                  variant="secondary"
                   onClick={handleTestEmail}
                   disabled={isTestingEmail}
                 >
                   {isTestingEmail ? t('email.testing') : t('email.testConnection')}
-                </button>
-                <button type="button" className="btn btn-danger" onClick={handleDisconnectGmail}>
+                </Button>
+                <Button type="button" variant="danger" onClick={handleDisconnectGmail}>
                   {t('email.disconnect')}
-                </button>
+                </Button>
               </div>
             </>
           ) : (
@@ -296,14 +299,14 @@ const EmailConfigView: React.FC = () => {
                 </div>
               )}
               <div className="form-actions">
-                <button
+                <Button
                   type="button"
-                  className="btn btn-primary"
+                  variant="primary"
                   onClick={handleConnectGmail}
                   disabled={isConnectingEmail || !oauthConfigured}
                 >
                   {isConnectingEmail ? t('email.connecting') : t('email.connectGmail')}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -416,14 +419,14 @@ const EmailConfigView: React.FC = () => {
           )}
 
           <div className="form-actions" style={{ marginTop: '1.5rem' }}>
-            <button
+            <Button
               type="button"
-              className="btn btn-primary"
+              variant="primary"
               onClick={handleSaveTemplates}
               disabled={isSavingTemplates}
             >
               {isSavingTemplates ? t('common.loading') : '💾 ' + t('common.save')}
-            </button>
+            </Button>
           </div>
         </div>
 

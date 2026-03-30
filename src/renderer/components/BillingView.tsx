@@ -13,7 +13,7 @@ import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
+import { Button, DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
 
 interface BillingViewProps {
   patients: Patient[];
@@ -863,10 +863,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   {(recipientMode === 'patient' ||
                     (recipientMode === 'manual' && manualRecipient.name)) && (
                     <div style={{ marginBottom: '1rem' }}>
-                      <button
+                      <Button
                         type="button"
-                        className="btn btn-primary"
-                        style={{ width: '100%', marginBottom: '1rem' }}
+                        variant="primary"
+                        className="mb-4 w-full"
                         onClick={async () => {
                           // If in manual mode, create patient first if not already created
                           if (
@@ -908,7 +908,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                         }}
                       >
                         {t('appointments.newAppointment')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                   {filteredAppointments.length === 0 ? (
@@ -1277,14 +1277,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               />
               {t('email.sendAfterSave')}
             </label>
-            <button
-              type="button"
-              className="btn btn-success"
-              style={{ width: '100%' }}
-              onClick={handleGeneratePDF}
-            >
+            <Button type="button" variant="success" className="w-full" onClick={handleGeneratePDF}>
               {t('billing.generatePDF')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

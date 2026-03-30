@@ -6,7 +6,7 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 
 import EmailComposeModal from './EmailComposeModal';
-import { ConfirmDialog, EmptyState } from './shared';
+import { Button, ConfirmDialog, EmptyState } from './shared';
 
 interface QuotesHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -231,12 +231,14 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                   </div>
                 </div>
                 <div className="invoice-actions" onClick={e => e.stopPropagation()}>
-                  <button
-                    className="btn btn-primary btn-small"
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="small"
                     onClick={() => quote.id && handleViewDetails(quote)}
                   >
                     {t('invoices.viewDetails')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             );
@@ -269,15 +271,17 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     {t('billing.recipient')}
                   </h3>
                   {onViewPatient && viewingQuote.patientId && (
-                    <button
-                      className="btn btn-primary btn-small"
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="small"
                       onClick={() => {
                         onViewPatient(viewingQuote.patientId!);
                         setViewingQuote(null);
                       }}
                     >
                       {t('invoices.viewPatient')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="invoice-detail-info">
@@ -418,38 +422,42 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     <p>
                       <strong>{t('invoices.file')}:</strong> {viewingQuote.savedPath}
                     </p>
-                    <button
-                      className="btn btn-secondary btn-small"
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="small"
                       onClick={() => handleOpenFile(viewingQuote.savedPath!)}
                     >
                       {t('quotes.openFile')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
 
               {/* Actions */}
               <div className="invoice-detail-actions">
-                <button
-                  className="btn btn-primary"
+                <Button
+                  type="button"
+                  variant="primary"
                   onClick={() => viewingQuote.id && handleResave(viewingQuote.id)}
                 >
                   {t('invoices.regenerate')}
-                </button>
+                </Button>
                 {viewingQuote.savedPath && (
-                  <button className="btn btn-secondary" onClick={handleOpenEmailModal}>
+                  <Button type="button" variant="secondary" onClick={handleOpenEmailModal}>
                     ✉️ {t('email.sendByEmail')}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className="btn btn-danger"
+                <Button
+                  type="button"
+                  variant="danger"
                   onClick={() => viewingQuote.id && handleDelete(viewingQuote.id)}
                 >
                   {t('common.delete')}
-                </button>
-                <button className="btn btn-secondary" onClick={() => setViewingQuote(null)}>
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setViewingQuote(null)}>
                   {t('common.close')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

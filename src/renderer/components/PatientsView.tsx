@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { ConfirmDialog, EmptyState } from './shared';
+import { Button, ConfirmDialog, EmptyState } from './shared';
 
 interface PatientsViewProps {
   patients: Patient[];
@@ -139,9 +139,9 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     <div className="view active">
       <div className="view-header">
         <h2>{t('patients.listTitle')}</h2>
-        <button className="btn btn-primary" onClick={onNewPatient}>
+        <Button type="button" variant="primary" onClick={onNewPatient}>
           + {t('patients.newPatient')}
-        </button>
+        </Button>
       </div>
 
       {/* Filter Section */}
@@ -229,24 +229,30 @@ const PatientsView: React.FC<PatientsViewProps> = ({
                 </p>
               </div>
               <div className="patient-actions" onClick={e => e.stopPropagation()}>
-                <button
-                  className="btn btn-primary btn-small"
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="small"
                   onClick={() => patient.id && onViewPatient(patient.id)}
                 >
                   {t('patients.manage')}
-                </button>
-                <button
-                  className="btn btn-primary btn-small"
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="small"
                   onClick={() => patient.id && onEditPatient(patient.id)}
                 >
                   {t('common.edit')}
-                </button>
-                <button
-                  className="btn btn-danger btn-small"
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="small"
                   onClick={() => patient.id && handleDelete(patient.id)}
                 >
                   {t('common.delete')}
-                </button>
+                </Button>
               </div>
             </div>
           ))

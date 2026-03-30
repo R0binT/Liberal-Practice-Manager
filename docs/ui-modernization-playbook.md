@@ -136,4 +136,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR3 (shared primitives):** Shared `Button` wraps the UI `Button` (Tailwind + tokens); `Modal` has dialog a11y (`role`, `aria-modal`, `aria-labelledby`) and drops circular imports in `ConfirmDialog`; forms / `EmptyState` use `cn()`; `ConsentCheckbox` uses Tailwind instead of inline styles; UI `Button` merges `className` with `buttonVariants` correctly.
 
+**PR4 (views — primary actions):** Raw `btn btn-*` usage in screens and modals is replaced with shared `<Button variant size />` (patients, appointments, billing, quotes, invoices, GDPR, practitioner, calendar nav, email, settings data/sync, detail modals). Legacy `.btn` CSS remains for any third-party or edge markup.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

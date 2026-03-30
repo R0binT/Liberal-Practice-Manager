@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { Practitioner } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
+import { Button } from './shared';
+
 interface AddressSuggestion {
   label: string;
   value: {
@@ -406,9 +408,10 @@ const PractitionerView: React.FC = () => {
               {signaturePreview && (
                 <div className="signature-preview">
                   <img src={signaturePreview} alt={t('common.signaturePreview')} />
-                  <button
+                  <Button
                     type="button"
-                    className="btn btn-secondary btn-small"
+                    variant="secondary"
+                    size="small"
                     onClick={() => {
                       setSignaturePreview('');
                       const fileInput = document.getElementById(
@@ -420,7 +423,7 @@ const PractitionerView: React.FC = () => {
                     }}
                   >
                     {t('common.delete')}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -437,9 +440,9 @@ const PractitionerView: React.FC = () => {
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
+          <Button type="submit" variant="primary">
             💾 {t('practitioner.saveInfo')}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { EmptyState, Modal } from './shared';
+import { Button, EmptyState, Modal } from './shared';
 
 interface PatientDetailModalProps {
   patientId: number | null;
@@ -66,13 +66,13 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
       footer={
         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
           {patient?.id && onOpenFullProfile && (
-            <button type="button" className="btn btn-primary" onClick={handleOpenFullProfile}>
+            <Button type="button" variant="primary" onClick={handleOpenFullProfile}>
               {t('patients.viewPatient')}
-            </button>
+            </Button>
           )}
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             {t('common.close')}
-          </button>
+          </Button>
         </div>
       }
     >
