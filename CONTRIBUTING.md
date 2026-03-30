@@ -46,6 +46,8 @@ Please be respectful and constructive in all interactions (issues, pull requests
 - Prefer named exports for functions and components.
 - Keep commits focused; one logical change per commit.
 
+When work is done **in several steps** (migrations, multi-file refactors), prefer **one commit per coherent step** rather than a single huge diff, unless you intentionally squash before merge.
+
 ### Project structure
 
 - `src/main/` — Electron main process (IPC, services, database).
