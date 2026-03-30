@@ -64,8 +64,7 @@ export const requestWindowsUserVerification = async (message: string): Promise<v
   const safeMessage = message.split(String.fromCharCode(0)).join('');
   let tempScript: string | null = null;
   let focusedWindow: BrowserWindow | null = null;
-  let shouldRestoreAlwaysOnTop = false;
-  let previousAlwaysOnTop = false;
+  let didTemporarilyDisableAlwaysOnTop = false;
   try {
     tempScript = materializeScriptOnWindowsTemp(scriptPath);
   } catch (error) {
@@ -82,13 +81,12 @@ export const requestWindowsUserVerification = async (message: string): Promise<v
   };
   try {
     focusedWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null;
-    shouldRestoreAlwaysOnTop = Boolean(focusedWindow);
-    previousAlwaysOnTop = focusedWindow?.isAlwaysOnTop() ?? false;
-    if (focusedWindow && !previousAlwaysOnTop) {
+    // Keep Windows verification UI above the app: if this window is already
+    // top-most, temporarily disable it while the system prompt is visible.
+    if (focusedWindow?.isAlwaysOnTop()) {
       try {
-        focusedWindow.setAlwaysOnTop(true, 'modal-panel');
-        focusedWindow.show();
-        focusedWindow.focus();
+        focusedWindow.setAlwaysOnTop(false);
+        didTemporarilyDisableAlwaysOnTop = true;
       } catch {
         /* non-fatal */
       }
@@ -163,19 +161,11 @@ export const requestWindowsUserVerification = async (message: string): Promise<v
         );
       });
     });
-    // After the prompt resolves, restore z-order so normal window behavior resumes.
-    if (focusedWindow && shouldRestoreAlwaysOnTop && !previousAlwaysOnTop) {
-      try {
-        focusedWindow.setAlwaysOnTop(false);
-      } catch {
-        /* non-fatal */
-      }
-    }
   } finally {
     // Restore z-order even if the verification fails/timeouts.
-    if (focusedWindow && shouldRestoreAlwaysOnTop && !previousAlwaysOnTop) {
+    if (focusedWindow && didTemporarilyDisableAlwaysOnTop) {
       try {
-        focusedWindow.setAlwaysOnTop(false);
+        focusedWindow.setAlwaysOnTop(true);
       } catch {
         /* non-fatal */
       }
