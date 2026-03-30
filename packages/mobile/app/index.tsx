@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, useColorScheme } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { getAppTheme } from './theme';
+
 export default function HomeScreen(): ReactElement {
   const [gateReady, setGateReady] = useState<boolean>(false);
+  const colorScheme = useColorScheme();
+  const theme = getAppTheme(colorScheme);
 
   const runBiometricGate = useCallback(async (): Promise<void> => {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -35,32 +39,50 @@ export default function HomeScreen(): ReactElement {
 
   if (!gateReady) {
     return (
-      <View style={styles.container}>
-        <StatusBar style="auto" />
-        <Text style={styles.title}>Gestionnaire Cabinet Liberal</Text>
-        <Text style={styles.subtitle}>Confirm with Face ID, fingerprint, or device passcode</Text>
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+        <Text style={[styles.title, { color: theme.colors.text }]}>Gestionnaire Cabinet Liberal</Text>
+        <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
+          Confirm with Face ID, fingerprint, or device passcode
+        </Text>
         <Pressable
-          style={styles.menuItem}
+          style={[
+            styles.menuItem,
+            {
+              backgroundColor: theme.colors.primary,
+              borderRadius: theme.radius.md,
+            },
+          ]}
           onPress={() => void runBiometricGate()}
           accessibilityRole="button"
           accessibilityLabel="Try unlock again"
         >
-          <Text style={styles.menuText}>Try again</Text>
+          <Text style={[styles.menuText, { color: theme.colors.primaryText }]}>Try again</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="auto" />
-      <Text style={styles.title}>Gestionnaire Cabinet Liberal</Text>
-      <Text style={styles.subtitle}>Application mobile</Text>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+      <Text style={[styles.title, { color: theme.colors.text }]}>Gestionnaire Cabinet Liberal</Text>
+      <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>Application mobile</Text>
 
       <View style={styles.menu}>
         <Link href="/patients" asChild>
-          <Pressable style={styles.menuItem}>
-            <Text style={styles.menuText}>Patients</Text>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.primary,
+                borderRadius: theme.radius.md,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open patients"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.primaryText }]}>Patients</Text>
           </Pressable>
         </Link>
       </View>
@@ -71,7 +93,6 @@ export default function HomeScreen(): ReactElement {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -80,11 +101,9 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#333',
   },
   subtitle: {
     fontSize: 16,
-    color: '#666',
     marginBottom: 40,
     textAlign: 'center',
   },
@@ -93,13 +112,10 @@ const styles = StyleSheet.create({
     maxWidth: 300,
   },
   menuItem: {
-    backgroundColor: '#007AFF',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
   },
   menuText: {
-    color: '#fff',
     fontSize: 18,
     textAlign: 'center',
   },
