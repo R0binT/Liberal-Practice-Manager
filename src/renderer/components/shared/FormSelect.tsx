@@ -1,19 +1,27 @@
-import React from 'react';
+import Box from '@mui/material/Box';
+import TextField from '@mui/material/TextField';
+import * as React from 'react';
 
-import {
-  FORM_CONTROL,
-  FORM_CONTROL_INVALID,
-  FORM_ERROR_TEXT,
-  FORM_GROUP,
-} from '@/lib/layout-classes';
+import { FORM_GROUP } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
-interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+export interface FormSelectProps {
   label?: string;
   required?: boolean;
   error?: string;
-  options: Array<{ value: string | number; label: string }>;
+  options: ReadonlyArray<{ readonly value: string | number; readonly label: string }>;
   placeholder?: string;
+  className?: string;
+  id?: string;
+  name?: string;
+  value?: string | number | readonly string[];
+  defaultValue?: string | number | readonly string[];
+  disabled?: boolean;
+  autoFocus?: boolean;
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+  onBlur?: React.FocusEventHandler<HTMLSelectElement>;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
 }
 
 export const FormSelect: React.FC<FormSelectProps> = ({
@@ -23,36 +31,53 @@ export const FormSelect: React.FC<FormSelectProps> = ({
   options,
   placeholder,
   className = '',
-  ...props
+  id,
+  name,
+  value,
+  defaultValue,
+  onChange,
+  onBlur,
+  disabled,
+  autoFocus,
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
 }) => {
-  const selectId = props.id || props.name;
-
+  const selectId = id ?? name;
   return (
-    <div className={cn(FORM_GROUP, className)}>
-      {label && (
-        <label htmlFor={selectId}>
-          {label} {required && '*'}
-        </label>
-      )}
-      <select
-        {...props}
-        id={selectId}
-        className={cn(FORM_CONTROL, error && FORM_CONTROL_INVALID)}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={error ? `${selectId}-error` : undefined}
+    <Box className={cn(FORM_GROUP, className)}>
+      <TextField
+        id={selectId ?? undefined}
+        name={name}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange as React.ChangeEventHandler<HTMLInputElement> | undefined}
+        onBlur={onBlur as React.FocusEventHandler<HTMLInputElement> | undefined}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        select
+        label={label}
+        required={required}
+        error={Boolean(error)}
+        helperText={error}
+        fullWidth
+        variant="outlined"
+        margin="none"
+        size="medium"
+        SelectProps={{
+          native: true,
+          inputProps: {
+            'aria-label': ariaLabel,
+            'aria-describedby': ariaDescribedBy,
+          },
+        }}
       >
-        {placeholder && <option value="">{placeholder}</option>}
+        {placeholder ? <option value="">{placeholder}</option> : null}
         {options.map(option => (
-          <option key={option.value} value={option.value}>
+          <option key={String(option.value)} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
-      {error && (
-        <span id={`${selectId}-error`} className={FORM_ERROR_TEXT}>
-          {error}
-        </span>
-      )}
-    </div>
+      </TextField>
+    </Box>
   );
 };
