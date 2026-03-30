@@ -154,4 +154,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR12 (mobile drawer recovery):** Restored responsive sidebar drawer behavior in `App.tsx` (viewport state, hamburger toggle, backdrop close, Escape close, and auto-close on navigation) so navigation remains accessible on narrow windows.
 
+**PR13 (drawer scroll lock):** Added explicit mobile rule to freeze `.app-main` scrolling while the sidebar drawer is open, preventing background movement behind the overlay.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

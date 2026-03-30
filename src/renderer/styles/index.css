@@ -302,6 +302,11 @@ body {
     pointer-events: auto;
   }
 
+  .app--viewport-narrow.app--drawer-open .app-main {
+    overflow: hidden;
+    touch-action: none;
+  }
+
   .app--viewport-narrow:not(.app--drawer-open) .sidebar {
     visibility: hidden;
     pointer-events: none;
