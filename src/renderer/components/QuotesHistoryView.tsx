@@ -249,7 +249,10 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
       </div>
 
       {viewingQuote && (
-        <div className="modal-overlay" onClick={() => setViewingQuote(null)}>
+        <div
+          className="modal-overlay fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)] backdrop-blur-[var(--modal-backdrop-blur)]"
+          onClick={() => setViewingQuote(null)}
+        >
           <div className="modal-content invoice-detail-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{t('quotes.detailsTitle')}</h2>

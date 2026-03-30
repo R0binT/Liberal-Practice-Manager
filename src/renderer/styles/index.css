@@ -1406,21 +1406,6 @@ main {
 }
 
 /* Modals */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--modal-backdrop-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal-backdrop);
-  padding: var(--spacing-xl);
-  backdrop-filter: blur(var(--modal-backdrop-blur));
-}
-
 .modal-content {
   background-color: var(--color-bg-primary);
   border-radius: var(--modal-border-radius);

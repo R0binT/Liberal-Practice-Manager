@@ -42,7 +42,17 @@ const Modal: React.FC<ModalProps> = ({
   }
 
   return (
-    <div className="modal-overlay" role="presentation" onClick={onClose}>
+    <div
+      className={cn(
+        'modal-overlay',
+        'fixed inset-0 z-[var(--z-modal-backdrop)]',
+        'flex items-center justify-center',
+        'bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)]',
+        'backdrop-blur-[var(--modal-backdrop-blur)]'
+      )}
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         className={cn('modal-content', className)}
         style={{ maxWidth }}

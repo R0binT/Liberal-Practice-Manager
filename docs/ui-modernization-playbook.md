@@ -144,6 +144,8 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR7 (Navigation Tailwind):** `Navigation` sidebar items now use Tailwind-based styling with an explicit active indicator (reduced reliance on `.sidebar-nav-item` CSS).
 
-**Next (optional):** Further Tailwind on `modal-overlay`; Expo mobile token alignment.
+**PR8 (Modal overlay Tailwind):** `.modal-overlay` is now styled with Tailwind utilities (fixed backdrop, blur, padding, z-index) and its global CSS block was removed; all current modal implementations were updated to use the Tailwind classes.
+
+**Next (optional):** Expo mobile token alignment.
 
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

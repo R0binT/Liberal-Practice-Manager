@@ -98,7 +98,10 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)] backdrop-blur-[var(--modal-backdrop-blur)]"
+      onClick={onClose}
+    >
       <div className="modal-content email-compose-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{t('email.composeTitle')}</h2>
