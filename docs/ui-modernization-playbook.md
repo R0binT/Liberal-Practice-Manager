@@ -156,4 +156,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR13 (drawer scroll lock):** Added explicit mobile rule to freeze `.app-main` scrolling while the sidebar drawer is open, preventing background movement behind the overlay.
 
+**PR14 (drawer a11y polish):** Added `aria-expanded`/`aria-controls` on the mobile menu toggle, linked sidebar with a stable `id`, and improved backdrop close control labeling.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

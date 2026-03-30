@@ -133,6 +133,7 @@ interface HistoryState {
 
 type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
 const NARROW_VIEWPORT_BREAKPOINT = 960;
+const APP_SIDEBAR_ID = 'app-sidebar-navigation';
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -450,10 +451,11 @@ function App() {
             type="button"
             className="sidebar-backdrop"
             onClick={handleCloseDrawer}
+            aria-label={t('common.close')}
             aria-hidden={!isDrawerOpen}
             tabIndex={isDrawerOpen ? 0 : -1}
           />
-          <aside className="sidebar" aria-label={t('app.sidebar')}>
+          <aside id={APP_SIDEBAR_ID} className="sidebar" aria-label={t('app.sidebar')}>
             <div className="sidebar-brand">
               <div className="sidebar-brand-row">
                 <div className="sidebar-brand-mark" aria-hidden />
@@ -486,6 +488,8 @@ function App() {
                   className="app-menu-toggle"
                   onClick={handleOpenDrawer}
                   aria-label={t('app.sidebar')}
+                  aria-controls={APP_SIDEBAR_ID}
+                  aria-expanded={isDrawerOpen}
                 >
                   <span className="app-menu-toggle__bars" aria-hidden />
                   <span className="visually-hidden">{t('app.sidebar')}</span>
