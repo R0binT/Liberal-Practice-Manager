@@ -168,4 +168,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR19 (mobile menu toolbar Tailwind):** Migrated narrow-viewport toolbar + hamburger button from `app-main-toolbar` / `app-menu-toggle` CSS to Tailwind utilities in `App.tsx`; removed corresponding rules from `index.css` and redundant dark-mode overrides in `settings.css`.
 
+**PR20 (drawer backdrop Tailwind):** Mobile sidebar overlay is now Tailwind-styled in `App.tsx` (only mounted when the viewport is narrow) with open/close opacity + pointer-events; removed `.sidebar-backdrop` rules from `index.css`.
+
  Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

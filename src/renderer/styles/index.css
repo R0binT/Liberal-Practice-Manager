@@ -23,10 +23,6 @@
   .sidebar {
     transition: none;
   }
-
-  .sidebar-backdrop {
-    transition: none;
-  }
 }
 
 body {
@@ -169,10 +165,6 @@ body {
   width: 100%;
 }
 
-.sidebar-backdrop {
-  display: none;
-}
-
 @media (max-width: 960px) {
   .sidebar {
     position: fixed;
@@ -192,26 +184,6 @@ body {
   .app--drawer-open .sidebar {
     transform: translateX(0);
     box-shadow: var(--shadow-xl);
-  }
-
-  .sidebar-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--z-fixed) - 1);
-    margin: 0;
-    padding: 0;
-    border: none;
-    background-color: var(--color-bg-overlay);
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--transition-base);
-  }
-
-  .app--drawer-open .sidebar-backdrop {
-    opacity: 1;
-    pointer-events: auto;
   }
 
   .app--viewport-narrow.app--drawer-open .app-main {

@@ -447,14 +447,20 @@ function App() {
             isDrawerOpen && 'app--drawer-open'
           )}
         >
-          <button
-            type="button"
-            className="sidebar-backdrop"
-            onClick={handleCloseDrawer}
-            aria-label={t('common.close')}
-            aria-hidden={!isDrawerOpen}
-            tabIndex={isDrawerOpen ? 0 : -1}
-          />
+          {isViewportNarrow && (
+            <button
+              type="button"
+              className={cn(
+                'fixed inset-0 z-[calc(var(--z-fixed)-1)] m-0 cursor-pointer border-0 bg-[var(--color-bg-overlay)] p-0',
+                'transition-opacity motion-reduce:transition-none',
+                isDrawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+              )}
+              onClick={handleCloseDrawer}
+              aria-label={t('common.close')}
+              aria-hidden={!isDrawerOpen}
+              tabIndex={isDrawerOpen ? 0 : -1}
+            />
+          )}
           <aside id={APP_SIDEBAR_ID} className="sidebar" aria-label={t('app.sidebar')}>
             <div className="sidebar-brand">
               <div className="sidebar-brand-row">
