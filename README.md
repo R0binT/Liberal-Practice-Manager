@@ -47,15 +47,40 @@ The `postinstall` script automatically rebuilds `better-sqlite3` for Electron an
 
 ## Environment variables
 
-To enable email sending (Gmail/Microsoft OAuth2), copy `.env.example` to `.env` and fill in your OAuth2 credentials:
+Copy `.env.example` to `.env` at the repository root:
 
 ```bash
 cp .env.example .env
 ```
 
-See `.env.example` for setup instructions (Google Cloud Console and Microsoft Entra app registration).
+Only **OAuth2** providers need keys in `.env`. **iCloud**, **Yahoo**, and **AOL** use passwords generated in the provider’s account settings and typed in the app (see the guides below).
 
-These secrets are also configured in GitHub Actions for CI builds (see OAuth variables in the workflow).
+### Provider setup guides
+
+Step-by-step instructions to create credentials or app passwords for each provider:
+
+| Provider | Documentation |
+| -------- | ------------- |
+| **Gmail (Google)** | [docs/email/google-gmail.md](docs/email/google-gmail.md) |
+| **Microsoft (Outlook)** | [docs/email/microsoft-outlook.md](docs/email/microsoft-outlook.md) |
+| **iCloud Mail** | [docs/email/icloud-mail.md](docs/email/icloud-mail.md) |
+| **Yahoo Mail** | [docs/email/yahoo-mail.md](docs/email/yahoo-mail.md) |
+| **AOL Mail** | [docs/email/aol-mail.md](docs/email/aol-mail.md) |
+
+Index: [docs/email/README.md](docs/email/README.md).
+
+### Environment keys (quick reference)
+
+| Variable | Used for |
+| -------- | -------- |
+| `GOOGLE_CLIENT_ID` | Gmail OAuth2 — public client ID from Google Cloud (Desktop app) |
+| `GOOGLE_CLIENT_SECRET` | Gmail OAuth2 — client secret paired with `GOOGLE_CLIENT_ID` |
+| `MICROSOFT_CLIENT_ID` | Microsoft / Outlook OAuth2 — Entra **Application (client) ID** |
+| `MICROSOFT_CLIENT_SECRET` | Microsoft / Outlook OAuth2 — Entra client secret |
+
+**Build note:** `vite.main.config.ts` inlines `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from `.env` at build time. Set `MICROSOFT_*` in `.env` (and in CI for releases); if Microsoft OAuth is empty in packaged builds, add those two variables to the same `define` block as the Google variables. For **packaged builds**, mirror secrets in your pipeline (for example GitHub Actions).
+
+Details for each key and how to obtain it are in the provider documents linked above.
 
 ## Useful scripts
 
@@ -181,7 +206,7 @@ src/
     └── types/               # Shared types (patient, billing, invoice, quote, practitioner, email, gdpr, pdf, common)
 ```
 
-At the **repository root**, `scripts/` holds `seed.ts`, `wipe.ts`, JSON import/reset, TinyTeX install, WiX/release automation, and optional `layout-div-to-box.mjs` for layout migrations (see `package.json` `scripts` for entry points).
+At the **repository root**, `docs/email/` holds per-provider email configuration guides (Google, Microsoft, iCloud, Yahoo, AOL). `scripts/` holds `seed.ts`, `wipe.ts`, JSON import/reset, TinyTeX install, WiX/release automation, and optional `layout-div-to-box.mjs` for layout migrations (see `package.json` `scripts` for entry points).
 
 - **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (multi-provider), GDPR audit, Doctolib import.
 - **Preload**: bridge between main and renderer via `window.electronAPI`.
