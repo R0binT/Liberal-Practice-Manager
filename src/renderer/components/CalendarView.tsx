@@ -124,7 +124,10 @@ const CalendarView: React.FC<CalendarViewProps> = ({
             );
           })}
           {hasMore && (
-            <button
+            <Button
+              type="button"
+              variant="secondary"
+              size="small"
               className="calendar-see-all-btn"
               onClick={e => {
                 e.stopPropagation();
@@ -132,7 +135,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
               }}
             >
               {t('appointments.calendarSeeAll')} ({sortedAppointments.length})
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -18,6 +18,7 @@ import type { Patient } from '../shared/types';
 import { Button } from '@/components/ui/button';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
 
+import { Button as SharedButton } from './components/shared';
 import i18n from './i18n/config';
 import AuthView from './components/AuthView';
 import EmailConfigView from './components/EmailConfigView';
@@ -409,14 +410,14 @@ function App() {
               <Navigation currentView={currentView} onNavigate={showView} />
             </div>
             <div className="sidebar-footer">
-              <button
+              <SharedButton
                 type="button"
-                className="sidebar-lock-btn"
+                variant="sidebarLock"
                 onClick={() => void handleLockSession()}
                 aria-label={t('auth.lockApp')}
               >
                 {t('auth.lockApp')}
-              </button>
+              </SharedButton>
             </div>
           </aside>
 

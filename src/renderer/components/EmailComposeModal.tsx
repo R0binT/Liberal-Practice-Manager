@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button as UiButton } from '@/components/ui/button';
+
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import { Button } from './shared';
@@ -100,9 +102,16 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
       <div className="modal-content email-compose-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{t('email.composeTitle')}</h2>
-          <button className="modal-close" onClick={onClose}>
+          <UiButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="modal-close"
+            onClick={onClose}
+            aria-label={t('common.close')}
+          >
             ×
-          </button>
+          </UiButton>
         </div>
 
         {isConfigured === false ? (

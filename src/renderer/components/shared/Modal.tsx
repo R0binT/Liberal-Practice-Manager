@@ -1,6 +1,7 @@
 import React, { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button as UiButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface ModalProps {
@@ -52,14 +53,16 @@ const Modal: React.FC<ModalProps> = ({
       >
         <div className="modal-header">
           <h2 id={titleId}>{title}</h2>
-          <button
+          <UiButton
             type="button"
+            variant="ghost"
+            size="icon"
             className="modal-close"
             onClick={onClose}
             aria-label={t('common.close')}
           >
             ×
-          </button>
+          </UiButton>
         </div>
         <div className="modal-body">{children}</div>
         {footer !== undefined ? <div className="modal-footer">{footer}</div> : null}

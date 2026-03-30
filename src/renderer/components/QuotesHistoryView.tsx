@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button as UiButton } from '@/components/ui/button';
+
 import type { Quote } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
@@ -251,9 +253,16 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
           <div className="modal-content invoice-detail-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{t('quotes.detailsTitle')}</h2>
-              <button className="modal-close" onClick={() => setViewingQuote(null)}>
+              <UiButton
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="modal-close"
+                onClick={() => setViewingQuote(null)}
+                aria-label={t('common.close')}
+              >
                 ×
-              </button>
+              </UiButton>
             </div>
 
             <div className="invoice-detail-content">

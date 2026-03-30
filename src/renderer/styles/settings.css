@@ -178,24 +178,6 @@
   border-color: var(--color-border-light);
 }
 
-.dark-mode .btn {
-  background-color: var(--color-primary);
-  color: white;
-}
-
-.dark-mode .btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.dark-mode .btn-secondary {
-  background-color: var(--color-border-medium);
-  color: var(--color-text-primary);
-}
-
-.dark-mode .btn-secondary:hover {
-  background-color: var(--color-border-light);
-}
-
 /* Dark mode styles for practitioner form sections */
 .dark-mode .form-section {
   background-color: var(--color-bg-primary);

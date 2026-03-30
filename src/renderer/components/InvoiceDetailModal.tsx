@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button as UiButton } from '@/components/ui/button';
+
 import type { BillingSession, Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
@@ -140,9 +142,16 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </span>
             )}
           </div>
-          <button className="modal-close" onClick={onClose}>
+          <UiButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="modal-close"
+            onClick={onClose}
+            aria-label={t('common.close')}
+          >
             ×
-          </button>
+          </UiButton>
         </div>
 
         <div className="invoice-detail-content">
