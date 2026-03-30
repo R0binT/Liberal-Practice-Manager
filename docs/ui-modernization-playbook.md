@@ -140,6 +140,8 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR5 (shell polish + CSS cleanup):** Shared `Button` adds `variant="sidebarLock"` (native `sidebar-lock-btn`); calendar “see all” uses shared `Button`; modal × controls use UI `Button` (ghost + icon) with `modal-close` styling; legacy `.btn` / `.btn-*` / `.btn-small` rules and dark-mode `.btn` overrides removed—selectors retarget `button` where layout helpers still apply (auth card, empty state, view mode toggles, modal footer, signature preview).
 
-**Next (optional):** RichTextEditor toolbar buttons; further Tailwind on `modal-overlay` / `Navigation`; Expo mobile token alignment.
+**PR6 (RichTextEditor toolbar):** Shared `Button` gains `size="icon"` (maps to UI `icon`); `RichTextEditor` bold control uses `variant="secondary"` + `size="icon"` with `h-8 w-8`; removed `.rich-text-editor-toolbar-btn` from `index.css`.
+
+**Next (optional):** Further Tailwind on `modal-overlay` / `Navigation`; Expo mobile token alignment.
 
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

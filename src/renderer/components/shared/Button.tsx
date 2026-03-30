@@ -4,7 +4,7 @@ import { Button as UiButton } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 type ButtonVariant = 'primary' | 'secondary' | 'success' | 'danger' | 'sidebarLock';
-type ButtonSize = 'small' | 'medium' | 'large';
+type ButtonSize = 'small' | 'medium' | 'large' | 'icon';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -25,7 +25,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       );
     }
 
-    const uiSize = size === 'small' ? 'sm' : size === 'large' ? 'lg' : 'default';
+    const uiSize =
+      size === 'small' ? 'sm' : size === 'large' ? 'lg' : size === 'icon' ? 'icon' : 'default';
     const uiVariant: 'default' | 'secondary' | 'destructive' =
       variant === 'secondary' ? 'secondary' : variant === 'danger' ? 'destructive' : 'default';
 

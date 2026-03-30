@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from './Button';
+
 interface RichTextEditorProps {
   id?: string;
   label?: string;
@@ -60,15 +62,17 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     <div className={`form-group rich-text-editor ${className}`}>
       {label && <label htmlFor={editorId}>{label}</label>}
       <div className="rich-text-editor-toolbar">
-        <button
+        <Button
           type="button"
-          className="rich-text-editor-toolbar-btn"
+          variant="secondary"
+          size="icon"
+          className="h-8 w-8 shrink-0"
           onClick={handleBold}
           title={t('common.bold')}
           aria-label={t('common.bold')}
         >
           <strong>B</strong>
-        </button>
+        </Button>
       </div>
       <div
         ref={editorRef}
