@@ -160,4 +160,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR15 (nav section Tailwind cleanup):** Migrated sidebar group header + divider styling in `Navigation.tsx` to Tailwind utilities and removed corresponding legacy CSS selectors.
 
+**PR16 (nav structure Tailwind cleanup):** Migrated remaining sidebar nav container/group/list spacing/layout styles to Tailwind classes in `Navigation.tsx` and removed `.sidebar-nav*` CSS rules from `index.css`.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

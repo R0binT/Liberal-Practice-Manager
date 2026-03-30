@@ -100,13 +100,17 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
     'bg-white/15 text-white font-medium shadow-[0_2px_4px_rgba(0,0,0,0.1)] select-none';
 
   return (
-    <nav className="sidebar-nav" role="navigation" aria-label={t('navigation.ariaLabel')}>
+    <nav
+      className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto py-4 pb-6"
+      role="navigation"
+      aria-label={t('navigation.ariaLabel')}
+    >
       {navGroups.map((group, groupIndex) => {
         const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;
 
         return (
-          <div key={group.label} className="sidebar-nav-group">
+          <div key={group.label} className="mb-1 flex flex-col">
             <div
               className={cn(
                 'mb-1 flex w-full select-none items-center gap-2 rounded-sm px-4 pb-2 pt-4',
@@ -121,13 +125,13 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
                 {group.label}
               </span>
             </div>
-            <ul className="sidebar-nav-items" role="list">
+            <ul className="m-0 list-none rounded-sm bg-transparent py-1" role="list">
               {group.views.map(view => {
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
 
                 return (
-                  <li key={view} role="none">
+                  <li key={view} role="none" className="m-0 p-0">
                     <button
                       type="button"
                       className={cn(
