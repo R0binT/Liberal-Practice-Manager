@@ -2,6 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button as UiButton } from '@/components/ui/button';
+import {
+  EMAIL_ATTACHMENT_ICON,
+  EMAIL_ATTACHMENT_INFO,
+  EMAIL_ATTACHMENT_NAME,
+  EMAIL_COMPOSE_ACTIONS,
+  EMAIL_COMPOSE_BODY,
+  EMAIL_NOT_CONFIGURED,
+  EMAIL_NOT_CONFIGURED_HINT,
+  FORM_CONTROL,
+  FORM_GROUP,
+  MODAL_BACKDROP,
+  MODAL_CLOSE_BUTTON,
+  MODAL_CONTENT,
+  MODAL_CONTENT_EMAIL,
+  MODAL_HEADER,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
 
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -98,18 +115,15 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="modal-overlay fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)] backdrop-blur-[var(--modal-backdrop-blur)]"
-      onClick={onClose}
-    >
-      <div className="modal-content email-compose-modal" onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
+    <div data-modal-backdrop className={MODAL_BACKDROP} onClick={onClose}>
+      <div className={cn(MODAL_CONTENT, MODAL_CONTENT_EMAIL)} onClick={e => e.stopPropagation()}>
+        <div className={MODAL_HEADER}>
           <h2>{t('email.composeTitle')}</h2>
           <UiButton
             type="button"
             variant="ghost"
             size="icon"
-            className="modal-close"
+            className={MODAL_CLOSE_BUTTON}
             onClick={onClose}
             aria-label={t('common.close')}
           >
@@ -118,24 +132,27 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
         </div>
 
         {isConfigured === false ? (
-          <div className="email-compose-body">
-            <div className="email-not-configured">
-              <p>{t('email.notConfigured')}</p>
-              <p className="email-not-configured-hint">{t('email.notConfiguredHint')}</p>
+          <div className={EMAIL_COMPOSE_BODY}>
+            <div className={EMAIL_NOT_CONFIGURED}>
+              <p className="mb-2 text-[1.05rem] font-semibold text-foreground">
+                {t('email.notConfigured')}
+              </p>
+              <p className={EMAIL_NOT_CONFIGURED_HINT}>{t('email.notConfiguredHint')}</p>
             </div>
-            <div className="email-compose-actions">
+            <div className={EMAIL_COMPOSE_ACTIONS}>
               <Button type="button" variant="secondary" onClick={onClose}>
                 {t('common.close')}
               </Button>
             </div>
           </div>
         ) : (
-          <div className="email-compose-body">
-            <div className="form-group">
+          <div className={EMAIL_COMPOSE_BODY}>
+            <div className={cn(FORM_GROUP, '!mb-0')}>
               <label htmlFor="email-to">{t('email.to')}</label>
               <input
                 type="email"
                 id="email-to"
+                className={FORM_CONTROL}
                 value={to}
                 onChange={e => setTo(e.target.value)}
                 placeholder={t('email.toPlaceholder')}
@@ -143,11 +160,12 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               />
             </div>
 
-            <div className="form-group">
+            <div className={cn(FORM_GROUP, '!mb-0')}>
               <label htmlFor="email-subject">{t('email.subject')}</label>
               <input
                 type="text"
                 id="email-subject"
+                className={FORM_CONTROL}
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('email.subjectPlaceholder')}
@@ -155,10 +173,11 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               />
             </div>
 
-            <div className="form-group">
+            <div className={cn(FORM_GROUP, '!mb-0')}>
               <label htmlFor="email-body">{t('email.body')}</label>
               <textarea
                 id="email-body"
+                className={cn(FORM_CONTROL, 'min-h-[120px] resize-y')}
                 value={body}
                 onChange={e => setBody(e.target.value)}
                 placeholder={t('email.bodyPlaceholder')}
@@ -168,15 +187,15 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
             </div>
 
             {attachmentPath && (
-              <div className="email-attachment-info">
-                <span className="email-attachment-icon">📎</span>
-                <span className="email-attachment-name">
+              <div className={EMAIL_ATTACHMENT_INFO}>
+                <span className={EMAIL_ATTACHMENT_ICON}>📎</span>
+                <span className={EMAIL_ATTACHMENT_NAME}>
                   {attachmentName || attachmentPath.split(/[\\/]/).pop()}
                 </span>
               </div>
             )}
 
-            <div className="email-compose-actions">
+            <div className={EMAIL_COMPOSE_ACTIONS}>
               <Button type="button" variant="primary" onClick={handleSend} disabled={isSending}>
                 {isSending ? t('email.sending') : t('email.send')}
               </Button>

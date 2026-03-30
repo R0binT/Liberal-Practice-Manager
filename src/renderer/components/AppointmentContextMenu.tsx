@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CONTEXT_MENU, CONTEXT_MENU_HEADER, CONTEXT_MENU_ITEM } from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import { PaymentMethod, PaymentStatus } from '../../shared/types';
 
 import PaymentSelectionModal from './PaymentSelectionModal';
@@ -45,7 +48,7 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
       const target = event.target as Node;
       if (menuRef.current && !menuRef.current.contains(target)) {
         // Check if click is on the payment modal
-        const modal = document.querySelector('.modal-overlay');
+        const modal = document.querySelector('[data-modal-backdrop]');
         if (!modal || !modal.contains(target)) {
           onClose();
         }
@@ -96,19 +99,18 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
     <>
       <div
         ref={menuRef}
-        className="context-menu"
+        className={cn(CONTEXT_MENU, 'z-[2000]')}
         style={{
           position: 'fixed',
           left: `${x}px`,
           top: `${y}px`,
-          zIndex: 1000,
         }}
         onMouseDown={e => e.stopPropagation()}
         onClick={e => e.stopPropagation()}
       >
         {isPaid ? (
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={handleMarkUnpaid}
             onMouseDown={e => e.stopPropagation()}
           >
@@ -116,9 +118,9 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
           </button>
         ) : (
           <>
-            <div className="context-menu-header">{t('invoices.markAsPaid')}:</div>
+            <div className={CONTEXT_MENU_HEADER}>{t('invoices.markAsPaid')}:</div>
             <button
-              className="context-menu-item"
+              className={CONTEXT_MENU_ITEM}
               onClick={e => {
                 e.stopPropagation();
                 handleMarkPaidClick(PaymentMethod.CASH);
@@ -128,7 +130,7 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
               💰 {t('invoices.paymentMethods.cash')}
             </button>
             <button
-              className="context-menu-item"
+              className={CONTEXT_MENU_ITEM}
               onClick={e => {
                 e.stopPropagation();
                 handleMarkPaidClick(PaymentMethod.CREDIT_CARD);
@@ -138,7 +140,7 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
               💳 {t('invoices.paymentMethods.credit_card')}
             </button>
             <button
-              className="context-menu-item"
+              className={CONTEXT_MENU_ITEM}
               onClick={e => {
                 e.stopPropagation();
                 handleMarkPaidClick(PaymentMethod.CHECK);
@@ -148,7 +150,7 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
               ✍️ {t('invoices.paymentMethods.check')}
             </button>
             <button
-              className="context-menu-item"
+              className={CONTEXT_MENU_ITEM}
               onClick={e => {
                 e.stopPropagation();
                 handleMarkPaidClick(PaymentMethod.BANK_TRANSFER);
@@ -158,7 +160,7 @@ const AppointmentContextMenu: React.FC<AppointmentContextMenuProps> = ({
               🏦 {t('invoices.paymentMethods.bank_transfer')}
             </button>
             <button
-              className="context-menu-item"
+              className={CONTEXT_MENU_ITEM}
               onClick={e => {
                 e.stopPropagation();
                 handleMarkPaidClick(PaymentMethod.OTHER);

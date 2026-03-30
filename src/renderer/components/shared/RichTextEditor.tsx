@@ -1,6 +1,9 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_GROUP, RICH_TEXT_CONTENT, RICH_TEXT_TOOLBAR } from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import { Button } from './Button';
 
 interface RichTextEditorProps {
@@ -59,9 +62,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className={`form-group rich-text-editor ${className}`}>
+    <div className={cn(FORM_GROUP, className)}>
       {label && <label htmlFor={editorId}>{label}</label>}
-      <div className="rich-text-editor-toolbar">
+      <div className={RICH_TEXT_TOOLBAR}>
         <Button
           type="button"
           variant="secondary"
@@ -77,7 +80,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       <div
         ref={editorRef}
         id={editorId}
-        className="rich-text-editor-content"
+        className={cn(RICH_TEXT_CONTENT, 'rich-text-editor-content')}
         contentEditable
         role="textbox"
         aria-multiline="true"

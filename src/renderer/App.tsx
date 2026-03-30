@@ -17,6 +17,7 @@ import type { Patient } from '../shared/types';
 
 import { Button } from '@/components/ui/button';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
+import { AUTH_LOADING_ROW, AUTH_MAIN, AUTH_SHELL } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 import { Button as SharedButton } from './components/shared';
@@ -431,9 +432,9 @@ function App() {
   return (
     <NotificationContext.Provider value={{ showNotification, showSuccess, showError, showInfo }}>
       {authStatus === null ? (
-        <div className="auth-main" role="status" aria-live="polite">
-          <div className="auth-shell">
-            <p className="auth-loading-row">{t('common.loading')}</p>
+        <div className={AUTH_MAIN} role="status" aria-live="polite">
+          <div className={AUTH_SHELL}>
+            <p className={AUTH_LOADING_ROW}>{t('common.loading')}</p>
           </div>
         </div>
       ) : authStatus !== 'unlocked' ? (
@@ -503,7 +504,7 @@ function App() {
           <main
             id="main-content"
             className={cn(
-              'flex min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-[var(--spacing-xl)]',
+              'flex min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-[var(--spacing-md)] md:p-[var(--spacing-xl)]',
               'scroll-smooth motion-reduce:scroll-auto',
               'bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(52,152,219,0.07),transparent),var(--color-bg-secondary)]',
               'dark:bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(0,163,196,0.14),transparent),var(--color-bg-secondary)]',

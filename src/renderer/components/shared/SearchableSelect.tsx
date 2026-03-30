@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_ERROR_TEXT, FORM_GROUP } from '@/lib/layout-classes';
+
 interface SearchableSelectOption {
   value: string | number;
   label: string;
@@ -128,7 +130,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   }, [highlightedIndex]);
 
   return (
-    <div className="form-group" ref={containerRef}>
+    <div className={FORM_GROUP} ref={containerRef}>
       <label htmlFor={id}>
         {label} {required && '*'}
       </label>
@@ -184,7 +186,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         )}
       </div>
       {error && (
-        <span id={`${id}-error`} className="form-error">
+        <span id={`${id}-error`} className={FORM_ERROR_TEXT}>
           {error}
         </span>
       )}

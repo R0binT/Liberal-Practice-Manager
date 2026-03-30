@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CONTEXT_MENU, CONTEXT_MENU_ITEM } from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 interface ContextMenuProps {
   x: number;
   y: number;
@@ -49,15 +52,14 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, isOpen, onClose, onEdit
   return (
     <div
       ref={menuRef}
-      className="context-menu"
+      className={cn(CONTEXT_MENU, 'z-[2000]')}
       style={{
         position: 'fixed',
         left: `${x}px`,
         top: `${y}px`,
-        zIndex: 1000,
       }}
     >
-      <button className="context-menu-item" onClick={handleEdit}>
+      <button className={CONTEXT_MENU_ITEM} onClick={handleEdit}>
         ✏️ {t('common.edit')}
       </button>
     </div>

@@ -4,6 +4,8 @@ import DatePicker, { registerLocale } from 'react-datepicker';
 import { useTranslation } from 'react-i18next';
 import 'react-datepicker/dist/react-datepicker.css';
 
+import { FORM_ERROR_TEXT, FORM_GROUP } from '@/lib/layout-classes';
+
 // Register French locale (date-fns locale shape is compatible with react-datepicker)
 registerLocale('fr', fr as Parameters<typeof registerLocale>[1]);
 
@@ -43,7 +45,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   };
 
   return (
-    <div className="form-group">
+    <div className={FORM_GROUP}>
       <label htmlFor={id}>
         {label} {required && '*'}
       </label>
@@ -65,7 +67,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         />
       </div>
       {error && (
-        <span id={`${id}-error`} className="form-error">
+        <span id={`${id}-error`} className={FORM_ERROR_TEXT}>
           {error}
         </span>
       )}

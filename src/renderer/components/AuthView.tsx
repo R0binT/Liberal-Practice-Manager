@@ -1,6 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  AUTH_CARD,
+  AUTH_CARD_ACTIONS,
+  AUTH_CARD_BRAND,
+  AUTH_CARD_DESCRIPTION,
+  AUTH_CARD_MARK,
+  AUTH_CARD_PRODUCT_NAME,
+  AUTH_CARD_PRODUCT_TAGLINE,
+  AUTH_CARD_TITLE,
+  AUTH_SHELL,
+  AUTH_LOADING_ROW,
+  FORM_ERROR_TEXT,
+  VIEW_LOADING_SPINNER,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import { MIN_APP_PASSWORD_LENGTH } from '../../shared/types';
 
 import { Button, FormInput } from './shared';
@@ -250,8 +266,8 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
   const renderBody = (): React.ReactNode => {
     if (authStatus === null) {
       return (
-        <div className="auth-loading-row">
-          <div className="view-loading-spinner" aria-hidden="true" />
+        <div className={AUTH_LOADING_ROW}>
+          <div className={VIEW_LOADING_SPINNER} aria-hidden="true" />
           <span>{t('auth.checkingSecurity')}</span>
         </div>
       );
@@ -259,8 +275,8 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     if (authStatus === 'uninitialized') {
       return (
         <>
-          <h1 className="auth-card-title">{t('auth.setupTitle')}</h1>
-          <p className="auth-card-description">
+          <h1 className={AUTH_CARD_TITLE}>{t('auth.setupTitle')}</h1>
+          <p className={AUTH_CARD_DESCRIPTION}>
             {t('auth.setupDescription', { min: MIN_APP_PASSWORD_LENGTH })}
           </p>
 
@@ -280,10 +296,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
             }}
             aria-label={t('auth.passwordLabel')}
           />
-          <p
-            className="auth-card-product-tagline"
-            style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}
-          >
+          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, '-mt-2 mb-4')}>
             {t('auth.passwordHint', { min: MIN_APP_PASSWORD_LENGTH })}
           </p>
 
@@ -305,12 +318,12 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           />
 
           {formError ? (
-            <p className="form-error" role="alert">
+            <p className={FORM_ERROR_TEXT} role="alert">
               {formError}
             </p>
           ) : null}
 
-          <div className="auth-card-actions">
+          <div className={AUTH_CARD_ACTIONS}>
             <Button
               type="button"
               variant="primary"
@@ -323,13 +336,12 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
 
             {osUnlock?.supported ? (
               <>
-                <p className="auth-card-product-tagline" style={{ marginBottom: '0.5rem' }}>
+                <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-2')}>
                   {t('auth.setupWithOsDescription')}
                 </p>
                 {isOsSetupPending ? (
                   <p
-                    className="auth-card-product-tagline"
-                    style={{ marginBottom: '0.5rem' }}
+                    className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-2')}
                     role="status"
                     aria-live="polite"
                   >
@@ -354,9 +366,9 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     if (unlockFormatLoadFailed) {
       return (
         <>
-          <h1 className="auth-card-title">{t('auth.unlockTitle')}</h1>
-          <p className="auth-card-description">{t('auth.unlockFormatLoadError')}</p>
-          <div className="auth-card-actions">
+          <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
+          <p className={AUTH_CARD_DESCRIPTION}>{t('auth.unlockFormatLoadError')}</p>
+          <div className={AUTH_CARD_ACTIONS}>
             <Button
               type="button"
               variant="primary"
@@ -371,8 +383,8 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     }
     if (unlockKeyFormat === null) {
       return (
-        <div className="auth-loading-row">
-          <div className="view-loading-spinner" aria-hidden="true" />
+        <div className={AUTH_LOADING_ROW}>
+          <div className={VIEW_LOADING_SPINNER} aria-hidden="true" />
           <span>{t('auth.checkingSecurity')}</span>
         </div>
       );
@@ -380,9 +392,9 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     if (unlockKeyFormat === 'none') {
       return (
         <>
-          <h1 className="auth-card-title">{t('auth.unlockTitle')}</h1>
-          <p className="auth-card-description">{t('auth.unlockKeyStorageUnknown')}</p>
-          <div className="auth-card-actions">
+          <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
+          <p className={AUTH_CARD_DESCRIPTION}>{t('auth.unlockKeyStorageUnknown')}</p>
+          <div className={AUTH_CARD_ACTIONS}>
             <Button
               type="button"
               variant="primary"
@@ -406,10 +418,10 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           : t('auth.unlockDescriptionLegacy');
     return (
       <>
-        <h1 className="auth-card-title">{t('auth.unlockTitle')}</h1>
-        <p className="auth-card-description">{description}</p>
+        <h1 className={AUTH_CARD_TITLE}>{t('auth.unlockTitle')}</h1>
+        <p className={AUTH_CARD_DESCRIPTION}>{description}</p>
         {osUnlock?.enabled && osUnlock.supported ? (
-          <p className="auth-card-product-tagline" style={{ marginBottom: '1rem' }}>
+          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-4')}>
             {unlockKeyFormat === 'password'
               ? t('auth.unlockWithOsOrPassword')
               : t('auth.unlockWithOsOnlyLegacy')}
@@ -431,29 +443,16 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           />
         ) : null}
         {formError ? (
-          <p className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <p className={cn(FORM_ERROR_TEXT, 'mb-4')} role="alert">
             {formError}
           </p>
         ) : null}
         {isOsUnlockPending ? (
-          <p
-            className="auth-card-product-tagline"
-            style={{ marginBottom: '1rem' }}
-            role="status"
-            aria-live="polite"
-          >
+          <p className={cn(AUTH_CARD_PRODUCT_TAGLINE, 'mb-4')} role="status" aria-live="polite">
             {t('auth.osUnlockWaitingForWindows')}
           </p>
         ) : null}
-        <div
-          className="auth-card-actions"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            alignItems: 'stretch',
-          }}
-        >
+        <div className={cn(AUTH_CARD_ACTIONS, 'gap-3')}>
           {osUnlock?.enabled && osUnlock.supported ? (
             <Button
               type="button"
@@ -482,13 +481,13 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
   };
 
   return (
-    <div className="auth-shell" aria-label={t('auth.ariaLabel')}>
-      <article className="auth-card">
-        <div className="auth-card-brand">
-          <div className="auth-card-mark" aria-hidden="true" />
+    <div className={AUTH_SHELL} aria-label={t('auth.ariaLabel')}>
+      <article className={AUTH_CARD}>
+        <div className={AUTH_CARD_BRAND}>
+          <div className={AUTH_CARD_MARK} aria-hidden="true" />
           <div>
-            <p className="auth-card-product-name">{t('app.productName')}</p>
-            <p className="auth-card-product-tagline">{t('app.tagline')}</p>
+            <p className={AUTH_CARD_PRODUCT_NAME}>{t('app.productName')}</p>
+            <p className={AUTH_CARD_PRODUCT_TAGLINE}>{t('app.tagline')}</p>
           </div>
         </div>
         {renderBody()}

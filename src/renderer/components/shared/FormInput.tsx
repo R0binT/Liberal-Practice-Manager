@@ -1,5 +1,11 @@
 import React from 'react';
 
+import {
+  FORM_CONTROL,
+  FORM_CONTROL_INVALID,
+  FORM_ERROR_TEXT,
+  FORM_GROUP,
+} from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -18,7 +24,7 @@ export const FormInput: React.FC<FormInputProps> = ({
   const inputId = props.id || props.name;
 
   return (
-    <div className={cn('form-group', className)}>
+    <div className={cn(FORM_GROUP, className)}>
       {label && (
         <label htmlFor={inputId}>
           {label} {required && '*'}
@@ -27,12 +33,12 @@ export const FormInput: React.FC<FormInputProps> = ({
       <input
         {...props}
         id={inputId}
-        className={error ? 'error' : ''}
+        className={cn(FORM_CONTROL, error && FORM_CONTROL_INVALID)}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
       />
       {error && (
-        <span id={`${inputId}-error`} className="form-error">
+        <span id={`${inputId}-error`} className={FORM_ERROR_TEXT}>
           {error}
         </span>
       )}

@@ -123,28 +123,6 @@
   color: var(--color-text-primary);
 }
 
-.dark-mode .auth-shell {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(0, 163, 196, 0.16), transparent),
-    var(--color-bg-secondary);
-}
-
-.dark-mode .error-boundary-panel,
-.dark-mode .lazy-load-error,
-.dark-mode .auth-card {
-  border-color: var(--color-border-light);
-}
-
-.dark-mode .error-boundary-pre {
-  background-color: var(--color-bg-secondary);
-  border-color: var(--color-border-light);
-}
-
-.dark-mode .empty-state-panel {
-  background-color: var(--color-bg-primary);
-  border-color: var(--color-border-light);
-}
-
 .dark-mode .view {
   background-color: var(--color-bg-secondary);
 }

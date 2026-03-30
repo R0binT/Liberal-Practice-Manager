@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { FORM_GROUP } from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 interface FormGroupProps {
@@ -16,7 +17,7 @@ export const FormGroup: React.FC<FormGroupProps> = ({
   className = '',
 }) => {
   return (
-    <div className={cn('form-group', className)}>
+    <div className={cn(FORM_GROUP, className)}>
       <label>
         {label} {required && '*'}
       </label>

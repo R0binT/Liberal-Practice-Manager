@@ -2,6 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button as UiButton } from '@/components/ui/button';
+import {
+  INVOICE_DETAIL_ACTIONS,
+  INVOICE_DETAIL_CONTENT,
+  INVOICE_DETAIL_INFO,
+  INVOICE_DETAIL_SECTION,
+  INVOICE_DETAIL_SECTION_TITLE,
+  INVOICE_DETAIL_SESSIONS,
+  INVOICE_DETAIL_TABLE,
+  INVOICE_DETAIL_TD,
+  INVOICE_DETAIL_TFOOT,
+  INVOICE_DETAIL_TFOOT_TD,
+  INVOICE_DETAIL_THEAD,
+  INVOICE_DETAIL_TH,
+  MODAL_BACKDROP,
+  MODAL_CLOSE_BUTTON,
+  MODAL_CONTENT,
+  MODAL_CONTENT_INVOICE_DETAIL,
+  MODAL_HEADER,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
 
 import type { Quote } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -249,18 +269,18 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
       </div>
 
       {viewingQuote && (
-        <div
-          className="modal-overlay fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)] backdrop-blur-[var(--modal-backdrop-blur)]"
-          onClick={() => setViewingQuote(null)}
-        >
-          <div className="modal-content invoice-detail-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
+        <div data-modal-backdrop className={MODAL_BACKDROP} onClick={() => setViewingQuote(null)}>
+          <div
+            className={cn(MODAL_CONTENT, MODAL_CONTENT_INVOICE_DETAIL)}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className={MODAL_HEADER}>
               <h2>{t('quotes.detailsTitle')}</h2>
               <UiButton
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="modal-close"
+                className={MODAL_CLOSE_BUTTON}
                 onClick={() => setViewingQuote(null)}
                 aria-label={t('common.close')}
               >
@@ -268,18 +288,11 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               </UiButton>
             </div>
 
-            <div className="invoice-detail-content">
+            <div className={INVOICE_DETAIL_CONTENT}>
               {/* Recipient */}
-              <div className="invoice-detail-section">
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <h3 className="invoice-detail-section-title" style={{ margin: 0 }}>
+              <div className={INVOICE_DETAIL_SECTION}>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="m-0 text-[1.1rem] font-semibold text-foreground">
                     {t('billing.recipient')}
                   </h3>
                   {onViewPatient && viewingQuote.patientId && (
@@ -296,7 +309,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     </Button>
                   )}
                 </div>
-                <div className="invoice-detail-info">
+                <div className={INVOICE_DETAIL_INFO}>
                   {viewingQuote.patientName ? (
                     <p style={{ margin: 0 }}>
                       <strong>{t('invoices.name')}:</strong> {viewingQuote.patientName}
@@ -326,9 +339,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               </div>
 
               {/* Quote Info */}
-              <div className="invoice-detail-section">
-                <h3 className="invoice-detail-section-title">{t('quotes.quoteInfo')}</h3>
-                <div className="invoice-detail-info">
+              <div className={INVOICE_DETAIL_SECTION}>
+                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('quotes.quoteInfo')}</h3>
+                <div className={INVOICE_DETAIL_INFO}>
                   {viewingQuote.quoteIdentifier && (
                     <p style={{ margin: 0 }}>
                       <strong>{t('quotes.identifier')}:</strong>{' '}
@@ -355,16 +368,16 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               </div>
 
               {/* Sessions List */}
-              <div className="invoice-detail-section">
-                <h3 className="invoice-detail-section-title">{t('invoices.appointmentsList')}</h3>
-                <div className="invoice-detail-sessions">
-                  <table className="invoice-detail-table">
-                    <thead>
+              <div className={INVOICE_DETAIL_SECTION}>
+                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.appointmentsList')}</h3>
+                <div className={INVOICE_DETAIL_SESSIONS}>
+                  <table className={INVOICE_DETAIL_TABLE}>
+                    <thead className={INVOICE_DETAIL_THEAD}>
                       <tr>
-                        <th>{t('common.duration')}</th>
-                        <th>{t('common.price')}</th>
-                        <th>{t('quotes.quantity')}</th>
-                        <th>{t('invoices.total')}</th>
+                        <th className={INVOICE_DETAIL_TH}>{t('common.duration')}</th>
+                        <th className={INVOICE_DETAIL_TH}>{t('common.price')}</th>
+                        <th className={INVOICE_DETAIL_TH}>{t('quotes.quantity')}</th>
+                        <th className={INVOICE_DETAIL_TH}>{t('invoices.total')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -375,24 +388,24 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                           session.id ?? `session-${index}-${session.date}-${session.duration}`;
                         return (
                           <tr key={rowKey}>
-                            <td>
+                            <td className={INVOICE_DETAIL_TD}>
                               {session.duration} {t('invoices.min')}
                             </td>
-                            <td>{session.price.toFixed(2)} €</td>
-                            <td>{quantity}</td>
-                            <td>{totalPrice.toFixed(2)} €</td>
+                            <td className={INVOICE_DETAIL_TD}>{session.price.toFixed(2)} €</td>
+                            <td className={INVOICE_DETAIL_TD}>{quantity}</td>
+                            <td className={INVOICE_DETAIL_TD}>{totalPrice.toFixed(2)} €</td>
                           </tr>
                         );
                       })}
                     </tbody>
-                    <tfoot>
+                    <tfoot className={INVOICE_DETAIL_TFOOT}>
                       <tr>
-                        <td>
+                        <td className={INVOICE_DETAIL_TFOOT_TD}>
                           <strong>{t('invoices.total')}</strong>
                         </td>
-                        <td></td>
-                        <td></td>
-                        <td>
+                        <td className={INVOICE_DETAIL_TFOOT_TD}></td>
+                        <td className={INVOICE_DETAIL_TFOOT_TD}></td>
+                        <td className={INVOICE_DETAIL_TFOOT_TD}>
                           <strong>{viewingQuote.totalAmount.toFixed(2)} €</strong>
                         </td>
                       </tr>
@@ -402,9 +415,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               </div>
 
               {/* Total & Duration */}
-              <div className="invoice-detail-section">
-                <h3 className="invoice-detail-section-title">{t('invoices.total')}</h3>
-                <div className="invoice-detail-info">
+              <div className={INVOICE_DETAIL_SECTION}>
+                <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.total')}</h3>
+                <div className={INVOICE_DETAIL_INFO}>
                   <p>
                     <strong>{t('invoices.totalAmount')}:</strong>{' '}
                     {viewingQuote.totalAmount.toFixed(2)} €
@@ -417,9 +430,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               </div>
 
               {viewingQuote.paymentConditions && (
-                <div className="invoice-detail-section">
-                  <h3 className="invoice-detail-section-title">{t('quotes.paymentConditions')}</h3>
-                  <div className="invoice-detail-info">
+                <div className={INVOICE_DETAIL_SECTION}>
+                  <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('quotes.paymentConditions')}</h3>
+                  <div className={INVOICE_DETAIL_INFO}>
                     <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
                       {viewingQuote.paymentConditions}
                     </p>
@@ -428,9 +441,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               )}
 
               {viewingQuote.savedPath && (
-                <div className="invoice-detail-section">
-                  <h3 className="invoice-detail-section-title">{t('invoices.file')}</h3>
-                  <div className="invoice-detail-info">
+                <div className={INVOICE_DETAIL_SECTION}>
+                  <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.file')}</h3>
+                  <div className={INVOICE_DETAIL_INFO}>
                     <p>
                       <strong>{t('invoices.file')}:</strong> {viewingQuote.savedPath}
                     </p>
@@ -447,7 +460,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
               )}
 
               {/* Actions */}
-              <div className="invoice-detail-actions">
+              <div className={INVOICE_DETAIL_ACTIONS}>
                 <Button
                   type="button"
                   variant="primary"

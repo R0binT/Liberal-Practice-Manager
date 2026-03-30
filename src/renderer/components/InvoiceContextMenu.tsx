@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CONTEXT_MENU, CONTEXT_MENU_ITEM, CONTEXT_MENU_SECTION_HEADER } from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
+
 import { PaymentMethod } from '../../shared/types';
 
 interface InvoiceContextMenuProps {
@@ -71,43 +74,42 @@ const InvoiceContextMenu: React.FC<InvoiceContextMenuProps> = ({
   return (
     <div
       ref={menuRef}
-      className="context-menu"
+      className={cn(CONTEXT_MENU, 'z-[2000]')}
       style={{
         position: 'fixed',
         left: `${x}px`,
         top: `${y}px`,
-        zIndex: 1000,
       }}
     >
       {!isPaid ? (
         <>
-          <div className="context-menu-section-header">{t('invoices.markAsPaid')}</div>
+          <div className={CONTEXT_MENU_SECTION_HEADER}>{t('invoices.markAsPaid')}</div>
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={() => handlePaymentMethodClick(PaymentMethod.CASH)}
           >
             💵 {paymentMethodLabels[PaymentMethod.CASH]}
           </button>
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={() => handlePaymentMethodClick(PaymentMethod.CREDIT_CARD)}
           >
             💳 {paymentMethodLabels[PaymentMethod.CREDIT_CARD]}
           </button>
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={() => handlePaymentMethodClick(PaymentMethod.CHECK)}
           >
             📝 {paymentMethodLabels[PaymentMethod.CHECK]}
           </button>
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={() => handlePaymentMethodClick(PaymentMethod.BANK_TRANSFER)}
           >
             🏦 {paymentMethodLabels[PaymentMethod.BANK_TRANSFER]}
           </button>
           <button
-            className="context-menu-item"
+            className={CONTEXT_MENU_ITEM}
             onClick={() => handlePaymentMethodClick(PaymentMethod.OTHER)}
           >
             ➕ {paymentMethodLabels[PaymentMethod.OTHER]}
@@ -115,7 +117,7 @@ const InvoiceContextMenu: React.FC<InvoiceContextMenuProps> = ({
         </>
       ) : (
         <button
-          className="context-menu-item"
+          className={CONTEXT_MENU_ITEM}
           onClick={() => {
             onMarkAsUnpaid();
             onClose();

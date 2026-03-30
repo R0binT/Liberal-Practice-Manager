@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FORM_ERROR_TEXT } from '@/lib/layout-classes';
+
 import {
   MIN_APP_PASSWORD_LENGTH,
   type MissingAppointmentFromImport,
@@ -677,7 +679,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                   onChange={event => setMigratePasswordConfirm(event.target.value)}
                 />
                 {appPasswordFormError ? (
-                  <p className="form-error" role="alert">
+                  <p className={FORM_ERROR_TEXT} role="alert">
                     {appPasswordFormError}
                   </p>
                 ) : null}
@@ -718,7 +720,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
                   onChange={event => setChangePasswordConfirm(event.target.value)}
                 />
                 {appPasswordFormError ? (
-                  <p className="form-error" role="alert">
+                  <p className={FORM_ERROR_TEXT} role="alert">
                     {appPasswordFormError}
                   </p>
                 ) : null}

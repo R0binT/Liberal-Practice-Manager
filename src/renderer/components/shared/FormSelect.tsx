@@ -1,5 +1,11 @@
 import React from 'react';
 
+import {
+  FORM_CONTROL,
+  FORM_CONTROL_INVALID,
+  FORM_ERROR_TEXT,
+  FORM_GROUP,
+} from '@/lib/layout-classes';
 import { cn } from '@/lib/utils';
 
 interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -22,7 +28,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
   const selectId = props.id || props.name;
 
   return (
-    <div className={cn('form-group', className)}>
+    <div className={cn(FORM_GROUP, className)}>
       {label && (
         <label htmlFor={selectId}>
           {label} {required && '*'}
@@ -31,7 +37,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
       <select
         {...props}
         id={selectId}
-        className={error ? 'error' : ''}
+        className={cn(FORM_CONTROL, error && FORM_CONTROL_INVALID)}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? `${selectId}-error` : undefined}
       >
@@ -43,7 +49,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
         ))}
       </select>
       {error && (
-        <span id={`${selectId}-error`} className="form-error">
+        <span id={`${selectId}-error`} className={FORM_ERROR_TEXT}>
           {error}
         </span>
       )}

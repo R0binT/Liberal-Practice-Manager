@@ -2,6 +2,31 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button as UiButton } from '@/components/ui/button';
+import {
+  INVOICE_DETAIL_ACTIONS,
+  INVOICE_DETAIL_CONTENT,
+  INVOICE_DETAIL_INFO,
+  INVOICE_DETAIL_SECTION,
+  INVOICE_DETAIL_SECTION_TITLE,
+  INVOICE_DETAIL_SESSIONS,
+  INVOICE_DETAIL_TABLE,
+  INVOICE_DETAIL_TBODY_ROW,
+  INVOICE_DETAIL_TD,
+  INVOICE_DETAIL_TFOOT,
+  INVOICE_DETAIL_TFOOT_TD,
+  INVOICE_DETAIL_THEAD,
+  INVOICE_DETAIL_TH,
+  MODAL_BACKDROP,
+  MODAL_CLOSE_BUTTON,
+  MODAL_CONTENT,
+  MODAL_CONTENT_INVOICE_DETAIL,
+  MODAL_HEADER,
+  PAYMENT_METHOD_BADGE,
+  PAYMENT_STATUS_BADGE,
+  PAYMENT_STATUS_BADGE_PAID,
+  PAYMENT_STATUS_BADGE_UNPAID,
+} from '@/lib/layout-classes';
+import { cn } from '@/lib/utils';
 
 import type { BillingSession, Invoice } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
@@ -128,19 +153,24 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   };
 
   return (
-    <div
-      className="modal-overlay fixed inset-0 z-[var(--z-modal-backdrop)] flex items-center justify-center bg-[var(--modal-backdrop-bg)] p-[var(--spacing-xl)] backdrop-blur-[var(--modal-backdrop-blur)]"
-      onClick={onClose}
-    >
-      <div className="modal-content invoice-detail-modal" onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+    <div data-modal-backdrop className={MODAL_BACKDROP} onClick={onClose}>
+      <div
+        className={cn(MODAL_CONTENT, MODAL_CONTENT_INVOICE_DETAIL)}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className={MODAL_HEADER}>
+          <div className="flex flex-wrap items-center gap-4">
             <h2>{t('invoices.detailsTitle')}</h2>
-            <span className={`payment-status-badge ${isPaid ? 'paid' : 'unpaid'}`}>
+            <span
+              className={cn(
+                PAYMENT_STATUS_BADGE,
+                isPaid ? PAYMENT_STATUS_BADGE_PAID : PAYMENT_STATUS_BADGE_UNPAID
+              )}
+            >
               {isPaid ? t('invoices.paid') : t('invoices.pending')}
             </span>
             {isPaid && invoice.paymentMethod && (
-              <span className="payment-method-badge">
+              <span className={PAYMENT_METHOD_BADGE}>
                 {paymentMethodLabels[invoice.paymentMethod]}
               </span>
             )}
@@ -149,7 +179,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             type="button"
             variant="ghost"
             size="icon"
-            className="modal-close"
+            className={MODAL_CLOSE_BUTTON}
             onClick={onClose}
             aria-label={t('common.close')}
           >
@@ -157,18 +187,11 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </UiButton>
         </div>
 
-        <div className="invoice-detail-content">
+        <div className={INVOICE_DETAIL_CONTENT}>
           {/* Patient Info */}
-          <div className="invoice-detail-section">
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <h3 className="invoice-detail-section-title" style={{ margin: 0 }}>
+          <div className={INVOICE_DETAIL_SECTION}>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="m-0 text-[1.1rem] font-semibold text-foreground">
                 {t('invoices.patient')}
               </h3>
               {onViewPatient && invoice.patientId && (
@@ -185,7 +208,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 </Button>
               )}
             </div>
-            <div className="invoice-detail-info">
+            <div className={INVOICE_DETAIL_INFO}>
               {invoice.patientName ? (
                 <p style={{ margin: 0 }}>
                   <strong>{t('invoices.name')}:</strong> {invoice.patientName}
@@ -213,16 +236,16 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           {/* Invoice Info */}
-          <div className="invoice-detail-section">
+          <div className={INVOICE_DETAIL_SECTION}>
             {invoice.invoiceIdentifier && (
-              <div className="invoice-detail-info" style={{ marginBottom: '1rem' }}>
+              <div className={cn(INVOICE_DETAIL_INFO, 'mb-4')}>
                 <p style={{ margin: 0 }}>
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
                 </p>
               </div>
             )}
-            <h3 className="invoice-detail-section-title">{t('invoices.invoiceInfo')}</h3>
-            <div className="invoice-detail-info">
+            <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.invoiceInfo')}</h3>
+            <div className={INVOICE_DETAIL_INFO}>
               {invoice.invoiceIdentifier && (
                 <p>
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
@@ -275,16 +298,18 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           {/* Sessions List */}
-          <div className="invoice-detail-section">
-            <h3 className="invoice-detail-section-title">{t('invoices.appointmentsList')}</h3>
-            <div className="invoice-detail-sessions">
-              <table className="invoice-detail-table">
-                <thead>
+          <div className={INVOICE_DETAIL_SECTION}>
+            <h3 className={INVOICE_DETAIL_SECTION_TITLE}>{t('invoices.appointmentsList')}</h3>
+            <div className={INVOICE_DETAIL_SESSIONS}>
+              <table className={INVOICE_DETAIL_TABLE}>
+                <thead className={INVOICE_DETAIL_THEAD}>
                   <tr>
-                    <th>{t('invoices.date')}</th>
-                    <th>{t('invoices.duration')}</th>
-                    <th>{t('invoices.price')}</th>
-                    {sortedSessions.some(s => s.notes) && <th>{t('common.notes')}</th>}
+                    <th className={INVOICE_DETAIL_TH}>{t('invoices.date')}</th>
+                    <th className={INVOICE_DETAIL_TH}>{t('invoices.duration')}</th>
+                    <th className={INVOICE_DETAIL_TH}>{t('invoices.price')}</th>
+                    {sortedSessions.some(s => s.notes) && (
+                      <th className={INVOICE_DETAIL_TH}>{t('common.notes')}</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -294,7 +319,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     return (
                       <tr
                         key={session.id ?? `session-${idx}`}
-                        className={isClickable ? 'clickable' : undefined}
+                        className={cn(INVOICE_DETAIL_TBODY_ROW, isClickable && 'clickable')}
                         onClick={() => isClickable && handleSessionClick(session)}
                         onKeyDown={e => {
                           if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
@@ -305,36 +330,40 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                         role={isClickable ? 'button' : undefined}
                         tabIndex={isClickable ? 0 : undefined}
                       >
-                        <td>
+                        <td className={INVOICE_DETAIL_TD}>
                           {sessionDate.toLocaleDateString('fr-FR', {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric',
                           })}
                         </td>
-                        <td>
+                        <td className={INVOICE_DETAIL_TD}>
                           {session.duration} {t('invoices.min')}
                         </td>
-                        <td>{session.price.toFixed(2)} €</td>
-                        {sortedSessions.some(s => s.notes) && <td>{session.notes || '-'}</td>}
+                        <td className={INVOICE_DETAIL_TD}>{session.price.toFixed(2)} €</td>
+                        {sortedSessions.some(s => s.notes) && (
+                          <td className={INVOICE_DETAIL_TD}>{session.notes || '-'}</td>
+                        )}
                       </tr>
                     );
                   })}
                 </tbody>
-                <tfoot>
+                <tfoot className={INVOICE_DETAIL_TFOOT}>
                   <tr>
-                    <td>
+                    <td className={INVOICE_DETAIL_TFOOT_TD}>
                       <strong>{t('invoices.total')}</strong>
                     </td>
-                    <td>
+                    <td className={INVOICE_DETAIL_TFOOT_TD}>
                       <strong>
                         {invoice.totalDuration} {t('invoices.min')}
                       </strong>
                     </td>
-                    <td>
+                    <td className={INVOICE_DETAIL_TFOOT_TD}>
                       <strong>{invoice.totalAmount.toFixed(2)} €</strong>
                     </td>
-                    {sortedSessions.some(s => s.notes) && <td></td>}
+                    {sortedSessions.some(s => s.notes) && (
+                      <td className={INVOICE_DETAIL_TFOOT_TD}></td>
+                    )}
                   </tr>
                 </tfoot>
               </table>
@@ -342,7 +371,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="invoice-detail-actions">
+          <div className={INVOICE_DETAIL_ACTIONS}>
             <Button
               type="button"
               variant="primary"
