@@ -75,44 +75,12 @@ body {
   background-color: rgba(255, 255, 255, 0.5);
 }
 
-main {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: var(--spacing-xl);
-  min-height: 0;
-}
-
-.app-main {
-  scroll-behavior: smooth;
-  background:
-    radial-gradient(ellipse 85% 45% at 50% -15%, rgba(52, 152, 219, 0.07), transparent),
-    var(--color-bg-secondary);
-}
-
-.app-main:focus {
-  outline: none;
-}
-
-.app-main:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: 4px;
-}
-
 .auth-main {
   padding: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: stretch;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-main {
-    scroll-behavior: auto;
-  }
 }
 
 /* Full-viewport auth (Linear / 1Password-style centered panel) */

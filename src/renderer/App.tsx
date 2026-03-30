@@ -503,7 +503,11 @@ function App() {
           <main
             id="main-content"
             className={cn(
-              'app-main',
+              'flex min-h-0 min-w-0 w-full flex-1 overflow-x-hidden overflow-y-auto p-[var(--spacing-xl)]',
+              'scroll-smooth motion-reduce:scroll-auto',
+              'bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(52,152,219,0.07),transparent),var(--color-bg-secondary)]',
+              'dark:bg-[radial-gradient(ellipse_85%_45%_at_50%_-15%,rgba(0,163,196,0.14),transparent),var(--color-bg-secondary)]',
+              'focus:outline-none focus-visible:outline focus-visible:outline-[length:var(--focus-ring-width)] focus-visible:outline-[var(--focus-ring-color)] focus-visible:outline-offset-4',
               isViewportNarrow && isDrawerOpen && 'touch-none overflow-hidden'
             )}
             tabIndex={-1}

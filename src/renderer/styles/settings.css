@@ -123,12 +123,6 @@
   color: var(--color-text-primary);
 }
 
-.dark-mode .app-main {
-  background:
-    radial-gradient(ellipse 85% 45% at 50% -15%, rgba(0, 163, 196, 0.14), transparent),
-    var(--color-bg-secondary);
-}
-
 .dark-mode .auth-shell {
   background:
     radial-gradient(ellipse 70% 40% at 50% 0%, rgba(0, 163, 196, 0.16), transparent),
