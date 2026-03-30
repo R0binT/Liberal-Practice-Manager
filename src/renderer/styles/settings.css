@@ -151,16 +151,6 @@
   border-color: var(--color-border-light);
 }
 
-.dark-mode .app-main-toolbar {
-  background-color: var(--color-bg-primary);
-  border-color: var(--color-border-light);
-}
-
-.dark-mode .app-menu-toggle {
-  background-color: var(--color-bg-secondary);
-  border-color: var(--color-border-light);
-}
-
 .dark-mode .view {
   background-color: var(--color-bg-secondary);
 }

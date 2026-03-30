@@ -482,16 +482,31 @@ function App() {
 
           <main id="main-content" className="app-main" tabIndex={-1}>
             {isViewportNarrow && (
-              <div className="app-main-toolbar">
+              <div
+                className={cn(
+                  'flex flex-row items-center gap-4',
+                  '-mx-[var(--spacing-xl)] -mt-[var(--spacing-xl)] mb-[var(--spacing-lg)]',
+                  'px-[var(--spacing-xl)] py-[var(--spacing-md)]',
+                  'border-b border-border bg-card'
+                )}
+              >
                 <button
                   type="button"
-                  className="app-menu-toggle"
+                  className={cn(
+                    'inline-flex h-11 w-11 cursor-pointer flex-col justify-center gap-[0.3rem]',
+                    'rounded-md border border-border bg-[var(--color-bg-tertiary)] p-2',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]',
+                    'focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+                  )}
                   onClick={handleOpenDrawer}
                   aria-label={t('app.sidebar')}
                   aria-controls={APP_SIDEBAR_ID}
                   aria-expanded={isDrawerOpen}
                 >
-                  <span className="app-menu-toggle__bars" aria-hidden />
+                  <span
+                    className="block h-0.5 w-full rounded-sm bg-foreground shadow-[0_-5px_0_0_var(--color-text-primary),0_5px_0_0_var(--color-text-primary)]"
+                    aria-hidden
+                  />
                   <span className="visually-hidden">{t('app.sidebar')}</span>
                 </button>
               </div>

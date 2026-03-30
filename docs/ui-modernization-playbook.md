@@ -166,4 +166,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR18 (shell CSS dead-code cleanup):** Removed unused shell-era selectors (`.sidebar-icon-btn*`, `.app-menu-toggle--sidebar-expand`, `.app-menu-toggle__expand`, `.app--sidebar-collapsed-desktop`) that are no longer referenced.
 
-Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
+**PR19 (mobile menu toolbar Tailwind):** Migrated narrow-viewport toolbar + hamburger button from `app-main-toolbar` / `app-menu-toggle` CSS to Tailwind utilities in `App.tsx`; removed corresponding rules from `index.css` and redundant dark-mode overrides in `settings.css`.
+
+ Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
