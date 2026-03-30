@@ -9,6 +9,7 @@ module.exports = {
     '!src/main/services/security/os-unlock.ts',
     'src/main/services/sync/**/*.ts',
     'src/main/use-cases/**/*.ts',
+    'src/renderer/lib/utils.ts',
     '!src/**/*.d.ts',
   ],
   coverageDirectory: 'coverage',

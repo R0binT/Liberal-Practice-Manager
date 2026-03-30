@@ -16,6 +16,7 @@ import {
   type SessionIdleLockMinutes,
 } from '../config/session-auto-lock';
 import { useNotificationContext } from '../contexts/NotificationContext';
+import { applyDarkModeToDocument } from '../lib/dark-mode-dom';
 
 import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportModal';
 import PatientMergeModal from './PatientMergeModal';
@@ -81,10 +82,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     setDarkMode(savedDarkMode);
     setLanguage(savedLanguage);
 
-    // Apply dark mode
-    if (savedDarkMode) {
-      document.documentElement.classList.add('dark-mode');
-    }
+    applyDarkModeToDocument(savedDarkMode);
   }, []);
 
   const refreshUnlockKeyFormat = useCallback(async (): Promise<void> => {
@@ -203,11 +201,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     setDarkMode(enabled);
     localStorage.setItem('dark-mode', enabled.toString());
 
-    if (enabled) {
-      document.documentElement.classList.add('dark-mode');
-    } else {
-      document.documentElement.classList.remove('dark-mode');
-    }
+    applyDarkModeToDocument(enabled);
   };
 
   const handleLanguageChange = (newLanguage: string) => {

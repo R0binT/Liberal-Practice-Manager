@@ -1,5 +1,10 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vitejs.dev/config
 export default defineConfig({
@@ -33,6 +38,9 @@ export default defineConfig({
   },
   resolve: {
     dedupe: ['react', 'react-dom'],
+    alias: {
+      '@': path.resolve(__dirname, 'src/renderer'),
+    },
   },
   optimizeDeps: {
     include: ['react', 'react-dom', 'i18next', 'react-i18next', 'date-fns', 'date-fns/locale/fr'],

@@ -1,0 +1,141 @@
+# UI modernization: subagents, PRs, reviews, coverage, merge
+
+This playbook turns the UI refresh into **parallel, reviewable PRs**. Use it with Cursor **Task** subagents (or humans). Subagents do not push to GitHub by themselves; you (or CI) run `git push` and `gh pr create`.
+
+## Principles
+
+1. **One concern per PR** — tooling, shell, primitives, then vertical view slices.
+2. **Merge order is strict** — later PRs rebase onto `master` after earlier merges.
+3. **Cross-review** — each PR gets a reviewer “role” from another track (see matrix).
+4. **Quality gate** — `npm run check:all` green before merge; extend tests when adding logic.
+
+## Branch and PR map
+
+| Step | Branch | Title (suggested) | Depends on |
+| ---- | ------ | ----------------- | ---------- |
+| 0 | `docs/ui-playbook` | docs: UI modernization playbook | — |
+| 1 | `feat/ui-tailwind-foundation` | feat(renderer): Tailwind, aliases, cn, UI Button, dark class sync | — |
+| 2 | `feat/ui-app-shell` | feat(renderer): shell layout + Navigation styling via design system | 1 |
+| 3 | `feat/ui-shared-primitives` | feat(renderer): migrate Modal, forms, tables to tokens / Tailwind | 1, 2 |
+| 4 | `feat/ui-views-patients` | feat(renderer): Patients + detail + appointment modals UI | 3 |
+| 5 | `feat/ui-views-billing` | feat(renderer): Billing, quotes, invoice history UI | 3 |
+| 6 | `feat/ui-views-settings` | feat(renderer): Settings, GDPR, email config UI | 3 |
+
+Adjust granularity if files conflict; **never** let two open PRs heavily edit the same file.
+
+## Subagent prompt templates (copy into Cursor Task)
+
+Use **explore** for read-only audits; **generalPurpose** for implementation; **generalPurpose** + `readonly: true` for review.
+
+### Agent A — PR1 foundation (after checkout `feat/ui-tailwind-foundation`)
+
+```text
+Repository: Liberal Practice Manager (Electron + React + Vite renderer).
+Goal: Land Tailwind 3 + PostCSS on the renderer only; add @/* alias; add src/renderer/lib/utils.ts (cn); add src/renderer/components/ui/button.tsx (cva + Radix Slot); sync documentElement classes dark + dark-mode via applyDarkModeToDocument; wire tailwind layers in src/renderer/styles/index.css after design-system import; update App error/loading fallbacks to use Tailwind + UI Button.
+Constraints: Do not change business logic or IPC. Run npm run check:all. Commit with conventional commits.
+Output: Diff summary, any follow-ups, and the exact gh pr create command.
+```
+
+### Agent B — PR2 shell (`feat/ui-app-shell`, rebase on master after PR1 merge)
+
+```text
+Goal: Refine sidebar + main chrome using Tailwind and existing CSS variables; reduce inline styles in App.tsx shell; preserve responsive sidebar behavior in index.css.
+Constraints: No feature changes; dark mode must still work. Run npm run check:all.
+Output: Diff summary + gh pr create command.
+```
+
+### Agent C — PR3 primitives (`feat/ui-shared-primitives`)
+
+```text
+Goal: Migrate shared components under src/renderer/components/shared/ and modals to use design tokens + Tailwind where safe; delete dead CSS only when replaced.
+Constraints: Visual parity unless fixing an obvious bug; add tests if you extract logic. Run npm run check:all.
+```
+
+### Agent D / E / F — PR4–6 views
+
+```text
+Goal: (Pick one view group) Apply the same token/Tailwind patterns as primitives; keep i18n keys; no API changes.
+Run npm run check:all; add tests for any new pure functions.
+```
+
+### Review subagent (readonly)
+
+```text
+Readonly PR review for branch <name> against master. List findings as BLOCKER / HIGH / MEDIUM / LOW / NIT with file paths. Focus: a11y, dark mode, regression risk, test gaps. Do not write code.
+```
+
+## Cross-review matrix
+
+| PR | Author track | Reviewer (another subagent or human) |
+| -- | ------------ | ------------------------------------ |
+| 1 | A | B or C (shell/primitives perspective) |
+| 2 | B | A + D |
+| 3 | C | B + E |
+| 4 | D | C + F |
+| 5 | E | C + D |
+| 6 | F | C + E |
+
+After review, the **author** applies BLOCKER/HIGH on the **same branch** and pushes; optional short re-review on the delta.
+
+## Opening PRs (GitHub CLI)
+
+Replace `OWNER/REPO` if needed.
+
+```bash
+git checkout -b feat/ui-tailwind-foundation
+# ... commit work ...
+git push -u origin feat/ui-tailwind-foundation
+gh pr create --base master --title "feat(renderer): Tailwind foundation + UI Button" --body "## Summary
+- Tailwind + PostCSS for renderer
+- @ alias, cn(), shadcn-style Button
+- dark + dark-mode sync for Tailwind darkMode
+
+## Test plan
+- [ ] npm run check:all
+- [ ] Manual: toggle dark mode in Settings
+"
+```
+
+Repeat per branch after rebase.
+
+## Merge order
+
+1. Merge **PR1** (foundation) first.
+2. Rebase **PR2** onto updated `master`, merge.
+3. **PR3** rebase, merge.
+4. **PR4–6** can run in parallel **before** merge only if they touch disjoint files; otherwise merge sequentially (patients → billing → settings).
+
+```bash
+git checkout master
+git pull
+git merge --no-ff feat/ui-tailwind-foundation -m "Merge UI Tailwind foundation"
+```
+
+Resolve conflicts preferring **newer token/Tailwind** patterns while keeping behavior.
+
+## Coverage gate
+
+- Global: `npm run test:ci` (Jest with coverage).
+- Renderer utilities: `src/renderer/lib/utils.ts` is in `collectCoverageFrom`; add paths when new testable modules ship.
+- UI JSX: prefer tests on **extracted logic** (formatters, hooks), not snapshot dumps of entire views.
+
+## What “subagents” mean in Cursor
+
+- **Task → explore**: locate patterns, file lists.
+- **Task → generalPurpose**: implement a single PR scope.
+- **Task → generalPurpose (readonly)**: PR review narrative.
+- **Task → shell**: run `npm run check:all`, `gh` commands, rebases (when you allow writes).
+
+They **do not** replace GitHub permissions: you still **push**, **open PRs**, and **merge**.
+
+## Current repo status (PR1 baseline)
+
+The following are already on the branch that contains this playbook:
+
+- `tailwind.config.ts`, `postcss.config.cjs`, `components.json`
+- `@/*` → `src/renderer/*` in `tsconfig.json` and `vite.renderer.config.ts`
+- `src/renderer/lib/utils.ts`, `dark-mode-dom.ts`, `components/ui/button.tsx`
+- Tailwind layers in `index.css`; `applyDarkModeToDocument` used from `App.tsx`, `SettingsView.tsx`, `renderer.tsx`
+- `src/renderer/lib/__tests__/utils.test.ts`
+
+Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.

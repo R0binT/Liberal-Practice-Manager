@@ -3,6 +3,9 @@
 @import './datetime-picker.css';
 @import './settings.css';
 @import './email.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 * {
   box-sizing: border-box;
@@ -114,7 +117,9 @@ body {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background-color var(--transition-base), border-color var(--transition-base);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base);
 }
 
 .sidebar-lock-btn:hover {

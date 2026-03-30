@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import i18n from './i18n/config'; // Initialize i18n before rendering App
+import { applyDarkModeToDocument } from './lib/dark-mode-dom';
 
 // Global error handler for uncaught errors
 window.addEventListener('error', event => {
@@ -15,9 +16,7 @@ window.addEventListener('unhandledrejection', event => {
 
 // Apply dark mode immediately before React renders to avoid flash
 const savedDarkMode = localStorage.getItem('dark-mode') === 'true';
-if (savedDarkMode) {
-  document.documentElement.classList.add('dark-mode');
-}
+applyDarkModeToDocument(savedDarkMode);
 
 const container = document.getElementById('root');
 if (!container) {

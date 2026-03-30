@@ -15,6 +15,9 @@ import { useTranslation } from 'react-i18next';
 import { ViewName } from '../shared/types';
 import type { Patient } from '../shared/types';
 
+import { Button } from '@/components/ui/button';
+import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
+
 import i18n from './i18n/config';
 import AuthView from './components/AuthView';
 import EmailConfigView from './components/EmailConfigView';
@@ -42,14 +45,18 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '2rem', textAlign: 'center' }}>
-          <h2>{i18n.t('common.loadingError')}</h2>
-          <p>{i18n.t('common.loadingErrorDescription')}</p>
-          <button onClick={() => window.location.reload()}>{i18n.t('common.reload')}</button>
+        <div className="text-foreground bg-background p-8 text-center">
+          <h2 className="text-xl font-semibold">{i18n.t('common.loadingError')}</h2>
+          <p className="mt-2 text-muted">{i18n.t('common.loadingErrorDescription')}</p>
+          <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+            {i18n.t('common.reload')}
+          </Button>
           {this.state.error && (
-            <details style={{ marginTop: '1rem', textAlign: 'left' }}>
-              <summary>{i18n.t('common.errorDetails')}</summary>
-              <pre style={{ fontSize: '0.8rem', overflow: 'auto' }}>
+            <details className="mt-4 text-left">
+              <summary className="cursor-pointer text-primary">
+                {i18n.t('common.errorDetails')}
+              </summary>
+              <pre className="mt-2 max-h-48 overflow-auto rounded-md border border-border bg-card p-3 text-xs text-card-foreground">
                 {this.state.error.toString()}
               </pre>
             </details>
@@ -84,9 +91,11 @@ const lazyWithErrorHandling = (importFn: () => Promise<{ default: React.Componen
       // Return a fallback component
       return {
         default: () => (
-          <div style={{ padding: '2rem', textAlign: 'center' }}>
-            <p>{i18n.t('common.errorLoadingComponent')}</p>
-            <button onClick={() => window.location.reload()}>{i18n.t('common.reload')}</button>
+          <div className="text-foreground bg-background p-8 text-center">
+            <p className="text-muted">{i18n.t('common.errorLoadingComponent')}</p>
+            <Button type="button" className="mt-4" onClick={() => window.location.reload()}>
+              {i18n.t('common.reload')}
+            </Button>
           </div>
         ),
       };
@@ -107,7 +116,11 @@ const GdprView = lazyWithErrorHandling(() => import('./components/GdprView'));
 // Loading fallback component
 const ViewLoadingFallback = () => {
   const { t } = useTranslation();
-  return <div style={{ padding: '2rem', textAlign: 'center' }}>{t('common.loading')}</div>;
+  return (
+    <div className="text-foreground bg-background p-8 text-center text-muted">
+      {t('common.loading')}
+    </div>
+  );
 };
 
 /** Minimal state stored per history entry (~50 bytes) - browser manages the stack */
@@ -300,11 +313,7 @@ function App() {
   useEffect(() => {
     // Load dark mode preference
     const savedDarkMode = localStorage.getItem('dark-mode') === 'true';
-    if (savedDarkMode) {
-      document.documentElement.classList.add('dark-mode');
-    } else {
-      document.documentElement.classList.remove('dark-mode');
-    }
+    applyDarkModeToDocument(savedDarkMode);
 
     // Load and apply language preference
     const savedLanguage = localStorage.getItem('app-language') || 'en';
