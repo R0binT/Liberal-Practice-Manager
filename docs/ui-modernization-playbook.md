@@ -148,4 +148,6 @@ They **do not** replace GitHub permissions: you still **push**, **open PRs**, an
 
 **PR9 (mobile token alignment):** `packages/mobile` now uses a shared `app/theme.ts` token layer (light/dark colors, spacing, radius) and applies it to the Expo Router layout + initial screens.
 
+**PR10 (nav CSS cleanup):** Removed legacy `.sidebar-nav-item*` and related reduced-motion/mobile overrides from `index.css` that became unused after Tailwind navigation item migration.
+
 Later PRs should **build on** this foundation rather than reintroducing duplicate tooling.
