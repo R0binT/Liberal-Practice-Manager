@@ -439,14 +439,7 @@ function App() {
       ) : authStatus !== 'unlocked' ? (
         <AuthView authStatus={authStatus} onAuthStatusChange={refreshAuthStatus} />
       ) : (
-        <div
-          id="app"
-          className={cn(
-            'flex h-screen w-full min-h-0 flex-row overflow-hidden',
-            isViewportNarrow && 'app--viewport-narrow',
-            isDrawerOpen && 'app--drawer-open'
-          )}
-        >
+        <div id="app" className="flex h-screen w-full min-h-0 flex-row overflow-hidden">
           {isViewportNarrow && (
             <button
               type="button"
