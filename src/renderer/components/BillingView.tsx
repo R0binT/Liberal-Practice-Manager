@@ -263,7 +263,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       setSelectedSessions([]);
       setAppointmentInvoices(new Map());
     }
-  }, [selectedPatientId, createdPatientId, periodStart, periodEnd, recipientMode]);
+  }, [selectedPatientId, createdPatientId, recipientMode]);
 
   const toggleAppointment = (appointmentId: number) => {
     const appointment = allAppointments.find(a => a.id === appointmentId);
@@ -341,8 +341,23 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     }
   };
 
+  const filteredAppointments = React.useMemo((): BillingSession[] => {
+    return allAppointments.filter(appointment => {
+      if (appointment.cancelled) {
+        return false;
+      }
+      if (periodStart && appointment.date < periodStart) {
+        return false;
+      }
+      if (periodEnd && appointment.date > periodEnd) {
+        return false;
+      }
+      return true;
+    });
+  }, [allAppointments, periodStart, periodEnd]);
+
   const toggleSelectAll = (checked: boolean) => {
-    const filtered = getFilteredAppointments();
+    const filtered = filteredAppointments;
     if (checked) {
       const newSelected = [...selectedSessions];
       filtered.forEach(apt => {
@@ -354,19 +369,6 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     } else {
       setSelectedSessions(selectedSessions.filter(s => !filtered.some(a => a.id === s.id)));
     }
-  };
-
-  const getFilteredAppointments = (): BillingSession[] => {
-    let filtered = allAppointments;
-    // Exclude cancelled appointments from invoice generation
-    filtered = filtered.filter(a => !a.cancelled);
-    if (periodStart) {
-      filtered = filtered.filter(a => a.date >= periodStart);
-    }
-    if (periodEnd) {
-      filtered = filtered.filter(a => a.date <= periodEnd);
-    }
-    return filtered;
   };
 
   const handleGeneratePDF = async () => {
@@ -649,7 +651,6 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     });
   }, [patients, patientSearchQuery]);
 
-  const filteredAppointments = getFilteredAppointments();
   const recipientTopInfoPreviewLines = React.useMemo(
     () => parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo)),
     [recipientTopInfo]
