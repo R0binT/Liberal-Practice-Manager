@@ -22,6 +22,17 @@ let pdfServices: typeof import('../../services/pdf') | null = null;
 
 let mainWindow: BrowserWindow | null = null;
 
+const MANAGED_TEMP_PDF_NAME = /^(facture|devis|invoice)_[\w-]+\.pdf$/i;
+
+function isManagedTempPdfPath(filePath: string): boolean {
+  const resolvedPath = path.resolve(filePath);
+  const tempDir = path.resolve(app.getPath('temp'));
+  const fileName = path.basename(resolvedPath);
+  return (
+    resolvedPath.startsWith(`${tempDir}${path.sep}`) && MANAGED_TEMP_PDF_NAME.test(fileName)
+  );
+}
+
 export function setMainWindow(window: BrowserWindow | null): void {
   mainWindow = window;
 }
@@ -154,7 +165,12 @@ export function registerPDFHandlers(): void {
     ) => {
       try {
         ensureUnlocked();
-        logger.info('Starting PDF save dialog', { sourcePath, hasInvoiceData: !!invoiceData });
+        logger.info('Starting PDF save dialog', { hasInvoiceData: !!invoiceData });
+
+        if (!isManagedTempPdfPath(sourcePath)) {
+          logger.warn('Rejected PDF save for unmanaged temp path');
+          return { success: false, error: 'Invalid source PDF file' };
+        }
 
         if (!fs.existsSync(sourcePath)) {
           logger.error('Source file does not exist', undefined, { sourcePath });
@@ -328,7 +344,7 @@ export function registerPDFHandlers(): void {
         // `sourcePath` is a temp PDF generated for preview; always remove it,
         // even when the user cancels the save dialog.
         try {
-          if (fs.existsSync(sourcePath)) {
+          if (isManagedTempPdfPath(sourcePath) && fs.existsSync(sourcePath)) {
             fs.unlinkSync(sourcePath);
           }
         } catch {
