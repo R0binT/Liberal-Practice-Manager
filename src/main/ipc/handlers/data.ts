@@ -3,6 +3,7 @@
  */
 
 import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 
 import { ipcMain, app, dialog } from 'electron';
@@ -49,7 +50,7 @@ export function registerDataHandlers(): void {
         fs.existsSync(exportData.practitioner.signaturePath)
       ) {
         try {
-          const signatureBuffer = fs.readFileSync(exportData.practitioner.signaturePath);
+          const signatureBuffer = await fsPromises.readFile(exportData.practitioner.signaturePath);
           const signatureBase64 = signatureBuffer.toString('base64');
           exportData.practitioner = {
             ...exportData.practitioner,
@@ -65,7 +66,7 @@ export function registerDataHandlers(): void {
       }
 
       // Write the data to file
-      fs.writeFileSync(result.filePath, JSON.stringify(exportData, null, 2), 'utf-8');
+      await fsPromises.writeFile(result.filePath, JSON.stringify(exportData, null, 2), 'utf-8');
       auditService.log('export', 'system', undefined, 'Full data export');
       logger.info('Data export successful', { path: result.filePath });
       return { success: true, path: result.filePath };
@@ -96,7 +97,7 @@ export function registerDataHandlers(): void {
       }
 
       const filePath = result.filePaths[0];
-      const fileContent = fs.readFileSync(filePath, 'utf-8');
+      const fileContent = await fsPromises.readFile(filePath, 'utf-8');
       const importData = JSON.parse(fileContent);
 
       // Handle signature - if it's base64, save it to a file
@@ -110,7 +111,7 @@ export function registerDataHandlers(): void {
         );
         const buffer = Buffer.from(base64Data, 'base64');
         const signaturePath = path.join(app.getPath('userData'), 'signature.png');
-        fs.writeFileSync(signaturePath, buffer);
+        await fsPromises.writeFile(signaturePath, buffer);
         importData.practitioner.signaturePath = signaturePath;
       }
 

@@ -3,6 +3,7 @@
  */
 
 import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 
 import { ipcMain, app, BrowserWindow } from 'electron';
@@ -29,6 +30,15 @@ function isManagedTempPdfPath(filePath: string): boolean {
   const tempDir = path.resolve(app.getPath('temp'));
   const fileName = path.basename(resolvedPath);
   return resolvedPath.startsWith(`${tempDir}${path.sep}`) && MANAGED_TEMP_PDF_NAME.test(fileName);
+}
+
+async function doesPathExist(filePath: string): Promise<boolean> {
+  try {
+    await fsPromises.access(filePath, fs.constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function setMainWindow(window: BrowserWindow | null): void {
@@ -170,7 +180,7 @@ export function registerPDFHandlers(): void {
           return { success: false, error: 'Invalid source PDF file' };
         }
 
-        if (!fs.existsSync(sourcePath)) {
+        if (!(await doesPathExist(sourcePath))) {
           logger.error('Source file does not exist', undefined, { sourcePath });
           return { success: false, error: 'Source PDF file not found' };
         }
@@ -217,7 +227,7 @@ export function registerPDFHandlers(): void {
         logger.info('Save dialog completed', { targetPath });
 
         // Copy file to target location
-        fs.copyFileSync(sourcePath, targetPath);
+        await fsPromises.copyFile(sourcePath, targetPath);
 
         // Save quote to history if quoteData is provided
         if (quoteData) {
@@ -315,13 +325,13 @@ export function registerPDFHandlers(): void {
                   newTempPath = await pdfServices.generateBillingPDF(billingInfo);
                 }
 
-                fs.copyFileSync(newTempPath, targetPath);
+                await fsPromises.copyFile(newTempPath, targetPath);
 
                 // Clean up only the newly generated temp file here.
                 // `sourcePath` is the preview temp PDF and is cleaned up in the outer `finally`.
                 try {
-                  if (fs.existsSync(newTempPath)) {
-                    fs.unlinkSync(newTempPath);
+                  if (await doesPathExist(newTempPath)) {
+                    await fsPromises.unlink(newTempPath);
                   }
                 } catch {
                   // Ignore errors when deleting temp file
@@ -331,7 +341,7 @@ export function registerPDFHandlers(): void {
           }
         } else {
           // No invoice data, just copy the file
-          fs.copyFileSync(sourcePath, targetPath);
+          await fsPromises.copyFile(sourcePath, targetPath);
         }
 
         return { success: true, path: targetPath };
@@ -342,8 +352,8 @@ export function registerPDFHandlers(): void {
         // `sourcePath` is a temp PDF generated for preview; always remove it,
         // even when the user cancels the save dialog.
         try {
-          if (isManagedTempPdfPath(sourcePath) && fs.existsSync(sourcePath)) {
-            fs.unlinkSync(sourcePath);
+          if (isManagedTempPdfPath(sourcePath) && (await doesPathExist(sourcePath))) {
+            await fsPromises.unlink(sourcePath);
           }
         } catch {
           // Ignore cleanup errors
