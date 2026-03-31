@@ -6,12 +6,14 @@ import path from 'node:path';
 
 import { BrowserWindow, Menu, MenuItem } from 'electron';
 
-import { WINDOW_CONFIG, CSP_HEADER } from '../config/constants';
+import { WINDOW_CONFIG, CSP_HEADER_DEV, CSP_HEADER_PROD } from '../config/constants';
 
 /**
  * Create the main application window
  */
 export function createMainWindow(): BrowserWindow {
+  const isDevMode = Boolean(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+  const cspHeader = isDevMode ? CSP_HEADER_DEV : CSP_HEADER_PROD;
   const mainWindow = new BrowserWindow({
     width: WINDOW_CONFIG.width,
     height: WINDOW_CONFIG.height,
@@ -25,7 +27,7 @@ export function createMainWindow(): BrowserWindow {
       nodeIntegration: false,
       webSecurity: true,
       // Disable DevTools in production so users cannot open them
-      devTools: !!MAIN_WINDOW_VITE_DEV_SERVER_URL,
+      devTools: isDevMode,
       // Enable background throttling for better performance
       backgroundThrottling: true,
       // Performance optimizations
@@ -51,7 +53,7 @@ export function createMainWindow(): BrowserWindow {
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        'Content-Security-Policy': [CSP_HEADER],
+        'Content-Security-Policy': [cspHeader],
       },
     });
   });
@@ -69,7 +71,7 @@ export function createMainWindow(): BrowserWindow {
   });
 
   // Load the app
-  if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+  if (isDevMode) {
     mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
     // Open DevTools in development
     mainWindow.webContents.openDevTools();

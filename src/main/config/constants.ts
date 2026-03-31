@@ -131,14 +131,24 @@ export const IPC_CHANNELS = {
   SYNC_TRIGGER: 'sync:trigger',
 } as const;
 
-/**
- * Content Security Policy
- */
-export const CSP_HEADER = [
+const CSP_COMMON_DIRECTIVES = [
   "default-src 'self';",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval';",
   "style-src 'self' 'unsafe-inline';",
   "img-src 'self' data: blob:;",
   "font-src 'self' data:;",
+];
+
+/**
+ * Content Security Policy
+ */
+export const CSP_HEADER_DEV = [
+  ...CSP_COMMON_DIRECTIVES,
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval';",
   "connect-src 'self' ws: wss: https://api-adresse.data.gouv.fr;",
+].join(' ');
+
+export const CSP_HEADER_PROD = [
+  ...CSP_COMMON_DIRECTIVES,
+  "script-src 'self' 'unsafe-inline';",
+  "connect-src 'self' https://api-adresse.data.gouv.fr;",
 ].join(' ');
