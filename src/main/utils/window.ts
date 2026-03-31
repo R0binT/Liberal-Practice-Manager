@@ -12,7 +12,8 @@ import { WINDOW_CONFIG, CSP_HEADER_DEV, CSP_HEADER_PROD } from '../config/consta
  * Create the main application window
  */
 export function createMainWindow(): BrowserWindow {
-  const isDevMode = Boolean(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+  const devServerUrl = MAIN_WINDOW_VITE_DEV_SERVER_URL;
+  const isDevMode = Boolean(devServerUrl);
   const cspHeader = isDevMode ? CSP_HEADER_DEV : CSP_HEADER_PROD;
   const mainWindow = new BrowserWindow({
     width: WINDOW_CONFIG.width,
@@ -71,8 +72,8 @@ export function createMainWindow(): BrowserWindow {
   });
 
   // Load the app
-  if (isDevMode) {
-    mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
+  if (isDevMode && devServerUrl) {
+    mainWindow.loadURL(devServerUrl);
     // Open DevTools in development
     mainWindow.webContents.openDevTools();
   } else {

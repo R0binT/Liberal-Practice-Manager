@@ -16,14 +16,15 @@ function isAllowedFrameUrl(frameUrl: string): boolean {
 
 export function assertTrustedRendererCall(event: IpcMainInvokeEvent, channel: string): void {
   const senderWindow = BrowserWindow.fromWebContents(event.sender);
-  const frameUrl = event.senderFrame.url;
+  const senderFrame = event.senderFrame;
+  const frameUrl = senderFrame?.url ?? '';
 
   if (!senderWindow || senderWindow.isDestroyed()) {
     logger.warn('Blocked IPC call from unknown webContents window', { channel, frameUrl });
     throw new Error('Unauthorized IPC caller');
   }
 
-  if (event.senderFrame !== event.sender.mainFrame) {
+  if (!senderFrame || senderFrame !== event.sender.mainFrame) {
     logger.warn('Blocked IPC call from non-main frame', { channel, frameUrl });
     throw new Error('Unauthorized IPC caller');
   }
