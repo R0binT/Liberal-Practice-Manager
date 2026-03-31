@@ -561,7 +561,11 @@ const EmailConfigView: React.FC = () => {
           >
             {t('emailConfig.templatesDescription')}
           </p>
-          <div className="email-config-tabs" role="tablist" aria-label={t('emailConfig.templatesTitle')}>
+          <div
+            className="email-config-tabs"
+            role="tablist"
+            aria-label={t('emailConfig.templatesTitle')}
+          >
             <button
               type="button"
               className={`email-config-tab ${activeTemplateTab === 'invoice' ? 'active' : ''}`}
