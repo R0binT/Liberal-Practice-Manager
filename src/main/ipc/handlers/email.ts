@@ -18,7 +18,6 @@ import type {
   SendEmailInput,
 } from '../../../shared/types/email';
 import { IPC_CHANNELS } from '../../config/constants';
-import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { emailService } from '../../services/email/email';
@@ -27,6 +26,7 @@ import { startOAuth2Flow, revokeToken, isOAuth2Configured } from '../../services
 import { decryptText, encryptText, ensureUnlocked } from '../../services/security';
 import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 export function registerEmailHandlers(): void {
   function mapDbConfigToConnectionConfig(
@@ -84,27 +84,33 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SET_USE_GMAIL_SIGNATURE, async (_event, use: boolean) => {
-    try {
-      ensureUnlocked();
-      dbManager.setMetaValue('emailUseGmailSignature', use ? 'true' : 'false');
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to set use Gmail signature', error);
-      throw error;
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.EMAIL_SET_USE_GMAIL_SIGNATURE,
+    async (_event, use: boolean) => {
+      try {
+        ensureUnlocked();
+        dbManager.setMetaValue('emailUseGmailSignature', use ? 'true' : 'false');
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to set use Gmail signature', error);
+        throw error;
+      }
     }
-  });
+  );
 
-  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SET_CUSTOM_SIGNATURE, async (_event, signature: string) => {
-    try {
-      ensureUnlocked();
-      dbManager.setMetaValue('emailCustomSignature', encryptText(signature ?? ''));
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to set custom signature', error);
-      throw error;
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.EMAIL_SET_CUSTOM_SIGNATURE,
+    async (_event, signature: string) => {
+      try {
+        ensureUnlocked();
+        dbManager.setMetaValue('emailCustomSignature', encryptText(signature ?? ''));
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to set custom signature', error);
+        throw error;
+      }
     }
-  });
+  );
 
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_GET_TEMPLATES, async () => {
     try {
@@ -117,70 +123,76 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SAVE_TEMPLATES, async (_event, templates: EmailTemplates) => {
-    try {
-      ensureUnlocked();
-      dbManager.saveEmailTemplates(templates);
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to save email templates', error);
-      throw error;
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.EMAIL_SAVE_TEMPLATES,
+    async (_event, templates: EmailTemplates) => {
+      try {
+        ensureUnlocked();
+        dbManager.saveEmailTemplates(templates);
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to save email templates', error);
+        throw error;
+      }
     }
-  });
+  );
 
-  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_CONNECT, async (_event, input: ConnectEmailInput) => {
-    try {
-      ensureUnlocked();
-      const provider = input?.provider || 'gmail';
-      logger.info('Starting email connection flow', { provider });
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.EMAIL_CONNECT,
+    async (_event, input: ConnectEmailInput) => {
+      try {
+        ensureUnlocked();
+        const provider = input?.provider || 'gmail';
+        logger.info('Starting email connection flow', { provider });
 
-      if (isOAuthProvider(provider)) {
-        const result = await startOAuth2Flow(provider);
-        if (result.success && result.email && result.tokens) {
-          dbManager.saveEmailOAuth2Config(
-            provider,
-            'oauth2',
-            result.email,
-            result.tokens.refreshToken
-          );
+        if (isOAuthProvider(provider)) {
+          const result = await startOAuth2Flow(provider);
+          if (result.success && result.email && result.tokens) {
+            dbManager.saveEmailOAuth2Config(
+              provider,
+              'oauth2',
+              result.email,
+              result.tokens.refreshToken
+            );
+            emailService.configure({
+              provider,
+              authType: 'oauth2',
+              email: result.email,
+              secret: result.tokens.refreshToken,
+            });
+            logger.info('OAuth2 connected successfully', { provider, email: result.email });
+            return { success: true, email: result.email };
+          }
+          return { success: false, error: result.error || 'Connection failed' };
+        }
+
+        if (provider === 'icloud' || provider === 'yahoo' || provider === 'aol') {
+          const email = input?.email?.trim() || '';
+          const appPassword = input?.appPassword?.trim() || '';
+          if (!email || !appPassword) {
+            return {
+              success: false,
+              error: `${provider} requires an email and app-specific password.`,
+            };
+          }
+          dbManager.saveEmailOAuth2Config(provider, 'appPassword', email, appPassword);
           emailService.configure({
             provider,
-            authType: 'oauth2',
-            email: result.email,
-            secret: result.tokens.refreshToken,
+            authType: 'appPassword',
+            email,
+            secret: appPassword,
           });
-          logger.info('OAuth2 connected successfully', { provider, email: result.email });
-          return { success: true, email: result.email };
+          logger.info('App password provider connected successfully', { provider, email });
+          return { success: true, email };
         }
-        return { success: false, error: result.error || 'Connection failed' };
-      }
 
-      if (provider === 'icloud' || provider === 'yahoo' || provider === 'aol') {
-        const email = input?.email?.trim() || '';
-        const appPassword = input?.appPassword?.trim() || '';
-        if (!email || !appPassword) {
-          return {
-            success: false,
-            error: `${provider} requires an email and app-specific password.`,
-          };
-        }
-        dbManager.saveEmailOAuth2Config(provider, 'appPassword', email, appPassword);
-        emailService.configure({
-          provider,
-          authType: 'appPassword',
-          email,
-          secret: appPassword,
-        });
-        logger.info('App password provider connected successfully', { provider, email });
-        return { success: true, email };
+        return { success: false, error: `Unsupported provider: ${provider}` };
+      } catch (error) {
+        logger.error('Failed to connect email provider', error);
+        return createErrorResponse(error);
       }
-
-      return { success: false, error: `Unsupported provider: ${provider}` };
-    } catch (error) {
-      logger.error('Failed to connect email provider', error);
-      return createErrorResponse(error);
     }
-  });
+  );
 
   /**
    * Disconnect the Gmail account (revoke token and clear config)

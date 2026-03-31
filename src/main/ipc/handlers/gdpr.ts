@@ -17,11 +17,11 @@ import type {
 } from '../../../shared/types/gdpr';
 import { DEFAULT_RETENTION_SETTINGS } from '../../../shared/types/gdpr';
 import { IPC_CHANNELS } from '../../config/constants';
-import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 const RETENTION_SETTINGS_KEY = 'retention_settings';
 const DPIA_KEY = 'dpia_data';
@@ -39,15 +39,18 @@ function getRetentionSettings(): RetentionSettings {
 
 export function registerGdprHandlers(): void {
   // --- Audit log ---
-  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_AUDIT_LOG, async (_event, filters?: AuditLogFilters) => {
-    try {
-      ensureUnlocked();
-      return auditService.getLog(filters);
-    } catch (error) {
-      logger.error('Failed to get audit log', error);
-      return [];
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.GDPR_GET_AUDIT_LOG,
+    async (_event, filters?: AuditLogFilters) => {
+      try {
+        ensureUnlocked();
+        return auditService.getLog(filters);
+      } catch (error) {
+        logger.error('Failed to get audit log', error);
+        return [];
+      }
     }
-  });
+  );
 
   handleFromTrustedRenderer(
     IPC_CHANNELS.GDPR_GET_AUDIT_LOG_COUNT,
@@ -63,102 +66,108 @@ export function registerGdprHandlers(): void {
   );
 
   // --- Patient data export (Right to portability, Art. 20) ---
-  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA, async (_event, patientId: number) => {
-    try {
-      ensureUnlocked();
-      logger.info('Exporting patient data for GDPR portability', { patientId });
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA,
+    async (_event, patientId: number) => {
+      try {
+        ensureUnlocked();
+        logger.info('Exporting patient data for GDPR portability', { patientId });
 
-      const patient = dbManager.getPatientById(patientId);
-      if (!patient) {
-        return { success: false, error: 'Patient not found' };
+        const patient = dbManager.getPatientById(patientId);
+        if (!patient) {
+          return { success: false, error: 'Patient not found' };
+        }
+
+        const billingSessions = dbManager.getBillingSessionsByPatient(patientId);
+        const allInvoices = dbManager.getAllInvoices();
+        const invoices = allInvoices.filter(i => i.patientId === patientId);
+        const allQuotes = dbManager.getAllQuotes();
+        const quotes = allQuotes.filter(q => q.patientId === patientId);
+        const auditLog = auditService.getLog({ entityType: 'patient', entityId: patientId });
+
+        const exportData: PatientDataExport = {
+          exportDate: new Date().toISOString(),
+          patient,
+          billingSessions,
+          invoices,
+          quotes,
+          auditLog,
+          consentGivenAt: patient.consentGivenAt,
+        };
+
+        const result = await dialog.showSaveDialog({
+          title: 'Export patient data (GDPR)',
+          defaultPath: path.join(
+            app.getPath('documents'),
+            `patient-data-${patient.lastName}-${patient.firstName}-${new Date().toISOString().split('T')[0]}.json`
+          ),
+          filters: [
+            { name: 'JSON', extensions: ['json'] },
+            { name: 'All files', extensions: ['*'] },
+          ],
+        });
+
+        if (result.canceled || !result.filePath) {
+          return { success: false, cancelled: true };
+        }
+
+        fs.writeFileSync(result.filePath, JSON.stringify(exportData, null, 2), 'utf-8');
+        auditService.log('export', 'patient', patientId, 'GDPR data portability export');
+        logger.info('Patient data exported successfully');
+        return { success: true, path: result.filePath };
+      } catch (error) {
+        logger.error('Failed to export patient data', error);
+        return { success: false, error: 'Export failed' };
       }
-
-      const billingSessions = dbManager.getBillingSessionsByPatient(patientId);
-      const allInvoices = dbManager.getAllInvoices();
-      const invoices = allInvoices.filter(i => i.patientId === patientId);
-      const allQuotes = dbManager.getAllQuotes();
-      const quotes = allQuotes.filter(q => q.patientId === patientId);
-      const auditLog = auditService.getLog({ entityType: 'patient', entityId: patientId });
-
-      const exportData: PatientDataExport = {
-        exportDate: new Date().toISOString(),
-        patient,
-        billingSessions,
-        invoices,
-        quotes,
-        auditLog,
-        consentGivenAt: patient.consentGivenAt,
-      };
-
-      const result = await dialog.showSaveDialog({
-        title: 'Export patient data (GDPR)',
-        defaultPath: path.join(
-          app.getPath('documents'),
-          `patient-data-${patient.lastName}-${patient.firstName}-${new Date().toISOString().split('T')[0]}.json`
-        ),
-        filters: [
-          { name: 'JSON', extensions: ['json'] },
-          { name: 'All files', extensions: ['*'] },
-        ],
-      });
-
-      if (result.canceled || !result.filePath) {
-        return { success: false, cancelled: true };
-      }
-
-      fs.writeFileSync(result.filePath, JSON.stringify(exportData, null, 2), 'utf-8');
-      auditService.log('export', 'patient', patientId, 'GDPR data portability export');
-      logger.info('Patient data exported successfully');
-      return { success: true, path: result.filePath };
-    } catch (error) {
-      logger.error('Failed to export patient data', error);
-      return { success: false, error: 'Export failed' };
     }
-  });
+  );
 
   // --- Patient data erasure (Right to erasure, Art. 17) ---
-  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_DELETE_PATIENT_DATA, async (_event, patientId: number) => {
-    try {
-      ensureUnlocked();
-      logger.info('GDPR erasure requested', { patientId });
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.GDPR_DELETE_PATIENT_DATA,
+    async (_event, patientId: number) => {
+      try {
+        ensureUnlocked();
+        logger.info('GDPR erasure requested', { patientId });
 
-      const patient = dbManager.getPatientById(patientId);
-      if (!patient) {
-        return { success: false, error: 'Patient not found' };
-      }
-
-      // Delete PDF files associated with this patient's invoices and quotes
-      const invoicePaths = dbManager.getInvoiceSavedPathsByPatient(patientId);
-      const quotePaths = dbManager.getQuoteSavedPathsByPatient(patientId);
-      for (const filePath of [...invoicePaths, ...quotePaths]) {
-        try {
-          if (fs.existsSync(filePath)) {
-            fs.unlinkSync(filePath);
-          }
-        } catch {
-          // Best-effort file deletion
+        const patient = dbManager.getPatientById(patientId);
+        if (!patient) {
+          return { success: false, error: 'Patient not found' };
         }
+
+        // Delete PDF files associated with this patient's invoices and quotes
+        const invoicePaths = dbManager.getInvoiceSavedPathsByPatient(patientId);
+        const quotePaths = dbManager.getQuoteSavedPathsByPatient(patientId);
+        for (const filePath of [...invoicePaths, ...quotePaths]) {
+          try {
+            if (fs.existsSync(filePath)) {
+              fs.unlinkSync(filePath);
+            }
+          } catch {
+            // Best-effort file deletion
+          }
+        }
+
+        // Anonymize patient data in invoices and quotes (retain for legal obligations)
+        dbManager.anonymizePatientInInvoiceSessions(patientId);
+        dbManager.anonymizePatientInQuoteSessions(patientId);
+        dbManager.anonymizePatientInInvoices(patientId);
+        dbManager.anonymizePatientInQuotes(patientId);
+
+        // Delete patient (cascades to billing_sessions)
+        dbManager.deletePatient(patientId);
+
+        // Log the erasure
+        auditService.log('erasure', 'patient', patientId, 'GDPR right to erasure exercised');
+
+        logger.info('GDPR erasure completed');
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to perform GDPR erasure', error);
+        return { success: false, error: 'Erasure failed' };
       }
-
-      // Anonymize patient data in invoices and quotes (retain for legal obligations)
-      dbManager.anonymizePatientInInvoiceSessions(patientId);
-      dbManager.anonymizePatientInQuoteSessions(patientId);
-      dbManager.anonymizePatientInInvoices(patientId);
-      dbManager.anonymizePatientInQuotes(patientId);
-
-      // Delete patient (cascades to billing_sessions)
-      dbManager.deletePatient(patientId);
-
-      // Log the erasure
-      auditService.log('erasure', 'patient', patientId, 'GDPR right to erasure exercised');
-
-      logger.info('GDPR erasure completed');
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to perform GDPR erasure', error);
-      return { success: false, error: 'Erasure failed' };
     }
-  });
+  );
 
   // --- Retention settings ---
   handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_RETENTION_SETTINGS, async () => {
@@ -186,25 +195,28 @@ export function registerGdprHandlers(): void {
     }
   );
 
-  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW, async (): Promise<RetentionPreview> => {
-    try {
-      ensureUnlocked();
-      const settings = getRetentionSettings();
-      if (!settings.enabled) {
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW,
+    async (): Promise<RetentionPreview> => {
+      try {
+        ensureUnlocked();
+        const settings = getRetentionSettings();
+        if (!settings.enabled) {
+          return { expiredPatientIds: [], expiredAuditLogCount: 0 };
+        }
+        const expiredPatientIds = dbManager.getExpiredPatientIds(settings.patientRetentionMonths);
+        const cutoffDate = new Date();
+        cutoffDate.setMonth(cutoffDate.getMonth() - settings.auditLogRetentionMonths);
+        const expiredAuditLogCount = dbManager.getAuditLogCount({
+          endDate: cutoffDate.toISOString(),
+        });
+        return { expiredPatientIds, expiredAuditLogCount };
+      } catch (error) {
+        logger.error('Failed to get retention preview', error);
         return { expiredPatientIds: [], expiredAuditLogCount: 0 };
       }
-      const expiredPatientIds = dbManager.getExpiredPatientIds(settings.patientRetentionMonths);
-      const cutoffDate = new Date();
-      cutoffDate.setMonth(cutoffDate.getMonth() - settings.auditLogRetentionMonths);
-      const expiredAuditLogCount = dbManager.getAuditLogCount({
-        endDate: cutoffDate.toISOString(),
-      });
-      return { expiredPatientIds, expiredAuditLogCount };
-    } catch (error) {
-      logger.error('Failed to get retention preview', error);
-      return { expiredPatientIds: [], expiredAuditLogCount: 0 };
     }
-  });
+  );
 
   handleFromTrustedRenderer(IPC_CHANNELS.GDPR_APPLY_RETENTION, async () => {
     try {

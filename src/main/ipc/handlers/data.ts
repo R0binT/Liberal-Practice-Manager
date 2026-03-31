@@ -12,12 +12,12 @@ import { app, dialog } from 'electron';
 let ExcelJS: typeof import('exceljs') | null = null;
 import type { BillingSession, Patient } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
-import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
 import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 export function registerDataHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.DATA_EXPORT, async () => {
@@ -129,284 +129,284 @@ export function registerDataHandlers(): void {
   handleFromTrustedRenderer(
     IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE,
     async (_event, invoiceIds: number[]) => {
-    try {
-      ensureUnlocked();
-      logger.info('Starting monthly revenue Excel export', { invoiceCount: invoiceIds.length });
+      try {
+        ensureUnlocked();
+        logger.info('Starting monthly revenue Excel export', { invoiceCount: invoiceIds.length });
 
-      // Lazy load ExcelJS only when needed
-      if (!ExcelJS) {
-        ExcelJS = await import('exceljs');
-      }
-
-      // Get all appointments (billing sessions) - this matches what the view shows
-      const allAppointments = dbManager.getAllBillingSessions();
-
-      // Get all invoices for the detail sheet
-      const allInvoices = dbManager.getAllInvoices();
-      const selectedInvoices = allInvoices.filter(inv => inv.id && invoiceIds.includes(inv.id));
-
-      // Group appointments by month and patient (matching the view logic)
-      const monthlyData: {
-        [monthKey: string]: {
-          appointments: (BillingSession & { patient: Patient })[];
-          total: number;
-          totalAppointments: number;
-        };
-      } = {};
-      const patientMonthlyData: {
-        [monthKey: string]: { [patientName: string]: { amount: number; appointments: number } };
-      } = {};
-
-      // Process all appointments (not just invoiced ones), but exclude cancelled ones
-      allAppointments.forEach(appointment => {
-        // Skip cancelled appointments for revenue calculation
-        if (appointment.cancelled) {
-          return;
+        // Lazy load ExcelJS only when needed
+        if (!ExcelJS) {
+          ExcelJS = await import('exceljs');
         }
 
-        const date = new Date(appointment.date);
-        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        const patientName = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
+        // Get all appointments (billing sessions) - this matches what the view shows
+        const allAppointments = dbManager.getAllBillingSessions();
 
-        if (!monthlyData[monthKey]) {
-          monthlyData[monthKey] = { appointments: [], total: 0, totalAppointments: 0 };
-        }
+        // Get all invoices for the detail sheet
+        const allInvoices = dbManager.getAllInvoices();
+        const selectedInvoices = allInvoices.filter(inv => inv.id && invoiceIds.includes(inv.id));
 
-        monthlyData[monthKey].appointments.push(appointment);
-        monthlyData[monthKey].total += appointment.price;
-        monthlyData[monthKey].totalAppointments += 1;
+        // Group appointments by month and patient (matching the view logic)
+        const monthlyData: {
+          [monthKey: string]: {
+            appointments: (BillingSession & { patient: Patient })[];
+            total: number;
+            totalAppointments: number;
+          };
+        } = {};
+        const patientMonthlyData: {
+          [monthKey: string]: { [patientName: string]: { amount: number; appointments: number } };
+        } = {};
 
-        // Group by patient per month
-        if (!patientMonthlyData[monthKey]) {
-          patientMonthlyData[monthKey] = {};
-        }
-        if (!patientMonthlyData[monthKey][patientName]) {
-          patientMonthlyData[monthKey][patientName] = { amount: 0, appointments: 0 };
-        }
-        patientMonthlyData[monthKey][patientName].amount += appointment.price;
-        patientMonthlyData[monthKey][patientName].appointments += 1;
-      });
+        // Process all appointments (not just invoiced ones), but exclude cancelled ones
+        allAppointments.forEach(appointment => {
+          // Skip cancelled appointments for revenue calculation
+          if (appointment.cancelled) {
+            return;
+          }
 
-      // Filter monthly data to only selected months based on invoice dates
-      // Get month keys from selected invoices to determine which months to include
-      const selectedMonthKeys = new Set<string>();
-      selectedInvoices.forEach(invoice => {
-        const date = invoice.periodEnd
-          ? new Date(invoice.periodEnd)
-          : invoice.periodStart
-            ? new Date(invoice.periodStart)
-            : new Date(invoice.createdAt);
-        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        selectedMonthKeys.add(monthKey);
-      });
+          const date = new Date(appointment.date);
+          const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          const patientName = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
 
-      // Also include months from appointments that fall in the same months as selected invoices
-      // This ensures we capture all appointments in those months, not just invoiced ones
-      const filteredMonthlyData: typeof monthlyData = {};
-      Object.keys(monthlyData).forEach(monthKey => {
-        if (selectedMonthKeys.has(monthKey)) {
-          filteredMonthlyData[monthKey] = monthlyData[monthKey];
-        }
-      });
+          if (!monthlyData[monthKey]) {
+            monthlyData[monthKey] = { appointments: [], total: 0, totalAppointments: 0 };
+          }
 
-      if (Object.keys(filteredMonthlyData).length === 0) {
-        return { success: false, error: 'No data for selected months' };
-      }
+          monthlyData[monthKey].appointments.push(appointment);
+          monthlyData[monthKey].total += appointment.price;
+          monthlyData[monthKey].totalAppointments += 1;
 
-      // Sort months chronologically
-      const sortedMonths = Object.keys(filteredMonthlyData).sort();
-
-      // Create Excel workbook
-      if (!ExcelJS) throw new Error('ExcelJS not loaded');
-      const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet('Monthly Revenue');
-
-      // Set column headers
-      worksheet.columns = [
-        { header: 'Month', key: 'month', width: 20 },
-        { header: 'Patient', key: 'patient', width: 30 },
-        { header: 'Number of appointments', key: 'appointments', width: 22 },
-        { header: 'Amount (€)', key: 'amount', width: 18 },
-      ];
-
-      // Style header row
-      worksheet.getRow(1).font = { bold: true };
-      worksheet.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE0E0E0' },
-      };
-
-      // Add rows with patient breakdown per month
-      let _rowNumber = 2;
-      sortedMonths.forEach(monthKey => {
-        const date = new Date(`${monthKey}-01`);
-        const monthLabel = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
-        const data = filteredMonthlyData[monthKey];
-        const patientData = patientMonthlyData[monthKey];
-
-        // Sort patients alphabetically for this month
-        const sortedPatients = Object.keys(patientData).sort();
-
-        // Add month header row
-        const monthHeaderRow = worksheet.addRow({
-          month: monthLabel,
-          patient: '',
-          appointments: '',
-          amount: '',
+          // Group by patient per month
+          if (!patientMonthlyData[monthKey]) {
+            patientMonthlyData[monthKey] = {};
+          }
+          if (!patientMonthlyData[monthKey][patientName]) {
+            patientMonthlyData[monthKey][patientName] = { amount: 0, appointments: 0 };
+          }
+          patientMonthlyData[monthKey][patientName].amount += appointment.price;
+          patientMonthlyData[monthKey][patientName].appointments += 1;
         });
-        monthHeaderRow.font = { bold: true };
-        monthHeaderRow.fill = {
+
+        // Filter monthly data to only selected months based on invoice dates
+        // Get month keys from selected invoices to determine which months to include
+        const selectedMonthKeys = new Set<string>();
+        selectedInvoices.forEach(invoice => {
+          const date = invoice.periodEnd
+            ? new Date(invoice.periodEnd)
+            : invoice.periodStart
+              ? new Date(invoice.periodStart)
+              : new Date(invoice.createdAt);
+          const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          selectedMonthKeys.add(monthKey);
+        });
+
+        // Also include months from appointments that fall in the same months as selected invoices
+        // This ensures we capture all appointments in those months, not just invoiced ones
+        const filteredMonthlyData: typeof monthlyData = {};
+        Object.keys(monthlyData).forEach(monthKey => {
+          if (selectedMonthKeys.has(monthKey)) {
+            filteredMonthlyData[monthKey] = monthlyData[monthKey];
+          }
+        });
+
+        if (Object.keys(filteredMonthlyData).length === 0) {
+          return { success: false, error: 'No data for selected months' };
+        }
+
+        // Sort months chronologically
+        const sortedMonths = Object.keys(filteredMonthlyData).sort();
+
+        // Create Excel workbook
+        if (!ExcelJS) throw new Error('ExcelJS not loaded');
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Monthly Revenue');
+
+        // Set column headers
+        worksheet.columns = [
+          { header: 'Month', key: 'month', width: 20 },
+          { header: 'Patient', key: 'patient', width: 30 },
+          { header: 'Number of appointments', key: 'appointments', width: 22 },
+          { header: 'Amount (€)', key: 'amount', width: 18 },
+        ];
+
+        // Style header row
+        worksheet.getRow(1).font = { bold: true };
+        worksheet.getRow(1).fill = {
           type: 'pattern',
           pattern: 'solid',
-          fgColor: { argb: 'FFF0F0F0' },
+          fgColor: { argb: 'FFE0E0E0' },
         };
-        _rowNumber++;
 
-        // Add patient rows for this month
-        sortedPatients.forEach(patientName => {
-          const patientInfo = patientData[patientName];
-          worksheet.addRow({
-            month: '',
-            patient: patientName,
-            appointments: patientInfo.appointments,
-            amount: patientInfo.amount.toFixed(2),
+        // Add rows with patient breakdown per month
+        let _rowNumber = 2;
+        sortedMonths.forEach(monthKey => {
+          const date = new Date(`${monthKey}-01`);
+          const monthLabel = date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+          const data = filteredMonthlyData[monthKey];
+          const patientData = patientMonthlyData[monthKey];
+
+          // Sort patients alphabetically for this month
+          const sortedPatients = Object.keys(patientData).sort();
+
+          // Add month header row
+          const monthHeaderRow = worksheet.addRow({
+            month: monthLabel,
+            patient: '',
+            appointments: '',
+            amount: '',
           });
+          monthHeaderRow.font = { bold: true };
+          monthHeaderRow.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF0F0F0' },
+          };
+          _rowNumber++;
+
+          // Add patient rows for this month
+          sortedPatients.forEach(patientName => {
+            const patientInfo = patientData[patientName];
+            worksheet.addRow({
+              month: '',
+              patient: patientName,
+              appointments: patientInfo.appointments,
+              amount: patientInfo.amount.toFixed(2),
+            });
+            _rowNumber++;
+          });
+
+          // Add subtotal row for this month
+          const subtotalRow = worksheet.addRow({
+            month: '',
+            patient: `Subtotal ${monthLabel}`,
+            appointments: data.totalAppointments,
+            amount: data.total.toFixed(2),
+          });
+          subtotalRow.font = { bold: true };
+          subtotalRow.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE8E8E8' },
+          };
+          _rowNumber++;
+
+          // Add empty row for spacing
+          worksheet.addRow({ month: '', patient: '', appointments: '', amount: '' });
           _rowNumber++;
         });
 
-        // Add subtotal row for this month
-        const subtotalRow = worksheet.addRow({
-          month: '',
-          patient: `Subtotal ${monthLabel}`,
-          appointments: data.totalAppointments,
-          amount: data.total.toFixed(2),
+        // Add grand total row (from filtered monthly data)
+        const grandTotal = Object.values(filteredMonthlyData).reduce(
+          (sum, month) => sum + month.total,
+          0
+        );
+        const grandTotalAppointments = Object.values(filteredMonthlyData).reduce(
+          (sum, month) => sum + month.totalAppointments,
+          0
+        );
+        const totalRow = worksheet.addRow({
+          month: 'GRAND TOTAL',
+          patient: '',
+          appointments: grandTotalAppointments,
+          amount: grandTotal.toFixed(2),
         });
-        subtotalRow.font = { bold: true };
-        subtotalRow.fill = {
+        totalRow.font = { bold: true, size: 12 };
+        totalRow.fill = {
           type: 'pattern',
           pattern: 'solid',
-          fgColor: { argb: 'FFE8E8E8' },
+          fgColor: { argb: 'FFD0D0D0' },
         };
-        _rowNumber++;
 
-        // Add empty row for spacing
-        worksheet.addRow({ month: '', patient: '', appointments: '', amount: '' });
-        _rowNumber++;
-      });
+        // Add detail sheet with all invoices
+        const detailSheet = workbook.addWorksheet('Invoice Detail');
+        detailSheet.columns = [
+          { header: 'Date', key: 'date', width: 12 },
+          { header: 'Identifier', key: 'identifier', width: 20 },
+          { header: 'Patient', key: 'patient', width: 25 },
+          { header: 'Amount (€)', key: 'amount', width: 15 },
+          { header: 'Status', key: 'status', width: 15 },
+          { header: 'Payment method', key: 'paymentMethod', width: 20 },
+        ];
 
-      // Add grand total row (from filtered monthly data)
-      const grandTotal = Object.values(filteredMonthlyData).reduce(
-        (sum, month) => sum + month.total,
-        0
-      );
-      const grandTotalAppointments = Object.values(filteredMonthlyData).reduce(
-        (sum, month) => sum + month.totalAppointments,
-        0
-      );
-      const totalRow = worksheet.addRow({
-        month: 'GRAND TOTAL',
-        patient: '',
-        appointments: grandTotalAppointments,
-        amount: grandTotal.toFixed(2),
-      });
-      totalRow.font = { bold: true, size: 12 };
-      totalRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFD0D0D0' },
-      };
+        // Style detail header row
+        detailSheet.getRow(1).font = { bold: true };
+        detailSheet.getRow(1).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFE0E0E0' },
+        };
 
-      // Add detail sheet with all invoices
-      const detailSheet = workbook.addWorksheet('Invoice Detail');
-      detailSheet.columns = [
-        { header: 'Date', key: 'date', width: 12 },
-        { header: 'Identifier', key: 'identifier', width: 20 },
-        { header: 'Patient', key: 'patient', width: 25 },
-        { header: 'Amount (€)', key: 'amount', width: 15 },
-        { header: 'Status', key: 'status', width: 15 },
-        { header: 'Payment method', key: 'paymentMethod', width: 20 },
-      ];
-
-      // Style detail header row
-      detailSheet.getRow(1).font = { bold: true };
-      detailSheet.getRow(1).fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE0E0E0' },
-      };
-
-      // Sort invoices by date (using periodEnd/periodStart for consistency)
-      const sortedInvoices = [...selectedInvoices].sort((a, b) => {
-        const dateA = a.periodEnd
-          ? new Date(a.periodEnd)
-          : a.periodStart
-            ? new Date(a.periodStart)
-            : new Date(a.createdAt);
-        const dateB = b.periodEnd
-          ? new Date(b.periodEnd)
-          : b.periodStart
-            ? new Date(b.periodStart)
-            : new Date(b.createdAt);
-        return dateA.getTime() - dateB.getTime();
-      });
-
-      sortedInvoices.forEach(invoice => {
-        // Use periodEnd if available, otherwise createdAt for display
-        const date = invoice.periodEnd
-          ? new Date(invoice.periodEnd)
-          : invoice.periodStart
-            ? new Date(invoice.periodStart)
-            : new Date(invoice.createdAt);
-        const status = invoice.paymentStatus === 'paid' ? 'Paid' : 'Pending';
-        const paymentMethod = invoice.paymentMethod
-          ? invoice.paymentMethod === 'cash'
-            ? 'Cash'
-            : invoice.paymentMethod === 'credit_card'
-              ? 'Credit card'
-              : invoice.paymentMethod === 'check'
-                ? 'Check'
-                : invoice.paymentMethod === 'bank_transfer'
-                  ? 'Bank transfer'
-                  : 'Other'
-          : '-';
-
-        detailSheet.addRow({
-          date: date.toLocaleDateString('en-US'),
-          identifier: invoice.invoiceIdentifier || '-',
-          patient: invoice.patientName,
-          amount: invoice.totalAmount.toFixed(2),
-          status,
-          paymentMethod,
+        // Sort invoices by date (using periodEnd/periodStart for consistency)
+        const sortedInvoices = [...selectedInvoices].sort((a, b) => {
+          const dateA = a.periodEnd
+            ? new Date(a.periodEnd)
+            : a.periodStart
+              ? new Date(a.periodStart)
+              : new Date(a.createdAt);
+          const dateB = b.periodEnd
+            ? new Date(b.periodEnd)
+            : b.periodStart
+              ? new Date(b.periodStart)
+              : new Date(b.createdAt);
+          return dateA.getTime() - dateB.getTime();
         });
-      });
 
-      // Show save dialog
-      const result = await dialog.showSaveDialog({
-        title: 'Export monthly revenue',
-        defaultPath: path.join(
-          app.getPath('documents'),
-          `monthly-revenue-${new Date().toISOString().split('T')[0]}.xlsx`
-        ),
-        filters: [
-          { name: 'Excel', extensions: ['xlsx'] },
-          { name: 'All files', extensions: ['*'] },
-        ],
-      });
+        sortedInvoices.forEach(invoice => {
+          // Use periodEnd if available, otherwise createdAt for display
+          const date = invoice.periodEnd
+            ? new Date(invoice.periodEnd)
+            : invoice.periodStart
+              ? new Date(invoice.periodStart)
+              : new Date(invoice.createdAt);
+          const status = invoice.paymentStatus === 'paid' ? 'Paid' : 'Pending';
+          const paymentMethod = invoice.paymentMethod
+            ? invoice.paymentMethod === 'cash'
+              ? 'Cash'
+              : invoice.paymentMethod === 'credit_card'
+                ? 'Credit card'
+                : invoice.paymentMethod === 'check'
+                  ? 'Check'
+                  : invoice.paymentMethod === 'bank_transfer'
+                    ? 'Bank transfer'
+                    : 'Other'
+            : '-';
 
-      if (result.canceled || !result.filePath) {
-        logger.info('Monthly revenue export cancelled by user');
-        return { success: false, cancelled: true };
+          detailSheet.addRow({
+            date: date.toLocaleDateString('en-US'),
+            identifier: invoice.invoiceIdentifier || '-',
+            patient: invoice.patientName,
+            amount: invoice.totalAmount.toFixed(2),
+            status,
+            paymentMethod,
+          });
+        });
+
+        // Show save dialog
+        const result = await dialog.showSaveDialog({
+          title: 'Export monthly revenue',
+          defaultPath: path.join(
+            app.getPath('documents'),
+            `monthly-revenue-${new Date().toISOString().split('T')[0]}.xlsx`
+          ),
+          filters: [
+            { name: 'Excel', extensions: ['xlsx'] },
+            { name: 'All files', extensions: ['*'] },
+          ],
+        });
+
+        if (result.canceled || !result.filePath) {
+          logger.info('Monthly revenue export cancelled by user');
+          return { success: false, cancelled: true };
+        }
+
+        // Write Excel file
+        await workbook.xlsx.writeFile(result.filePath);
+        logger.info('Monthly revenue export successful', { path: result.filePath });
+        return { success: true, path: result.filePath };
+      } catch (error) {
+        logger.error('Monthly revenue export failed', error);
+        return createErrorResponse(error);
       }
-
-      // Write Excel file
-      await workbook.xlsx.writeFile(result.filePath);
-      logger.info('Monthly revenue export successful', { path: result.filePath });
-      return { success: true, path: result.filePath };
-    } catch (error) {
-      logger.error('Monthly revenue export failed', error);
-      return createErrorResponse(error);
-    }
     }
   );
 

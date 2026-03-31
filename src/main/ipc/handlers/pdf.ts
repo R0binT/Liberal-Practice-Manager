@@ -12,12 +12,12 @@ import type { CreateInvoiceInput } from '../../../shared/types/invoice';
 import type { BillingInfo, PDFGenerationResult } from '../../../shared/types/pdf';
 import type { CreateQuoteInput } from '../../../shared/types/quote';
 import { IPC_CHANNELS } from '../../config/constants';
-import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
 import { createErrorResponse, getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 // Lazy load PDF services - they import heavy libraries (PDFKit, LaTeX)
 let pdfServices: typeof import('../../services/pdf') | null = null;
