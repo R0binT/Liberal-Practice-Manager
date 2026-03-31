@@ -1,6 +1,33 @@
 # Liberal Practice Manager
 
+<p align="center">
+  <img src="assets/logo.png" alt="Liberal Practice Manager logo" width="140" />
+</p>
+
 Desktop application for managing a liberal practice: patients, appointments, invoices and quotes, with PDF generation, email sending, and GDPR compliance.
+
+## What's new
+
+Recent updates focused on security hardening, performance improvements, and UX/accessibility:
+
+- **Branding/UI**
+  - Added the app logo (`assets/logo.png`) in the sidebar and lockscreen.
+  - Updated brand layout (logo above product name/tagline) for clearer visual identity.
+  - Centered the lockscreen section in the viewport.
+- **Security**
+  - Introduced trusted renderer validation for sensitive IPC calls via `handleFromTrustedRenderer`.
+  - Tightened Content Security Policy in production (separate dev/prod CSP policies).
+  - Removed duplicate CSP meta tag from `index.html` (CSP now managed in the main process).
+  - Hardened PDF save flow by validating managed temporary PDF paths before cleanup.
+  - Sanitized rich text recipient HTML to prevent unsafe rendering/injection.
+- **Performance**
+  - Replaced synchronous file I/O with async `fs/promises` in key main-process handlers (`pdf`, `data`).
+  - Reduced unnecessary refetch/recompute work in billing flows.
+  - Added patient list pagination for better responsiveness on large datasets.
+- **UX & Accessibility**
+  - Replaced unsafe HTML preview rendering with safe React-rendered content.
+  - Improved keyboard accessibility for selectable appointment rows.
+  - Added proper ARIA tab semantics and keyboard navigation in email/GDPR tab interfaces.
 
 ## What the app does
 
@@ -173,6 +200,7 @@ src/
 │   ├── fonts/               # Bundled fonts (Calibri regular + bold)
 │   ├── ipc/
 │   │   ├── index.ts         # Registration of all IPC handlers
+│   │   ├── guards/          # IPC caller guards (trusted renderer checks)
 │   │   └── handlers/        # patients, billing, invoices, quotes, pdf, practitioner, data, doctolib, shell, email, gdpr
 │   ├── services/
 │   │   ├── audit/           # GDPR audit logging
@@ -184,12 +212,13 @@ src/
 ├── preload/
 │   └── preload.ts           # Secure API exposure to the renderer
 ├── renderer/                # Renderer process (React)
-│   ├── App.tsx              # View router, global state (patients, current view)
+│   ├── App.tsx              # View router, global state (patients, current view), sidebar branding
 │   ├── components/          # Views and modals
 │   │   ├── PatientsView, PatientDetailView, PatientFormView
 │   │   ├── AppointmentsView, CalendarView
 │   │   ├── BillingView, InvoiceHistoryView, MonthlyRevenueView
 │   │   ├── QuotesView, QuotesHistoryView
+│   │   ├── AuthView                        # Setup/unlock lockscreen
 │   │   ├── GdprView                        # GDPR compliance tools
 │   │   ├── PractitionerView, SettingsView, Navigation
 │   │   ├── EmailComposeModal               # Email compose with rich text
