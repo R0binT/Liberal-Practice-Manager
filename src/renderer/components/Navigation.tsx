@@ -95,7 +95,8 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
       sx={{
         flex: 1,
         minHeight: 0,
-        overflow: 'auto',
+        overflowY: 'auto',
+        overflowX: 'hidden',
         py: 2,
         pb: 3,
         px: 0,
@@ -161,7 +162,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
                       },
                       '&:hover': {
                         bgcolor: 'rgba(255,255,255,0.08)',
-                        transform: 'translateX(2px)',
+                        boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.25)',
                       },
                     }}
                   >
