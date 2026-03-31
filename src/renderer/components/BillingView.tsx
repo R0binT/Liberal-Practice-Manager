@@ -988,9 +988,20 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                             key={appointment.id}
                             sx={appointmentRowSx}
                             onClick={() => appointment.id && toggleAppointment(appointment.id)}
+                            onKeyDown={event => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                if (appointment.id) {
+                                  toggleAppointment(appointment.id);
+                                }
+                              }
+                            }}
                             onContextMenu={(e: React.MouseEvent) =>
                               appointment.id && handleContextMenu(e, appointment.id)
                             }
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${formattedDate} - ${appointment.price.toFixed(2)} euros`}
                           >
                             <input
                               type="checkbox"
