@@ -3,7 +3,7 @@ import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { layoutSx } from '@/lib/layout-sx';
@@ -37,6 +37,8 @@ const PatientsView: React.FC<PatientsViewProps> = ({
   const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; patientId: number } | null>(
     null
   );
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(50);
 
   const filteredAndSortedPatients = React.useMemo(() => {
     let filtered = patients;
@@ -118,6 +120,24 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     });
   }, [patients, searchQuery, sortBy]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredAndSortedPatients.length / pageSize));
+  const clampedPage = Math.min(currentPage, totalPages - 1);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [searchQuery, sortBy, pageSize]);
+
+  useEffect(() => {
+    if (currentPage !== clampedPage) {
+      setCurrentPage(clampedPage);
+    }
+  }, [currentPage, clampedPage]);
+
+  const paginatedPatients = React.useMemo(() => {
+    const startIndex = clampedPage * pageSize;
+    return filteredAndSortedPatients.slice(startIndex, startIndex + pageSize);
+  }, [clampedPage, filteredAndSortedPatients, pageSize]);
+
   const handleDelete = (id: number) => {
     setConfirmDelete({ isOpen: true, patientId: id });
   };
@@ -197,61 +217,112 @@ const PatientsView: React.FC<PatientsViewProps> = ({
         ) : filteredAndSortedPatients.length === 0 ? (
           <EmptyState description={t('patients.noPatientsFound', { query: searchQuery })} />
         ) : (
-          filteredAndSortedPatients.map(patient => (
-            <Box
-              key={patient.id}
-              sx={layoutSx.patientItem}
-              onClick={() => patient.id && onViewPatient(patient.id)}
-              onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  patient.id && onViewPatient(patient.id);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              <Box sx={{ minWidth: 0, flex: 1, maxWidth: { xs: '100%', md: 'auto' } }}>
-                <Typography component="h3" sx={layoutSx.patientInfoH3}>
-                  {patient.firstName} {patient.lastName}
-                </Typography>
-                <Typography component="p" sx={layoutSx.patientInfoP}>
-                  {patient.phone ? `Tél: ${patient.phone}` : ''}
-                  {patient.email ? ` | Email: ${patient.email}` : ''}
-                  {patient.city ? ` | ${patient.city}` : ''}
-                </Typography>
+          <>
+            {paginatedPatients.map(patient => (
+              <Box
+                key={patient.id}
+                sx={layoutSx.patientItem}
+                onClick={() => patient.id && onViewPatient(patient.id)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    patient.id && onViewPatient(patient.id);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                <Box sx={{ minWidth: 0, flex: 1, maxWidth: { xs: '100%', md: 'auto' } }}>
+                  <Typography component="h3" sx={layoutSx.patientInfoH3}>
+                    {patient.firstName} {patient.lastName}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.patientInfoP}>
+                    {patient.phone ? `Tél: ${patient.phone}` : ''}
+                    {patient.email ? ` | Email: ${patient.email}` : ''}
+                    {patient.city ? ` | ${patient.city}` : ''}
+                  </Typography>
+                </Box>
+                <Box sx={layoutSx.patientActions} onClick={e => e.stopPropagation()}>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    size="small"
+                    onClick={() => patient.id && onViewPatient(patient.id)}
+                  >
+                    {t('patients.manage')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    size="small"
+                    onClick={() => patient.id && onEditPatient(patient.id)}
+                  >
+                    {t('common.edit')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="error"
+                    size="small"
+                    onClick={() => patient.id && handleDelete(patient.id)}
+                  >
+                    {t('common.delete')}
+                  </Button>
+                </Box>
               </Box>
-              <Box sx={layoutSx.patientActions} onClick={e => e.stopPropagation()}>
+            ))}
+            <Box
+              sx={{
+                mt: 2,
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1.5,
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {filteredAndSortedPatients.length} patients - page {clampedPage + 1} / {totalPages}
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TextField
+                  id="patient-page-size"
+                  select
+                  label="Rows"
+                  size="small"
+                  value={String(pageSize)}
+                  onChange={event => setPageSize(Number(event.target.value))}
+                  sx={{ minWidth: 100 }}
+                >
+                  <MenuItem value="25">25</MenuItem>
+                  <MenuItem value="50">50</MenuItem>
+                  <MenuItem value="100">100</MenuItem>
+                </TextField>
                 <Button
                   type="button"
-                  variant="contained"
-                  color="primary"
+                  variant="outlined"
+                  color="secondary"
                   size="small"
-                  onClick={() => patient.id && onViewPatient(patient.id)}
+                  onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                  disabled={clampedPage === 0}
                 >
-                  {t('patients.manage')}
+                  Prev
                 </Button>
                 <Button
                   type="button"
-                  variant="contained"
-                  color="primary"
+                  variant="outlined"
+                  color="secondary"
                   size="small"
-                  onClick={() => patient.id && onEditPatient(patient.id)}
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+                  disabled={clampedPage >= totalPages - 1}
                 >
-                  {t('common.edit')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="contained"
-                  color="error"
-                  size="small"
-                  onClick={() => patient.id && handleDelete(patient.id)}
-                >
-                  {t('common.delete')}
+                  Next
                 </Button>
               </Box>
             </Box>
-          ))
+          </>
         )}
       </Box>
 
