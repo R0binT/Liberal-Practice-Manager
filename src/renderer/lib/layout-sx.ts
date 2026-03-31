@@ -110,7 +110,8 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   },
   authShell: {
     display: 'flex',
-    minHeight: '100%',
+    minHeight: '100dvh',
+    width: '100%',
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

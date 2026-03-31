@@ -511,11 +511,37 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
   return (
     <Box sx={layoutSx.authShell} aria-label={t('auth.ariaLabel')}>
       <Paper component="article" elevation={3} sx={layoutSx.authCard}>
-        <Box sx={layoutSx.authCardBrand}>
-          <Box sx={layoutSx.authCardMark} aria-hidden="true" />
-          <Box>
-            <Typography sx={layoutSx.authCardProductName}>{t('app.productName')}</Typography>
-            <Typography sx={layoutSx.authCardProductTagline}>{t('app.tagline')}</Typography>
+        <Box
+          sx={{
+            ...layoutSx.authCardBrand,
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 0.75,
+          }}
+        >
+          <Box
+            component="img"
+            src="/assets/logo.png"
+            alt=""
+            aria-hidden="true"
+            sx={{
+              height: 112,
+              width: 112,
+              flexShrink: 0,
+              borderRadius: 'var(--radius-lg)',
+              bgcolor: 'rgba(255,255,255,0.92)',
+              p: 0,
+              objectFit: 'cover',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+            }}
+          />
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
+            <Typography sx={{ ...layoutSx.authCardProductName, textAlign: 'center' }}>
+              {t('app.productName')}
+            </Typography>
+            <Typography sx={{ ...layoutSx.authCardProductTagline, textAlign: 'center' }}>
+              {t('app.tagline')}
+            </Typography>
           </Box>
         </Box>
         {renderBody()}

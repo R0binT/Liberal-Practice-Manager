@@ -501,9 +501,8 @@ function App() {
                 display: 'flex',
                 width: '100%',
                 flexShrink: 0,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                flexDirection: 'column',
+                alignItems: 'stretch',
                 gap: 2,
                 borderBottom: '1px solid rgba(255,255,255,0.1)',
                 p: 2,
@@ -551,26 +550,46 @@ function App() {
                   />
                 </Box>
               )}
-              <Box sx={{ display: 'flex', minWidth: 0, alignItems: 'center', gap: 2 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  minWidth: 0,
+                  alignItems: 'center',
+                  flexDirection: 'column',
+                  gap: 0.75,
+                }}
+              >
                 <Box
-                  aria-hidden
+                  component="img"
+                  src="/assets/logo.png"
+                  alt=""
                   sx={{
-                    height: 40,
-                    width: 40,
+                    height: 112,
+                    width: 112,
                     flexShrink: 0,
                     borderRadius: 'var(--radius-lg)',
-                    background:
-                      'linear-gradient(to bottom right, var(--color-primary-light), var(--color-primary))',
+                    bgcolor: 'rgba(255,255,255,0.92)',
+                    p: 0,
+                    objectFit: 'cover',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
                   }}
                 />
-                <Box sx={{ display: 'flex', minWidth: 0, flexDirection: 'column', gap: 0.5 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    minWidth: 0,
+                    flexDirection: 'column',
+                    gap: 0.5,
+                    alignItems: 'center',
+                  }}
+                >
                   <Typography
                     sx={{
                       fontSize: 'var(--font-size-md)',
                       fontWeight: 600,
                       lineHeight: 1.25,
                       color: 'rgba(255,255,255,0.96)',
+                      textAlign: 'center',
                     }}
                   >
                     {t('app.productName')}
@@ -580,6 +599,7 @@ function App() {
                       fontSize: 'var(--font-size-xs)',
                       lineHeight: 1.5,
                       color: 'rgba(255,255,255,0.65)',
+                      textAlign: 'center',
                     }}
                   >
                     {t('app.tagline')}
