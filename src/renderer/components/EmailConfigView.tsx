@@ -253,6 +253,8 @@ const EmailConfigView: React.FC = () => {
   };
 
   const isProviderOAuth = selectedProvider === 'gmail' || selectedProvider === 'microsoft';
+  const supportsCalendarSync =
+    emailConnected && (emailProvider === 'gmail' || emailProvider === 'microsoft');
 
   return (
     <Box sx={layoutSx.viewShell}>
@@ -362,73 +364,6 @@ const EmailConfigView: React.FC = () => {
                   {t('email.disconnect')}
                 </Button>
               </Box>
-
-              {(emailProvider === 'gmail' || emailProvider === 'microsoft') && (
-                <Box sx={{ ...layoutSx.formGroup, mt: 2 }}>
-                  <Typography component="h4" sx={{ fontSize: '1rem', mb: 1 }}>
-                    {t('emailConfig.calendarSyncTitle')}
-                  </Typography>
-                  <p
-                    style={{
-                      color: 'var(--color-text-secondary)',
-                      fontSize: '0.9rem',
-                      marginBottom: '0.75rem',
-                    }}
-                  >
-                    {t('emailConfig.calendarSyncDescription')}
-                  </p>
-                  {!calendarConfigured && (
-                    <div className="email-config-status email-config-status--warning">
-                      {t('emailConfig.calendarSyncReconnectHint')}
-                    </div>
-                  )}
-                  <label className="email-signature-info-checkbox" style={{ marginTop: '0.75rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={calendarSyncEnabled}
-                      onChange={e => setCalendarSyncEnabled(e.target.checked)}
-                    />
-                    <span>{t('emailConfig.calendarSyncEnabled')}</span>
-                  </label>
-                  <Box sx={{ ...layoutSx.formGroup, mt: 1 }}>
-                    <label htmlFor="calendar-default-id">
-                      {t('emailConfig.calendarDefaultId')}
-                    </label>
-                    <Box
-                      component="input"
-                      id="calendar-default-id"
-                      sx={layoutSx.formControl}
-                      value={calendarDefaultId}
-                      onChange={e => setCalendarDefaultId(e.target.value)}
-                      placeholder={t('emailConfig.calendarDefaultIdPlaceholder')}
-                    />
-                  </Box>
-                  <Box sx={{ ...layoutSx.formActions, gap: 1.5, mt: 1.5 }}>
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      color="secondary"
-                      onClick={handleSaveCalendarSyncConfig}
-                      disabled={isSavingCalendarConfig}
-                    >
-                      {isSavingCalendarConfig
-                        ? t('common.loading')
-                        : t('emailConfig.saveCalendarSync')}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="contained"
-                      color="primary"
-                      onClick={handleSyncUpcomingAppointments}
-                      disabled={isSyncingUpcoming || !calendarConfigured}
-                    >
-                      {isSyncingUpcoming
-                        ? t('common.loading')
-                        : t('emailConfig.syncUpcomingAppointments')}
-                    </Button>
-                  </Box>
-                </Box>
-              )}
             </>
           ) : (
             <>
@@ -440,8 +375,15 @@ const EmailConfigView: React.FC = () => {
                   {t('email.oauthNotConfigured')}
                 </div>
               )}
-              <Box sx={layoutSx.formActions}>
-                <Box sx={{ ...layoutSx.formGroup, mb: 2, minWidth: 260 }}>
+              <Box
+                sx={{
+                  ...layoutSx.formActions,
+                  justifyContent: 'flex-start',
+                  alignItems: 'flex-end',
+                  gap: 2,
+                }}
+              >
+                <Box sx={{ ...layoutSx.formGroup, mb: 0, minWidth: 260 }}>
                   <label htmlFor="email-provider">{t('email.selectProvider')}</label>
                   <Box
                     component="select"
@@ -501,6 +443,83 @@ const EmailConfigView: React.FC = () => {
               </Box>
             </>
           )}
+
+          <Box sx={{ ...layoutSx.formGroup, mt: 3 }}>
+            <Typography component="h4" sx={{ fontSize: '1rem', mb: 1 }}>
+              {t('emailConfig.calendarSyncTitle')}
+            </Typography>
+            <p
+              style={{
+                color: 'var(--color-text-secondary)',
+                fontSize: '0.9rem',
+                marginBottom: '0.75rem',
+              }}
+            >
+              {t('emailConfig.calendarSyncDescription')}
+            </p>
+            {!emailConnected && (
+              <div className="email-config-status email-config-status--warning">
+                {t('emailConfig.calendarSyncConnectHint')}
+              </div>
+            )}
+            {emailConnected && !supportsCalendarSync && (
+              <div className="email-config-status email-config-status--warning">
+                {t('emailConfig.calendarSyncUnsupportedProvider')}
+              </div>
+            )}
+            {supportsCalendarSync && (
+              <>
+                {!calendarConfigured && (
+                  <div className="email-config-status email-config-status--warning">
+                    {t('emailConfig.calendarSyncReconnectHint')}
+                  </div>
+                )}
+                <label className="email-signature-info-checkbox" style={{ marginTop: '0.75rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={calendarSyncEnabled}
+                    onChange={e => setCalendarSyncEnabled(e.target.checked)}
+                  />
+                  <span>{t('emailConfig.calendarSyncEnabled')}</span>
+                </label>
+                <Box sx={{ ...layoutSx.formGroup, mt: 1 }}>
+                  <label htmlFor="calendar-default-id">{t('emailConfig.calendarDefaultId')}</label>
+                  <Box
+                    component="input"
+                    id="calendar-default-id"
+                    sx={layoutSx.formControl}
+                    value={calendarDefaultId}
+                    onChange={e => setCalendarDefaultId(e.target.value)}
+                    placeholder={t('emailConfig.calendarDefaultIdPlaceholder')}
+                  />
+                </Box>
+                <Box sx={{ ...layoutSx.formActions, gap: 1.5, mt: 1.5 }}>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleSaveCalendarSyncConfig}
+                    disabled={isSavingCalendarConfig}
+                  >
+                    {isSavingCalendarConfig
+                      ? t('common.loading')
+                      : t('emailConfig.saveCalendarSync')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    onClick={handleSyncUpcomingAppointments}
+                    disabled={isSyncingUpcoming || !calendarConfigured}
+                  >
+                    {isSyncingUpcoming
+                      ? t('common.loading')
+                      : t('emailConfig.syncUpcomingAppointments')}
+                  </Button>
+                </Box>
+              </>
+            )}
+          </Box>
         </Box>
       </Box>
 

@@ -65,7 +65,7 @@
     "invoiceHistory": "Invoice History",
     "monthlyRevenue": "Monthly Revenue",
     "profile": "My Profile",
-    "emailConfig": "Email Configuration",
+    "emailConfig": "Email & Calendar Sync",
     "settings": "Settings",
     "gdpr": "GDPR",
     "group": {
@@ -527,8 +527,8 @@
     "selectionHint": "Check the months you want to include in the Excel export"
   },
   "email": {
-    "configTitle": "Email Sending",
-    "configDescription": "Connect your email account to send invoices and quotes by email directly from the application.",
+    "configTitle": "Connect email & calendar account",
+    "configDescription": "Choose the provider and connect the account that will be used for sending emails and syncing appointments to your cloud calendar.",
     "selectProvider": "Email provider",
     "connectProvider": "Connect account",
     "connecting": "Connecting...",
@@ -573,8 +573,8 @@
     "defaultQuoteBody": "Hello {{name}},\n\nPlease find attached quote {{identifier}} for an amount of {{amount}} EUR.\n\nBest regards"
   },
   "emailConfig": {
-    "title": "Email Configuration",
-    "description": "Connect your email account and customize email templates for invoices and quotes.",
+    "title": "Email & Calendar Sync",
+    "description": "Connect your account once for email sending and cloud calendar synchronization, then customize email templates.",
     "templatesTitle": "Email Templates",
     "templatesDescription": "Customize the subject and body of emails sent with invoices and quotes. Leave empty to use the application's default templates.",
     "placeholdersHint": "Available variables: {{name}} (full name), {{firstName}} (first name), {{lastName}} (last name), {{identifier}} (invoice/quote reference), {{amount}} (amount in euros).",
@@ -600,6 +600,8 @@
     "saveCustomSignature": "Save signature",
     "calendarSyncTitle": "Cloud Calendar Sync",
     "calendarSyncDescription": "Use the same connected account to sync appointments to Google Calendar or Outlook Calendar.",
+    "calendarSyncConnectHint": "Connect a Gmail or Microsoft account above to enable manual and automatic calendar sync.",
+    "calendarSyncUnsupportedProvider": "Calendar sync is currently available for Gmail and Microsoft accounts only.",
     "calendarSyncReconnectHint": "Reconnect your account if calendar permissions were not granted.",
     "calendarSyncEnabled": "Enable automatic calendar sync for appointment changes",
     "calendarDefaultId": "Calendar ID (optional)",

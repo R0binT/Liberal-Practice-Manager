@@ -65,7 +65,7 @@
     "invoiceHistory": "Historique Factures",
     "monthlyRevenue": "Revenus Mensuels",
     "profile": "Mon Profil",
-    "emailConfig": "Configuration Email",
+    "emailConfig": "Email & synchro agenda",
     "settings": "Paramètres",
     "gdpr": "RGPD",
     "group": {
@@ -527,8 +527,8 @@
     "selectionHint": "Cochez les mois que vous souhaitez inclure dans l'export Excel"
   },
   "email": {
-    "configTitle": "Envoi d'emails",
-    "configDescription": "Connectez votre compte email pour envoyer des factures et devis directement depuis l'application.",
+    "configTitle": "Connexion email & agenda",
+    "configDescription": "Choisissez le fournisseur et connectez le compte qui servira à envoyer les emails et à synchroniser les rendez-vous vers votre agenda cloud.",
     "selectProvider": "Fournisseur email",
     "connectProvider": "Connecter le compte",
     "connecting": "Connexion en cours...",
@@ -573,8 +573,8 @@
     "defaultQuoteBody": "Bonjour {{name}},\n\nVeuillez trouver ci-joint le devis demandé.\n\nCordialement"
   },
   "emailConfig": {
-    "title": "Configuration Email",
-    "description": "Connectez votre compte email et personnalisez les modèles d'email pour les factures et devis.",
+    "title": "Email & synchro agenda",
+    "description": "Connectez votre compte une seule fois pour l'envoi d'emails et la synchronisation agenda cloud, puis personnalisez les modèles d'email.",
     "templatesTitle": "Modèles d'email",
     "templatesDescription": "Personnalisez l'objet et le corps des emails envoyés avec les factures et devis. Laissez vide pour utiliser les modèles par défaut de l'application.",
     "placeholdersHint": "Variables disponibles : {{name}} (nom complet), {{firstName}} (prénom), {{lastName}} (nom), {{identifier}} (référence facture/devis), {{amount}} (montant en euros).",
@@ -600,6 +600,8 @@
     "saveCustomSignature": "Enregistrer la signature",
     "calendarSyncTitle": "Synchronisation agenda cloud",
     "calendarSyncDescription": "Utilisez le même compte connecté pour synchroniser les rendez-vous vers Google Agenda ou Outlook Calendar.",
+    "calendarSyncConnectHint": "Connectez d'abord un compte Gmail ou Microsoft ci-dessus pour activer la synchronisation agenda manuelle et automatique.",
+    "calendarSyncUnsupportedProvider": "La synchronisation agenda est disponible uniquement pour les comptes Gmail et Microsoft pour le moment.",
     "calendarSyncReconnectHint": "Reconnectez votre compte si les permissions calendrier n'ont pas été accordées.",
     "calendarSyncEnabled": "Activer la synchronisation automatique des changements de rendez-vous",
     "calendarDefaultId": "Identifiant agenda (optionnel)",

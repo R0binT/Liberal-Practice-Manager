@@ -460,7 +460,9 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     flex: 1,
     overflowX: 'hidden',
     overflowY: 'auto',
-    p: { xs: 2, md: 3 },
+    px: { xs: 2, md: 3 },
+    pt: { xs: 7, md: 3 },
+    pb: { xs: 2, md: 3 },
     scrollBehavior: 'smooth',
     background:
       'radial-gradient(ellipse 85% 45% at 50% -15%, rgba(52,152,219,0.07), transparent), var(--color-bg-secondary)',

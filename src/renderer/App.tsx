@@ -578,69 +578,76 @@ function App() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 2,
-                  mx: { md: -3 },
-                  mt: { md: -3 },
-                  mb: 2,
-                  px: 3,
-                  py: 2,
-                  borderBottom: '1px solid',
+                  mx: { xs: 0, md: -3 },
+                  mt: { xs: 0, md: -3 },
+                  mb: { xs: 0, md: 2 },
+                  px: { xs: 1.5, md: 3 },
+                  py: { xs: 0.5, md: 2 },
+                  borderBottom: { xs: 'none', md: '1px solid' },
                   borderColor: 'divider',
-                  bgcolor: 'background.paper',
+                  bgcolor: { xs: 'transparent', md: 'background.paper' },
+                  pointerEvents: 'none',
                 }}
               >
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={handleOpenDrawer}
-                  aria-label={t('app.sidebar')}
-                  aria-controls={APP_SIDEBAR_ID}
-                  aria-expanded={isDrawerOpen}
-                  sx={{
-                    position: 'relative',
-                    display: 'inline-flex',
-                    height: 44,
-                    width: 44,
-                    cursor: 'pointer',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    gap: '0.3rem',
-                    borderRadius: 1,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    bgcolor: 'var(--color-bg-tertiary)',
-                    p: 1,
-                    '&:focus-visible': {
-                      outline: 'none',
-                      boxShadow: theme => `0 0 0 2px ${theme.palette.primary.main}`,
-                    },
-                  }}
-                >
+                {!isDrawerOpen && (
                   <Box
-                    component="span"
-                    aria-hidden
+                    component="button"
+                    type="button"
+                    onClick={handleOpenDrawer}
+                    aria-label={t('app.sidebar')}
+                    aria-controls={APP_SIDEBAR_ID}
+                    aria-expanded={isDrawerOpen}
                     sx={{
-                      display: 'block',
-                      height: 2,
-                      width: '100%',
-                      borderRadius: 0.5,
-                      bgcolor: 'text.primary',
-                      boxShadow: theme =>
-                        `0 -5px 0 0 ${theme.palette.text.primary}, 0 5px 0 0 ${theme.palette.text.primary}`,
-                    }}
-                  />
-                  <Typography
-                    component="span"
-                    sx={{
-                      position: 'absolute',
-                      width: 1,
-                      height: 1,
-                      overflow: 'hidden',
-                      clip: 'rect(0 0 0 0)',
+                      position: 'fixed',
+                      top: 12,
+                      left: 12,
+                      zIndex: 1301,
+                      display: 'inline-flex',
+                      height: 40,
+                      width: 40,
+                      cursor: 'pointer',
+                      flexDirection: 'column',
+                      justifyContent: 'center',
+                      gap: '0.3rem',
+                      borderRadius: 1,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      bgcolor: 'var(--color-bg-tertiary)',
+                      p: 1,
+                      '&:focus-visible': {
+                        outline: 'none',
+                        boxShadow: theme => `0 0 0 2px ${theme.palette.primary.main}`,
+                      },
+                      pointerEvents: 'auto',
                     }}
                   >
-                    {t('app.sidebar')}
-                  </Typography>
-                </Box>
+                    <Box
+                      component="span"
+                      aria-hidden
+                      sx={{
+                        display: 'block',
+                        height: 2,
+                        width: '100%',
+                        borderRadius: 0.5,
+                        bgcolor: 'text.primary',
+                        boxShadow: theme =>
+                          `0 -5px 0 0 ${theme.palette.text.primary}, 0 5px 0 0 ${theme.palette.text.primary}`,
+                      }}
+                    />
+                    <Typography
+                      component="span"
+                      sx={{
+                        position: 'absolute',
+                        width: 1,
+                        height: 1,
+                        overflow: 'hidden',
+                        clip: 'rect(0 0 0 0)',
+                      }}
+                    >
+                      {t('app.sidebar')}
+                    </Typography>
+                  </Box>
+                )}
               </Box>
             )}
             <ErrorBoundary>
