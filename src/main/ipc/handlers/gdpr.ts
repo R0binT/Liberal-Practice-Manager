@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ipcMain, dialog, app } from 'electron';
+import { dialog, app } from 'electron';
 
 import type {
   AuditLogFilters,
@@ -17,6 +17,7 @@ import type {
 } from '../../../shared/types/gdpr';
 import { DEFAULT_RETENTION_SETTINGS } from '../../../shared/types/gdpr';
 import { IPC_CHANNELS } from '../../config/constants';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
@@ -38,7 +39,7 @@ function getRetentionSettings(): RetentionSettings {
 
 export function registerGdprHandlers(): void {
   // --- Audit log ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_AUDIT_LOG, async (_event, filters?: AuditLogFilters) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_AUDIT_LOG, async (_event, filters?: AuditLogFilters) => {
     try {
       ensureUnlocked();
       return auditService.getLog(filters);
@@ -48,7 +49,7 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.GDPR_GET_AUDIT_LOG_COUNT,
     async (_event, filters?: AuditLogFilters) => {
       try {
@@ -62,7 +63,7 @@ export function registerGdprHandlers(): void {
   );
 
   // --- Patient data export (Right to portability, Art. 20) ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA, async (_event, patientId: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_EXPORT_PATIENT_DATA, async (_event, patientId: number) => {
     try {
       ensureUnlocked();
       logger.info('Exporting patient data for GDPR portability', { patientId });
@@ -116,7 +117,7 @@ export function registerGdprHandlers(): void {
   });
 
   // --- Patient data erasure (Right to erasure, Art. 17) ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_DELETE_PATIENT_DATA, async (_event, patientId: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_DELETE_PATIENT_DATA, async (_event, patientId: number) => {
     try {
       ensureUnlocked();
       logger.info('GDPR erasure requested', { patientId });
@@ -160,7 +161,7 @@ export function registerGdprHandlers(): void {
   });
 
   // --- Retention settings ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_RETENTION_SETTINGS, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_RETENTION_SETTINGS, async () => {
     try {
       ensureUnlocked();
       return getRetentionSettings();
@@ -170,7 +171,7 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.GDPR_UPDATE_RETENTION_SETTINGS,
     async (_event, settings: RetentionSettings) => {
       try {
@@ -185,7 +186,7 @@ export function registerGdprHandlers(): void {
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW, async (): Promise<RetentionPreview> => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_RETENTION_PREVIEW, async (): Promise<RetentionPreview> => {
     try {
       ensureUnlocked();
       const settings = getRetentionSettings();
@@ -205,7 +206,7 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_APPLY_RETENTION, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_APPLY_RETENTION, async () => {
     try {
       ensureUnlocked();
       const settings = getRetentionSettings();
@@ -330,7 +331,7 @@ export function registerGdprHandlers(): void {
   });
 
   // --- DPIA ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_DPIA, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_DPIA, async () => {
     try {
       ensureUnlocked();
       const raw = dbManager.getMetaValue(DPIA_KEY);
@@ -341,7 +342,7 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_SAVE_DPIA, async (_event, data: DpiaData) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_SAVE_DPIA, async (_event, data: DpiaData) => {
     try {
       ensureUnlocked();
       data.lastUpdated = new Date().toISOString();
@@ -355,7 +356,7 @@ export function registerGdprHandlers(): void {
   });
 
   // --- ROPA ---
-  ipcMain.handle(IPC_CHANNELS.GDPR_GET_ROPA, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_GET_ROPA, async () => {
     try {
       ensureUnlocked();
       const raw = dbManager.getMetaValue(ROPA_KEY);
@@ -366,7 +367,7 @@ export function registerGdprHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.GDPR_SAVE_ROPA, async (_event, data: RopaData) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.GDPR_SAVE_ROPA, async (_event, data: RopaData) => {
     try {
       ensureUnlocked();
       data.lastUpdated = new Date().toISOString();

@@ -2,8 +2,6 @@
  * IPC handlers for email operations (multi-provider).
  */
 
-import { ipcMain } from 'electron';
-
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -20,6 +18,7 @@ import type {
   SendEmailInput,
 } from '../../../shared/types/email';
 import { IPC_CHANNELS } from '../../config/constants';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { emailService } from '../../services/email/email';
@@ -53,7 +52,7 @@ export function registerEmailHandlers(): void {
   /**
    * Get email configuration status (connected account email, never the tokens)
    */
-  ipcMain.handle(IPC_CHANNELS.EMAIL_GET_CONFIG, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_GET_CONFIG, async () => {
     try {
       ensureUnlocked();
       logger.debug('Getting email config');
@@ -85,7 +84,7 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.EMAIL_SET_USE_GMAIL_SIGNATURE, async (_event, use: boolean) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SET_USE_GMAIL_SIGNATURE, async (_event, use: boolean) => {
     try {
       ensureUnlocked();
       dbManager.setMetaValue('emailUseGmailSignature', use ? 'true' : 'false');
@@ -96,7 +95,7 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.EMAIL_SET_CUSTOM_SIGNATURE, async (_event, signature: string) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SET_CUSTOM_SIGNATURE, async (_event, signature: string) => {
     try {
       ensureUnlocked();
       dbManager.setMetaValue('emailCustomSignature', encryptText(signature ?? ''));
@@ -107,7 +106,7 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.EMAIL_GET_TEMPLATES, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_GET_TEMPLATES, async () => {
     try {
       ensureUnlocked();
       logger.debug('Getting email templates');
@@ -118,7 +117,7 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.EMAIL_SAVE_TEMPLATES, async (_event, templates: EmailTemplates) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SAVE_TEMPLATES, async (_event, templates: EmailTemplates) => {
     try {
       ensureUnlocked();
       dbManager.saveEmailTemplates(templates);
@@ -129,7 +128,7 @@ export function registerEmailHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.EMAIL_CONNECT, async (_event, input: ConnectEmailInput) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_CONNECT, async (_event, input: ConnectEmailInput) => {
     try {
       ensureUnlocked();
       const provider = input?.provider || 'gmail';
@@ -186,7 +185,7 @@ export function registerEmailHandlers(): void {
   /**
    * Disconnect the Gmail account (revoke token and clear config)
    */
-  ipcMain.handle(IPC_CHANNELS.EMAIL_DISCONNECT, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_DISCONNECT, async () => {
     try {
       ensureUnlocked();
       logger.info('Disconnecting email account');
@@ -211,7 +210,7 @@ export function registerEmailHandlers(): void {
   /**
    * Test email configuration by verifying the SMTP connection
    */
-  ipcMain.handle(IPC_CHANNELS.EMAIL_TEST, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_TEST, async () => {
     try {
       ensureUnlocked();
       logger.info('Testing email configuration');
@@ -233,7 +232,7 @@ export function registerEmailHandlers(): void {
    * Send an email with optional PDF attachment.
    * Appends the user's Gmail signature if configured and available.
    */
-  ipcMain.handle(IPC_CHANNELS.EMAIL_SEND, async (_event, input: SendEmailInput) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SEND, async (_event, input: SendEmailInput) => {
     try {
       ensureUnlocked();
       logger.info('Sending email', { to: input.to, subject: input.subject });

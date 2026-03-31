@@ -6,12 +6,13 @@ import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 
-import { ipcMain, app, BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 
 import type { CreateInvoiceInput } from '../../../shared/types/invoice';
 import type { BillingInfo, PDFGenerationResult } from '../../../shared/types/pdf';
 import type { CreateQuoteInput } from '../../../shared/types/quote';
 import { IPC_CHANNELS } from '../../config/constants';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
@@ -109,7 +110,7 @@ export function focusMainWindowAfterSystemCredential(): void {
 }
 
 export function registerPDFHandlers(): void {
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.PDF_GENERATE,
     async (_event, billingInfo: BillingInfo, useLatex = true): Promise<PDFGenerationResult> => {
       try {
@@ -161,7 +162,7 @@ export function registerPDFHandlers(): void {
     }
   );
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.PDF_SAVE,
     async (
       _event,

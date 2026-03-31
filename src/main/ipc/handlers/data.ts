@@ -6,12 +6,13 @@ import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 
-import { ipcMain, app, dialog } from 'electron';
+import { app, dialog } from 'electron';
 
 // Lazy load ExcelJS - it's a heavy library, only load when needed
 let ExcelJS: typeof import('exceljs') | null = null;
 import type { BillingSession, Patient } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
@@ -19,7 +20,7 @@ import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 
 export function registerDataHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.DATA_EXPORT, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.DATA_EXPORT, async () => {
     try {
       ensureUnlocked();
       logger.info('Starting data export');
@@ -76,7 +77,7 @@ export function registerDataHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.DATA_IMPORT, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.DATA_IMPORT, async () => {
     try {
       ensureUnlocked();
       logger.info('Starting data import');
@@ -125,7 +126,9 @@ export function registerDataHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE, async (_event, invoiceIds: number[]) => {
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE,
+    async (_event, invoiceIds: number[]) => {
     try {
       ensureUnlocked();
       logger.info('Starting monthly revenue Excel export', { invoiceCount: invoiceIds.length });
@@ -404,10 +407,11 @@ export function registerDataHandlers(): void {
       logger.error('Monthly revenue export failed', error);
       return createErrorResponse(error);
     }
-  });
+    }
+  );
 
   // New handler that accepts month keys directly (matching the view selection)
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.DATA_EXPORT_MONTHLY_REVENUE_BY_MONTHS,
     async (_event, monthKeys: string[]) => {
       try {
