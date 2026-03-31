@@ -545,7 +545,8 @@ function App() {
                       width: '100%',
                       borderRadius: 0.5,
                       bgcolor: 'rgba(255,255,255,0.94)',
-                      boxShadow: '0 -5px 0 0 rgba(255,255,255,0.94), 0 5px 0 0 rgba(255,255,255,0.94)',
+                      boxShadow:
+                        '0 -5px 0 0 rgba(255,255,255,0.94), 0 5px 0 0 rgba(255,255,255,0.94)',
                     }}
                   />
                 </Box>

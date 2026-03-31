@@ -28,9 +28,7 @@ function isManagedTempPdfPath(filePath: string): boolean {
   const resolvedPath = path.resolve(filePath);
   const tempDir = path.resolve(app.getPath('temp'));
   const fileName = path.basename(resolvedPath);
-  return (
-    resolvedPath.startsWith(`${tempDir}${path.sep}`) && MANAGED_TEMP_PDF_NAME.test(fileName)
-  );
+  return resolvedPath.startsWith(`${tempDir}${path.sep}`) && MANAGED_TEMP_PDF_NAME.test(fileName);
 }
 
 export function setMainWindow(window: BrowserWindow | null): void {

@@ -6,6 +6,7 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+
 import { sanitizeRecipientTopInfoHtml } from '../../utils/parseRecipientTopInfoHtml';
 
 interface RichTextEditorProps {
