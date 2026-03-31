@@ -6,6 +6,7 @@ import { BrowserWindow } from 'electron';
 
 import { registerAuthHandlers } from './handlers/auth';
 import { registerBillingHandlers } from './handlers/billing';
+import { registerCalendarHandlers } from './handlers/calendar';
 import { registerDataHandlers } from './handlers/data';
 import { registerDoctolibHandlers } from './handlers/doctolib';
 import { registerEmailHandlers } from './handlers/email';
@@ -25,6 +26,7 @@ export function registerAllHandlers(): void {
   registerAuthHandlers();
   registerPatientHandlers();
   registerBillingHandlers();
+  registerCalendarHandlers();
   registerPDFHandlers();
   registerInvoiceHandlers();
   registerQuoteHandlers();

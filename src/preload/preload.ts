@@ -28,6 +28,9 @@ import type {
   SendEmailInput,
   EmailResult,
   ConnectEmailInput,
+  CalendarSyncConfig,
+  CalendarSyncResult,
+  CalendarSyncStatus,
   SyncConfig,
   SyncStatus,
   TriggerSyncResult,
@@ -198,6 +201,13 @@ interface ElectronAPI {
     send: (input: SendEmailInput) => Promise<EmailResult>;
   };
 
+  calendarSync: {
+    getStatus: () => Promise<CalendarSyncStatus>;
+    saveConfig: (config: CalendarSyncConfig) => Promise<CalendarSyncStatus>;
+    syncAppointment: (appointmentId: number) => Promise<CalendarSyncResult>;
+    syncUpcoming: () => Promise<CalendarSyncResult>;
+  };
+
   sync: {
     getStatus: () => Promise<SyncStatus>;
     saveConfig: (config: SyncConfig) => Promise<SyncStatus>;
@@ -355,6 +365,15 @@ const electronAPI: ElectronAPI = {
     disconnect: () => ipcRenderer.invoke('email:disconnect'),
     test: () => ipcRenderer.invoke('email:test'),
     send: (input: SendEmailInput) => ipcRenderer.invoke('email:send', input),
+  },
+
+  calendarSync: {
+    getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.CALENDAR_SYNC_GET_STATUS),
+    saveConfig: (config: CalendarSyncConfig) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CALENDAR_SYNC_SAVE_CONFIG, config),
+    syncAppointment: (appointmentId: number) =>
+      ipcRenderer.invoke(IPC_CHANNELS.CALENDAR_SYNC_APPOINTMENT, appointmentId),
+    syncUpcoming: () => ipcRenderer.invoke(IPC_CHANNELS.CALENDAR_SYNC_UPCOMING),
   },
 
   sync: {

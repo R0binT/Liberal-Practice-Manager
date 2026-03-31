@@ -105,6 +105,12 @@ export const IPC_CHANNELS = {
   EMAIL_TEST: 'email:test',
   EMAIL_SEND: 'email:send',
 
+  // Calendar sync
+  CALENDAR_SYNC_GET_STATUS: 'calendarSync:getStatus',
+  CALENDAR_SYNC_SAVE_CONFIG: 'calendarSync:saveConfig',
+  CALENDAR_SYNC_APPOINTMENT: 'calendarSync:syncAppointment',
+  CALENDAR_SYNC_UPCOMING: 'calendarSync:syncUpcoming',
+
   // GDPR
   GDPR_GET_AUDIT_LOG: 'gdpr:getAuditLog',
   GDPR_GET_AUDIT_LOG_COUNT: 'gdpr:getAuditLogCount',

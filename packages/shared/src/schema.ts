@@ -116,6 +116,15 @@ CREATE TABLE IF NOT EXISTS sync_changes (
   last_error TEXT
 );
 
+CREATE TABLE IF NOT EXISTS calendar_event_mappings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  appointment_id INTEGER NOT NULL,
+  provider TEXT NOT NULL,
+  remote_event_id TEXT NOT NULL,
+  synced_at TEXT NOT NULL,
+  UNIQUE(appointment_id, provider)
+);
+
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);
 CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
@@ -123,6 +132,7 @@ CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);
 CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider);
 `;
 
 export const SCHEMA_MIGRATIONS: string[] = [
@@ -142,4 +152,13 @@ export const SCHEMA_MIGRATIONS: string[] = [
     last_error TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at)`,
+  `CREATE TABLE IF NOT EXISTS calendar_event_mappings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    appointment_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    remote_event_id TEXT NOT NULL,
+    synced_at TEXT NOT NULL,
+    UNIQUE(appointment_id, provider)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider)`,
 ];

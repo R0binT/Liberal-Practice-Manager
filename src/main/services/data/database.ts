@@ -1099,6 +1099,65 @@ class DatabaseManager {
     db.prepare("DELETE FROM meta WHERE key = 'emailGmailAppPassword'").run();
   }
 
+  getCalendarSyncConfig(): { enabled: boolean; defaultCalendarId?: string } {
+    const enabledValue = this.getMeta('calendarSyncEnabled');
+    const defaultCalendarId = this.getMeta('calendarDefaultId');
+    return {
+      enabled: enabledValue === 'true',
+      defaultCalendarId: defaultCalendarId || undefined,
+    };
+  }
+
+  saveCalendarSyncConfig(config: { enabled: boolean; defaultCalendarId?: string }): void {
+    this.setMeta('calendarSyncEnabled', config.enabled ? 'true' : 'false');
+    if (config.defaultCalendarId?.trim()) {
+      this.setMeta('calendarDefaultId', config.defaultCalendarId.trim());
+      return;
+    }
+    this.getDb().prepare("DELETE FROM meta WHERE key = 'calendarDefaultId'").run();
+  }
+
+  getCalendarEventMapping(
+    appointmentId: number,
+    provider: string
+  ): { remoteEventId: string; syncedAt: string } | undefined {
+    const row = this.getDb()
+      .prepare(
+        'SELECT remote_event_id, synced_at FROM calendar_event_mappings WHERE appointment_id = ? AND provider = ?'
+      )
+      .get(appointmentId, provider) as { remote_event_id: string; synced_at: string } | undefined;
+    if (!row) {
+      return undefined;
+    }
+    return {
+      remoteEventId: row.remote_event_id,
+      syncedAt: row.synced_at,
+    };
+  }
+
+  saveCalendarEventMapping(appointmentId: number, provider: string, remoteEventId: string): void {
+    const syncedAt = new Date().toISOString();
+    this.getDb()
+      .prepare(
+        `INSERT INTO calendar_event_mappings (appointment_id, provider, remote_event_id, synced_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(appointment_id, provider) DO UPDATE SET remote_event_id = excluded.remote_event_id, synced_at = excluded.synced_at`
+      )
+      .run(appointmentId, provider, remoteEventId, syncedAt);
+  }
+
+  deleteCalendarEventMapping(appointmentId: number, provider: string): void {
+    this.getDb()
+      .prepare('DELETE FROM calendar_event_mappings WHERE appointment_id = ? AND provider = ?')
+      .run(appointmentId, provider);
+  }
+
+  deleteAllCalendarEventMappingsForAppointment(appointmentId: number): void {
+    this.getDb()
+      .prepare('DELETE FROM calendar_event_mappings WHERE appointment_id = ?')
+      .run(appointmentId);
+  }
+
   // --- Email templates (invoice / quote) ---
   getEmailTemplates(): {
     invoice?: { subject: string; body: string };

@@ -34,6 +34,7 @@ const OAUTH_PROVIDER_CONFIG: Record<OAuthProvider, OAuthProviderConfig> = {
     scopes: [
       'https://mail.google.com/',
       'https://www.googleapis.com/auth/gmail.settings.basic',
+      'https://www.googleapis.com/auth/calendar.events',
       'email',
     ],
     clientId: process.env.GOOGLE_CLIENT_ID || '',
@@ -51,6 +52,7 @@ const OAUTH_PROVIDER_CONFIG: Record<OAuthProvider, OAuthProviderConfig> = {
       'email',
       'profile',
       'https://outlook.office.com/SMTP.Send',
+      'https://graph.microsoft.com/Calendars.ReadWrite',
     ],
     clientId: process.env.MICROSOFT_CLIENT_ID || '',
     clientSecret: process.env.MICROSOFT_CLIENT_SECRET || '',
@@ -298,7 +300,8 @@ export function isOAuth2Configured(provider: EmailProvider): boolean {
   if (provider !== 'gmail' && provider !== 'microsoft') {
     return true;
   }
-  const providerConfig = OAUTH_PROVIDER_CONFIG[provider];
+  const oauthProvider: OAuthProvider = provider;
+  const providerConfig = OAUTH_PROVIDER_CONFIG[oauthProvider];
   return Boolean(providerConfig.clientId && providerConfig.clientSecret);
 }
 

@@ -27,6 +27,11 @@ const EmailConfigView: React.FC = () => {
   const [useGmailSignature, setUseGmailSignatureState] = useState(true);
   const [customSignature, setCustomSignatureState] = useState('');
   const [isSavingCustomSignature, setIsSavingCustomSignature] = useState(false);
+  const [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false);
+  const [calendarDefaultId, setCalendarDefaultId] = useState('');
+  const [calendarConfigured, setCalendarConfigured] = useState(false);
+  const [isSavingCalendarConfig, setIsSavingCalendarConfig] = useState(false);
+  const [isSyncingUpcoming, setIsSyncingUpcoming] = useState(false);
 
   // Template state
   const [activeTemplateTab, setActiveTemplateTab] = useState<'invoice' | 'quote'>('invoice');
@@ -39,6 +44,7 @@ const EmailConfigView: React.FC = () => {
   const loadEmailConfig = useCallback(async () => {
     try {
       const config = await window.electronAPI.email.getConfig();
+      const calendarStatus = await window.electronAPI.calendarSync.getStatus();
       if (config) {
         setEmailConnected(config.connected);
         setEmailAddress(config.email || '');
@@ -49,6 +55,9 @@ const EmailConfigView: React.FC = () => {
         setUseGmailSignatureState(config.useGmailSignature !== false);
         setCustomSignatureState(config.customSignature ?? '');
       }
+      setCalendarConfigured(calendarStatus.configured);
+      setCalendarSyncEnabled(calendarStatus.enabled);
+      setCalendarDefaultId(calendarStatus.defaultCalendarId ?? '');
     } catch (error) {
       console.error('Error loading email config:', error);
     }
@@ -208,6 +217,41 @@ const EmailConfigView: React.FC = () => {
     }
   };
 
+  const handleSaveCalendarSyncConfig = async () => {
+    setIsSavingCalendarConfig(true);
+    try {
+      const status = await window.electronAPI.calendarSync.saveConfig({
+        enabled: calendarSyncEnabled,
+        defaultCalendarId: calendarDefaultId.trim() || undefined,
+      });
+      setCalendarSyncEnabled(status.enabled);
+      setCalendarDefaultId(status.defaultCalendarId ?? '');
+      showSuccess(t('emailConfig.calendarSyncSaved'));
+    } catch (error) {
+      console.error('Error saving calendar sync config:', error);
+      showError(t('emailConfig.calendarSyncSaveError'));
+    } finally {
+      setIsSavingCalendarConfig(false);
+    }
+  };
+
+  const handleSyncUpcomingAppointments = async () => {
+    setIsSyncingUpcoming(true);
+    try {
+      const result = await window.electronAPI.calendarSync.syncUpcoming();
+      if (result.success) {
+        showSuccess(t('emailConfig.calendarSyncSuccess', { count: result.syncedCount ?? 0 }));
+      } else {
+        showError(t('emailConfig.calendarSyncError', { error: result.error || '' }));
+      }
+    } catch (error) {
+      console.error('Error syncing upcoming appointments:', error);
+      showError(t('emailConfig.calendarSyncError', { error: String(error) }));
+    } finally {
+      setIsSyncingUpcoming(false);
+    }
+  };
+
   const isProviderOAuth = selectedProvider === 'gmail' || selectedProvider === 'microsoft';
 
   return (
@@ -318,6 +362,73 @@ const EmailConfigView: React.FC = () => {
                   {t('email.disconnect')}
                 </Button>
               </Box>
+
+              {(emailProvider === 'gmail' || emailProvider === 'microsoft') && (
+                <Box sx={{ ...layoutSx.formGroup, mt: 2 }}>
+                  <Typography component="h4" sx={{ fontSize: '1rem', mb: 1 }}>
+                    {t('emailConfig.calendarSyncTitle')}
+                  </Typography>
+                  <p
+                    style={{
+                      color: 'var(--color-text-secondary)',
+                      fontSize: '0.9rem',
+                      marginBottom: '0.75rem',
+                    }}
+                  >
+                    {t('emailConfig.calendarSyncDescription')}
+                  </p>
+                  {!calendarConfigured && (
+                    <div className="email-config-status email-config-status--warning">
+                      {t('emailConfig.calendarSyncReconnectHint')}
+                    </div>
+                  )}
+                  <label className="email-signature-info-checkbox" style={{ marginTop: '0.75rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={calendarSyncEnabled}
+                      onChange={e => setCalendarSyncEnabled(e.target.checked)}
+                    />
+                    <span>{t('emailConfig.calendarSyncEnabled')}</span>
+                  </label>
+                  <Box sx={{ ...layoutSx.formGroup, mt: 1 }}>
+                    <label htmlFor="calendar-default-id">
+                      {t('emailConfig.calendarDefaultId')}
+                    </label>
+                    <Box
+                      component="input"
+                      id="calendar-default-id"
+                      sx={layoutSx.formControl}
+                      value={calendarDefaultId}
+                      onChange={e => setCalendarDefaultId(e.target.value)}
+                      placeholder={t('emailConfig.calendarDefaultIdPlaceholder')}
+                    />
+                  </Box>
+                  <Box sx={{ ...layoutSx.formActions, gap: 1.5, mt: 1.5 }}>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      color="secondary"
+                      onClick={handleSaveCalendarSyncConfig}
+                      disabled={isSavingCalendarConfig}
+                    >
+                      {isSavingCalendarConfig
+                        ? t('common.loading')
+                        : t('emailConfig.saveCalendarSync')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="contained"
+                      color="primary"
+                      onClick={handleSyncUpcomingAppointments}
+                      disabled={isSyncingUpcoming || !calendarConfigured}
+                    >
+                      {isSyncingUpcoming
+                        ? t('common.loading')
+                        : t('emailConfig.syncUpcomingAppointments')}
+                    </Button>
+                  </Box>
+                </Box>
+              )}
             </>
           ) : (
             <>

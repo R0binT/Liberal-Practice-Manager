@@ -1,0 +1,50 @@
+import { ipcMain } from 'electron';
+
+import { IPC_CHANNELS } from '../../config/constants';
+import { calendarSyncService } from '../../services/calendar/calendar-sync';
+import { ensureUnlocked } from '../../services/security';
+import { createErrorResponse } from '../../utils/errors';
+import { logger } from '../../utils/logger';
+
+export function registerCalendarHandlers(): void {
+  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_GET_STATUS, async () => {
+    ensureUnlocked();
+    return calendarSyncService.getStatus();
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.CALENDAR_SYNC_SAVE_CONFIG,
+    async (_event, input: { enabled: boolean; defaultCalendarId?: string }) => {
+      try {
+        ensureUnlocked();
+        calendarSyncService.saveConfig(input);
+        return await calendarSyncService.getStatus();
+      } catch (error) {
+        logger.error('Failed to save calendar sync config', error);
+        return createErrorResponse(error);
+      }
+    }
+  );
+
+  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_APPOINTMENT, async (_event, appointmentId: number) => {
+    try {
+      ensureUnlocked();
+      await calendarSyncService.syncAppointment(appointmentId);
+      return { success: true };
+    } catch (error) {
+      logger.error('Failed to sync appointment to calendar', error, { appointmentId });
+      return createErrorResponse(error);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_UPCOMING, async () => {
+    try {
+      ensureUnlocked();
+      const syncedCount = await calendarSyncService.syncUpcoming();
+      return { success: true, syncedCount };
+    } catch (error) {
+      logger.error('Failed to sync upcoming appointments', error);
+      return createErrorResponse(error);
+    }
+  });
+}

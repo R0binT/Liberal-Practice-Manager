@@ -7,6 +7,7 @@ import { ipcMain } from 'electron';
 import type { CreateBillingSessionInput, UpdateBillingSessionInput } from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
+import { calendarSyncService } from '../../services/calendar/calendar-sync';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
 import { logger } from '../../utils/logger';
@@ -20,6 +21,9 @@ export function registerBillingHandlers(): void {
         logger.info('Creating billing session', { patientId: session.patientId });
         const created = dbManager.createBillingSession(session);
         auditService.log('create', 'billing_session', created.id);
+        if (created.id) {
+          await calendarSyncService.syncAfterAppointmentMutation(created.id, 'upsert');
+        }
         return created;
       } catch (error) {
         logger.error('Failed to create billing session', error);
@@ -77,6 +81,7 @@ export function registerBillingHandlers(): void {
         logger.info('Updating billing session', { id });
         const updated = dbManager.updateBillingSession(id, session);
         auditService.log('update', 'billing_session', id);
+        await calendarSyncService.syncAfterAppointmentMutation(id, 'upsert');
         return updated;
       } catch (error) {
         logger.error('Failed to update billing session', error, { id });
@@ -91,6 +96,9 @@ export function registerBillingHandlers(): void {
       logger.info('Deleting billing session', { id });
       const result = dbManager.deleteBillingSession(id);
       auditService.log('delete', 'billing_session', id);
+      if (result) {
+        await calendarSyncService.syncAfterAppointmentMutation(id, 'delete');
+      }
       return result;
     } catch (error) {
       logger.error('Failed to delete billing session', error, { id });

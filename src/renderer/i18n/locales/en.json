@@ -597,7 +597,19 @@
     "signatureSettingSaveError": "Error saving preference",
     "customSignatureLabel": "Custom signature",
     "customSignaturePlaceholder": "Enter your signature (name, contact details, etc.)...",
-    "saveCustomSignature": "Save signature"
+    "saveCustomSignature": "Save signature",
+    "calendarSyncTitle": "Cloud Calendar Sync",
+    "calendarSyncDescription": "Use the same connected account to sync appointments to Google Calendar or Outlook Calendar.",
+    "calendarSyncReconnectHint": "Reconnect your account if calendar permissions were not granted.",
+    "calendarSyncEnabled": "Enable automatic calendar sync for appointment changes",
+    "calendarDefaultId": "Calendar ID (optional)",
+    "calendarDefaultIdPlaceholder": "Leave empty to use default calendar",
+    "saveCalendarSync": "Save calendar sync settings",
+    "syncUpcomingAppointments": "Sync upcoming appointments now",
+    "calendarSyncSaved": "Calendar sync settings saved",
+    "calendarSyncSaveError": "Failed to save calendar sync settings",
+    "calendarSyncSuccess": "Synced {{count}} upcoming appointment(s) to cloud calendar",
+    "calendarSyncError": "Calendar sync failed: {{error}}"
   },
   "gdpr": {
     "title": "GDPR Compliance",

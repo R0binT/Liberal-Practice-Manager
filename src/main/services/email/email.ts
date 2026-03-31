@@ -30,11 +30,11 @@ class EmailService {
     const transportConfig = this.createTransportConfig(config);
     this.currentEmail = config.email;
     this.currentProvider = config.provider;
-    this.transporter = nodemailer.createTransport(transportConfig);
+    this.transporter = nodemailer.createTransport(transportConfig as nodemailer.TransportOptions);
     logger.info('Email service configured', { provider: config.provider });
   }
 
-  private createTransportConfig(config: EmailConnectionConfig): nodemailer.TransportOptions {
+  private createTransportConfig(config: EmailConnectionConfig) {
     if (config.authType === 'appPassword') {
       if (config.provider === 'icloud') {
         return {

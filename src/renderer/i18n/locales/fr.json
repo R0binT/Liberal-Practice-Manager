@@ -597,7 +597,19 @@
     "signatureSettingSaveError": "Erreur lors de l'enregistrement de la préférence",
     "customSignatureLabel": "Signature personnalisée",
     "customSignaturePlaceholder": "Saisissez votre signature (nom, coordonnées, etc.)...",
-    "saveCustomSignature": "Enregistrer la signature"
+    "saveCustomSignature": "Enregistrer la signature",
+    "calendarSyncTitle": "Synchronisation agenda cloud",
+    "calendarSyncDescription": "Utilisez le même compte connecté pour synchroniser les rendez-vous vers Google Agenda ou Outlook Calendar.",
+    "calendarSyncReconnectHint": "Reconnectez votre compte si les permissions calendrier n'ont pas été accordées.",
+    "calendarSyncEnabled": "Activer la synchronisation automatique des changements de rendez-vous",
+    "calendarDefaultId": "Identifiant agenda (optionnel)",
+    "calendarDefaultIdPlaceholder": "Laisser vide pour utiliser l'agenda par défaut",
+    "saveCalendarSync": "Enregistrer les paramètres de synchro",
+    "syncUpcomingAppointments": "Synchroniser les rendez-vous à venir",
+    "calendarSyncSaved": "Paramètres de synchronisation agenda enregistrés",
+    "calendarSyncSaveError": "Échec de l'enregistrement des paramètres de synchronisation agenda",
+    "calendarSyncSuccess": "{{count}} rendez-vous à venir synchronisé(s)",
+    "calendarSyncError": "Échec de la synchronisation agenda : {{error}}"
   },
   "gdpr": {
     "title": "RGPD / Conformité",
