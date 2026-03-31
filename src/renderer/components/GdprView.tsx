@@ -182,6 +182,32 @@ const GdprView: React.FC = () => {
     { id: 'dpia', label: t('gdpr.tabs.dpia') },
     { id: 'ropa', label: t('gdpr.tabs.ropa') },
   ];
+  const tabIds: GdprTab[] = tabs.map(tab => tab.id);
+
+  const handleTabKeyDown =
+    (tabId: GdprTab) =>
+    (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+      const currentIndex = tabIds.indexOf(tabId);
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setActiveTab(tabIds[(currentIndex + 1) % tabIds.length]);
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setActiveTab(tabIds[(currentIndex - 1 + tabIds.length) % tabIds.length]);
+        return;
+      }
+      if (event.key === 'Home') {
+        event.preventDefault();
+        setActiveTab(tabIds[0]);
+        return;
+      }
+      if (event.key === 'End') {
+        event.preventDefault();
+        setActiveTab(tabIds[tabIds.length - 1]);
+      }
+    };
 
   return (
     <Box sx={layoutSx.viewShell}>
@@ -192,7 +218,7 @@ const GdprView: React.FC = () => {
       </Box>
 
       <Box sx={pageLayoutSx.gdprContainer}>
-        <Box sx={pageLayoutSx.gdprTabs}>
+        <Box sx={pageLayoutSx.gdprTabs} role="tablist" aria-label={t('gdpr.title')}>
           {tabs.map(tab => (
             <Box
               key={tab.id}
@@ -200,6 +226,12 @@ const GdprView: React.FC = () => {
               type="button"
               sx={[pageLayoutSx.gdprTab, activeTab === tab.id && pageLayoutSx.gdprTabActive]}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={handleTabKeyDown(tab.id)}
+              role="tab"
+              id={`gdpr-tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              aria-controls={`gdpr-panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
             >
               {tab.label}
             </Box>
@@ -208,7 +240,12 @@ const GdprView: React.FC = () => {
 
         {/* Privacy Policy Tab */}
         {activeTab === 'privacy' && (
-          <Box sx={pageLayoutSx.gdprSection}>
+          <Box
+            sx={pageLayoutSx.gdprSection}
+            role="tabpanel"
+            id="gdpr-panel-privacy"
+            aria-labelledby="gdpr-tab-privacy"
+          >
             <Box sx={pageLayoutSx.gdprPrivacyPolicy}>
               <Typography component="h4" sx={pageLayoutSx.gdprPrivacyPolicyH4}>
                 {t('gdpr.privacy.dataCollected.title')}
@@ -278,7 +315,12 @@ const GdprView: React.FC = () => {
 
         {/* Audit Log Tab */}
         {activeTab === 'audit' && (
-          <Box sx={pageLayoutSx.gdprSection}>
+          <Box
+            sx={pageLayoutSx.gdprSection}
+            role="tabpanel"
+            id="gdpr-panel-audit"
+            aria-labelledby="gdpr-tab-audit"
+          >
             <Typography
               component="p"
               sx={{ mb: 2, fontSize: '0.85rem', color: 'var(--text-secondary)' }}
@@ -382,7 +424,12 @@ const GdprView: React.FC = () => {
 
         {/* Retention Tab */}
         {activeTab === 'retention' && (
-          <Box sx={pageLayoutSx.gdprSection}>
+          <Box
+            sx={pageLayoutSx.gdprSection}
+            role="tabpanel"
+            id="gdpr-panel-retention"
+            aria-labelledby="gdpr-tab-retention"
+          >
             <Box sx={pageLayoutSx.gdprInfoCard}>{t('gdpr.retention.description')}</Box>
             <Box sx={pageLayoutSx.gdprRetentionSettings}>
               <Box sx={pageLayoutSx.gdprRetentionRow}>
@@ -497,7 +544,12 @@ const GdprView: React.FC = () => {
 
         {/* DPIA Tab */}
         {activeTab === 'dpia' && (
-          <Box sx={pageLayoutSx.gdprSection}>
+          <Box
+            sx={pageLayoutSx.gdprSection}
+            role="tabpanel"
+            id="gdpr-panel-dpia"
+            aria-labelledby="gdpr-tab-dpia"
+          >
             <Box sx={pageLayoutSx.gdprInfoCard}>{t('gdpr.dpia.description')}</Box>
             {dpia.lastUpdated && (
               <Typography
@@ -561,7 +613,12 @@ const GdprView: React.FC = () => {
 
         {/* ROPA Tab */}
         {activeTab === 'ropa' && (
-          <Box sx={pageLayoutSx.gdprSection}>
+          <Box
+            sx={pageLayoutSx.gdprSection}
+            role="tabpanel"
+            id="gdpr-panel-ropa"
+            aria-labelledby="gdpr-tab-ropa"
+          >
             <Box sx={pageLayoutSx.gdprInfoCard}>{t('gdpr.ropa.description')}</Box>
             {ropa.lastUpdated && (
               <Typography

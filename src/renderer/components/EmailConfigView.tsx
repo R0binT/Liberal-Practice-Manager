@@ -255,6 +255,22 @@ const EmailConfigView: React.FC = () => {
   const isProviderOAuth = selectedProvider === 'gmail' || selectedProvider === 'microsoft';
   const supportsCalendarSync =
     emailConnected && (emailProvider === 'gmail' || emailProvider === 'microsoft');
+  const templateTabs: ReadonlyArray<'invoice' | 'quote'> = ['invoice', 'quote'];
+
+  const handleTemplateTabsKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    const currentIndex = templateTabs.indexOf(activeTemplateTab);
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      const nextTab = templateTabs[(currentIndex + 1) % templateTabs.length];
+      setActiveTemplateTab(nextTab);
+      return;
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const prevTab = templateTabs[(currentIndex - 1 + templateTabs.length) % templateTabs.length];
+      setActiveTemplateTab(prevTab);
+    }
+  };
 
   return (
     <Box sx={layoutSx.viewShell}>
@@ -545,11 +561,17 @@ const EmailConfigView: React.FC = () => {
           >
             {t('emailConfig.templatesDescription')}
           </p>
-          <div className="email-config-tabs">
+          <div className="email-config-tabs" role="tablist" aria-label={t('emailConfig.templatesTitle')}>
             <button
               type="button"
               className={`email-config-tab ${activeTemplateTab === 'invoice' ? 'active' : ''}`}
               onClick={() => setActiveTemplateTab('invoice')}
+              onKeyDown={handleTemplateTabsKeyDown}
+              id="email-template-tab-invoice"
+              role="tab"
+              aria-selected={activeTemplateTab === 'invoice'}
+              aria-controls="email-template-panel-invoice"
+              tabIndex={activeTemplateTab === 'invoice' ? 0 : -1}
             >
               {t('emailConfig.invoiceTemplate')}
             </button>
@@ -557,6 +579,12 @@ const EmailConfigView: React.FC = () => {
               type="button"
               className={`email-config-tab ${activeTemplateTab === 'quote' ? 'active' : ''}`}
               onClick={() => setActiveTemplateTab('quote')}
+              onKeyDown={handleTemplateTabsKeyDown}
+              id="email-template-tab-quote"
+              role="tab"
+              aria-selected={activeTemplateTab === 'quote'}
+              aria-controls="email-template-panel-quote"
+              tabIndex={activeTemplateTab === 'quote' ? 0 : -1}
             >
               {t('emailConfig.quoteTemplate')}
             </button>
@@ -564,7 +592,12 @@ const EmailConfigView: React.FC = () => {
 
           {/* Invoice template */}
           {activeTemplateTab === 'invoice' && (
-            <div className="email-template-block">
+            <div
+              className="email-template-block"
+              id="email-template-panel-invoice"
+              role="tabpanel"
+              aria-labelledby="email-template-tab-invoice"
+            >
               <Box sx={layoutSx.formGroup}>
                 <label htmlFor="invoice-subject">
                   {t('email.subject')} ({t('emailConfig.invoiceLabel')})
@@ -604,7 +637,12 @@ const EmailConfigView: React.FC = () => {
 
           {/* Quote template */}
           {activeTemplateTab === 'quote' && (
-            <div className="email-template-block">
+            <div
+              className="email-template-block"
+              id="email-template-panel-quote"
+              role="tabpanel"
+              aria-labelledby="email-template-tab-quote"
+            >
               <Box sx={layoutSx.formGroup}>
                 <label htmlFor="quote-subject">
                   {t('email.subject')} ({t('emailConfig.quoteLabel')})
