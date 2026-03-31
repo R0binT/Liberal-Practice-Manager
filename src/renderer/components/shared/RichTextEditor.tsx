@@ -6,6 +6,7 @@ import React, { useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+import { sanitizeRecipientTopInfoHtml } from '../../utils/parseRecipientTopInfoHtml';
 
 interface RichTextEditorProps {
   id?: string;
@@ -31,19 +32,24 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
+    const safeValue = sanitizeRecipientTopInfoHtml(value);
     if (value === '') {
       if (el.innerHTML !== '') el.innerHTML = '';
       return;
     }
-    if (el.innerHTML === '' || el.textContent === '') {
-      el.innerHTML = value;
+    if (el.innerHTML !== safeValue) {
+      el.innerHTML = safeValue;
     }
   }, [value]);
 
   const handleInput = useCallback(() => {
     const el = editorRef.current;
     if (!el) return;
-    onChange(el.innerHTML);
+    const sanitizedHtml = sanitizeRecipientTopInfoHtml(el.innerHTML);
+    if (el.innerHTML !== sanitizedHtml) {
+      el.innerHTML = sanitizedHtml;
+    }
+    onChange(sanitizedHtml);
   }, [onChange]);
 
   const execCommand = useCallback(

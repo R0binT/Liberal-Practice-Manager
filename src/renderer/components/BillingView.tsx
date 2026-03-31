@@ -14,7 +14,10 @@ import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/t
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
-import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
+import {
+  parseRecipientTopInfoHtml,
+  sanitizeRecipientTopInfoHtml,
+} from '../utils/parseRecipientTopInfoHtml';
 
 import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
@@ -466,7 +469,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       patient || (createdPatientId ? patients.find(p => p.id === createdPatientId) : undefined);
 
     const recipientTopInfoSegments = recipientTopInfo.trim()
-      ? parseRecipientTopInfoHtml(recipientTopInfo)
+      ? parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo))
       : undefined;
 
     const billingInfo = {
@@ -647,6 +650,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   }, [patients, patientSearchQuery]);
 
   const filteredAppointments = getFilteredAppointments();
+  const recipientTopInfoPreviewLines = React.useMemo(
+    () => parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo)),
+    [recipientTopInfo]
+  );
   const selectedPatient = patients.find(p => p.id === selectedPatientId);
   const totalAmount = selectedSessions.reduce((sum, s) => sum + s.price, 0);
   const _totalDuration = selectedSessions.reduce((sum, s) => sum + s.duration, 0);
@@ -1168,12 +1175,21 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   {/* Right column: DESTINATAIRE */}
                   <Box sx={pageLayoutSx.invoicePreviewRecipient}>
                     <Box sx={pageLayoutSx.invoicePreviewSectionTitle}>{t('billing.recipient')}</Box>
-                    {recipientTopInfo.trim() && (
-                      <Box
-                        component="div"
-                        sx={pageLayoutSx.invoicePreviewRecipientTopInfo}
-                        dangerouslySetInnerHTML={{ __html: recipientTopInfo }}
-                      />
+                    {recipientTopInfoPreviewLines.length > 0 && (
+                      <Box component="div" sx={pageLayoutSx.invoicePreviewRecipientTopInfo}>
+                        {recipientTopInfoPreviewLines.map((line, lineIndex) => (
+                          <Box component="div" key={`recipient-top-info-${lineIndex}`}>
+                            {line.map((segment, segmentIndex) => (
+                              <Box
+                                component={segment.bold ? 'strong' : 'span'}
+                                key={`recipient-top-info-${lineIndex}-${segmentIndex}`}
+                              >
+                                {segment.text}
+                              </Box>
+                            ))}
+                          </Box>
+                        ))}
+                      </Box>
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (
                       <>

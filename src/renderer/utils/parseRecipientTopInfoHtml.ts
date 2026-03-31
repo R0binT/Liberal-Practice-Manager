@@ -70,3 +70,30 @@ export function parseRecipientTopInfoHtml(html: string): RecipientTopInfoSegment
 
   return lines;
 }
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+/** Keep only line breaks and bold formatting from rich text input. */
+export function sanitizeRecipientTopInfoHtml(html: string): string {
+  const lines = parseRecipientTopInfoHtml(html);
+  if (lines.length === 0) {
+    return '';
+  }
+  return lines
+    .map(line =>
+      line
+        .map(segment => {
+          const safeText = escapeHtml(segment.text);
+          return segment.bold ? `<strong>${safeText}</strong>` : safeText;
+        })
+        .join('')
+    )
+    .join('<br />');
+}
