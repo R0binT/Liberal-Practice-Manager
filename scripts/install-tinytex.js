@@ -86,6 +86,58 @@ async function getLatestReleaseUrl() {
 
 const RESOURCES_DIR = path.join(__dirname, '..', 'resources');
 const TINYTEX_DIR = path.join(RESOURCES_DIR, 'tinytex');
+const LEGACY_TINYYTEX_DIR = path.join(RESOURCES_DIR, 'tinyytex');
+
+function parseDownloadFileName(url) {
+  try {
+    const parsed = new URL(url);
+    const fromDisposition = parsed.searchParams.get('response-content-disposition');
+    if (fromDisposition) {
+      const fileNameMatch = fromDisposition.match(/filename\*?=(?:UTF-8'')?("?)([^";]+)\1/i);
+      if (fileNameMatch && fileNameMatch[2]) {
+        return decodeURIComponent(fileNameMatch[2]);
+      }
+    }
+    const pathnameName = path.basename(parsed.pathname);
+    if (pathnameName) {
+      return pathnameName;
+    }
+  } catch {
+    // Fall through to plain split fallback.
+  }
+  return url.split('/').pop() || 'tinytex-download';
+}
+
+function validateDownloadedArchive(archivePath) {
+  if (!fs.existsSync(archivePath)) {
+    throw new Error(`Archive introuvable: ${archivePath}`);
+  }
+  const stats = fs.statSync(archivePath);
+  if (stats.size < 1024) {
+    throw new Error(`Archive trop petite (${stats.size} octets), téléchargement probablement invalide`);
+  }
+  const fd = fs.openSync(archivePath, 'r');
+  try {
+    const header = Buffer.alloc(8);
+    fs.readSync(fd, header, 0, 8, 0);
+    const isZip = header[0] === 0x50 && header[1] === 0x4b;
+    const isGzip = header[0] === 0x1f && header[1] === 0x8b;
+    const isHtml =
+      (header[0] === 0x3c && header[1] === 0x21) || // <!DOCTYPE
+      (header[0] === 0x3c && header[1] === 0x68); // <h...
+    if (isHtml) {
+      throw new Error('Le fichier téléchargé ressemble à une page HTML (erreur/redirect GitHub)');
+    }
+    if (PLATFORM === 'win32' && !isZip) {
+      throw new Error('Archive invalide: un ZIP était attendu sous Windows');
+    }
+    if (PLATFORM !== 'win32' && !isGzip) {
+      throw new Error('Archive invalide: un TAR.GZ était attendu');
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
@@ -263,6 +315,10 @@ async function installTinyTeX() {
       fs.rmSync(TINYTEX_DIR, { recursive: true, force: true });
     }
   }
+  if (fs.existsSync(LEGACY_TINYYTEX_DIR) && !fs.existsSync(TINYTEX_DIR)) {
+    console.warn('⚠ Ancien dossier TinyTeX détecté: tinyytex. Migration vers tinytex...');
+    fs.renameSync(LEGACY_TINYYTEX_DIR, TINYTEX_DIR);
+  }
 
   // Essayer d'obtenir la dernière version depuis GitHub
   if (VERBOSE) {
@@ -293,17 +349,20 @@ async function installTinyTeX() {
     }
   }
 
-  const fileName = url.split('/').pop();
+  const fileName = parseDownloadFileName(url);
   const downloadPath = path.join(RESOURCES_DIR, fileName);
 
   try {
     // Download
     await downloadFile(url, downloadPath);
+    validateDownloadedArchive(downloadPath);
+    console.log(`✓ Archive validée: ${downloadPath}`);
     
     // Extract
     if (!fs.existsSync(TINYTEX_DIR)) {
       fs.mkdirSync(TINYTEX_DIR, { recursive: true });
     }
+    console.log(`Extraction vers: ${TINYTEX_DIR}`);
     extractArchive(downloadPath, TINYTEX_DIR);
     
     // Clean up downloaded file
