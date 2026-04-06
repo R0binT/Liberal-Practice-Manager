@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 
-/** Thrown by {@link ensureUnlocked}; stable text for IPC/renderer handling. */
+/** Thrown by {@link assertUnlockedMasterKey}; stable text for IPC/renderer handling. */
 export const APPLICATION_LOCKED_USER_MESSAGE =
   'Application is locked. Please unlock before continuing.';
 
@@ -22,7 +22,7 @@ export function isUnlocked(): boolean {
   return masterKey !== null;
 }
 
-export function ensureUnlocked(): void {
+export function assertUnlockedMasterKey(): void {
   if (!isUnlocked()) {
     throw new Error(APPLICATION_LOCKED_USER_MESSAGE);
   }

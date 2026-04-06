@@ -8,6 +8,9 @@ export const SESSION_IDLE_LOCK_MINUTES_KEY = 'session-idle-lock-minutes';
 /** Dispatched when the user changes the idle lock preference (same window). */
 export const SESSION_AUTO_LOCK_PREF_CHANGED = 'session-auto-lock-pref-changed';
 
+/** Dispatched when session-lock policy changes (e.g. migrate to app password, enable OS unlock). */
+export const SESSION_LOCK_POLICY_CHANGED = 'session-lock-policy-changed';
+
 export const SESSION_IDLE_LOCK_ALLOWED_MINUTES = [0, 5, 10, 15, 30, 60] as const;
 
 export type SessionIdleLockMinutes = (typeof SESSION_IDLE_LOCK_ALLOWED_MINUTES)[number];

@@ -10,6 +10,7 @@ import { dbManager } from '../data';
 
 import { clearMasterKey, setMasterKey } from './context';
 import { createMasterKey } from './crypto';
+import { clearSessionLockDisabledPreference } from './auth';
 import { enableOsUnlock, unlockWithOsVerification } from './os-unlock';
 
 const META_SECURITY_ENCRYPTED = 'security:encrypted';
@@ -65,11 +66,13 @@ export async function setupWithOsUnlockAndUnlock(reason: string): Promise<void> 
     // Force a real OS verification prompt for unlock.
     clearMasterKey();
     await unlockWithOsVerification(reason);
+    clearSessionLockDisabledPreference();
   } catch (error) {
     clearMasterKey();
     // Best-effort cleanup of partially written meta.
     dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_SECURITY_MASTER_KEY]);
     dbManager.setMetaValue(META_SECURITY_ENCRYPTED, 'false');
+    clearSessionLockDisabledPreference();
     throw error;
   }
 }

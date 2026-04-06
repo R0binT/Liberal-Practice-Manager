@@ -10,7 +10,7 @@ import { powerMonitor } from 'electron';
 import { IPC_CHANNELS } from '../../config/constants';
 import { logger } from '../../utils/logger';
 
-import { lockSecurity } from './auth';
+import { isSessionLockDisabled, lockSecurity } from './auth';
 import { isUnlocked } from './context';
 
 type WindowGetter = () => BrowserWindow | null;
@@ -38,6 +38,9 @@ const OS_LOCK_GRACE_AFTER_USER_UNLOCK_MS = 12_000;
  * Exposed for unit tests; powerMonitor wiring calls this.
  */
 export const performOsTriggeredSessionLock = (getWindow: WindowGetter, reason: string): void => {
+  if (isSessionLockDisabled()) {
+    return;
+  }
   if (Date.now() - lastUserInitiatedUnlockMs < OS_LOCK_GRACE_AFTER_USER_UNLOCK_MS) {
     logger.debug('Skipping OS-triggered session lock (grace after user unlock)', { reason });
     return;

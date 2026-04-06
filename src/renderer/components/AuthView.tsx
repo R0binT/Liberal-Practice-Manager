@@ -32,6 +32,9 @@ const mapAuthErrorMessage = (
   if (message.includes('APP_PASSWORD_REQUIRED')) {
     return t('auth.passwordRequired');
   }
+  if (message.includes('OS secure storage is not available')) {
+    return t('auth.setupWithoutSessionLockError');
+  }
   return t('auth.genericError');
 };
 
@@ -80,6 +83,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
   const [isActionPending, setIsActionPending] = useState<boolean>(false);
   const [isOsUnlockPending, setIsOsUnlockPending] = useState<boolean>(false);
   const [isOsSetupPending, setIsOsSetupPending] = useState<boolean>(false);
+  const [isOptionalSetupPending, setIsOptionalSetupPending] = useState<boolean>(false);
   const [unlockKeyFormat, setUnlockKeyFormat] = useState<UnlockKeyFormat | null>(null);
   const [unlockFormatLoadFailed, setUnlockFormatLoadFailed] = useState<boolean>(false);
   const [setupPassword, setSetupPassword] = useState<string>('');
@@ -183,6 +187,27 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     }
   };
 
+  const handleContinueWithoutSessionLockClick = async (): Promise<void> => {
+    if (isActionPending) return;
+    if (authStatus !== 'uninitialized') return;
+    setFormError('');
+    setIsOptionalSetupPending(true);
+    setIsActionPending(true);
+    try {
+      await window.electronAPI.auth.setupWithoutSessionLock();
+      setSetupPassword('');
+      setSetupPasswordConfirm('');
+      await onAuthStatusChange();
+      scheduleRefocusMainWindow();
+    } catch (error) {
+      console.error('Setup without session lock failed:', error);
+      setFormError(mapAuthErrorMessage(error, t));
+    } finally {
+      setIsOptionalSetupPending(false);
+      setIsActionPending(false);
+    }
+  };
+
   const handleUnlockClick = async (): Promise<void> => {
     if (isActionPending) return;
     if (authStatus !== 'locked') return;
@@ -271,6 +296,26 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
             {t('auth.setupDescription', { min: MIN_APP_PASSWORD_LENGTH })}
           </Typography>
 
+          <Typography sx={{ ...layoutSx.authCardProductTagline, mb: 2 }}>
+            {t('auth.setupWithoutSessionLockDescription')}
+          </Typography>
+          <Box sx={{ ...layoutSx.authCardActions, mb: 2 }}>
+            <Button
+              type="button"
+              variant="outlined"
+              color="secondary"
+              aria-label={t('auth.setupWithoutSessionLockButton')}
+              onClick={() => void handleContinueWithoutSessionLockClick()}
+              disabled={isActionPending}
+            >
+              {isOptionalSetupPending ? t('common.loading') : t('auth.setupWithoutSessionLockButton')}
+            </Button>
+          </Box>
+
+          <Typography component="p" sx={{ ...layoutSx.authCardProductTagline, mb: 1 }}>
+            {t('auth.passwordHint', { min: MIN_APP_PASSWORD_LENGTH })}
+          </Typography>
+
           <Box sx={layoutSx.formGroup}>
             <TextField
               id="auth-setup-password"
@@ -292,10 +337,6 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
               margin="none"
             />
           </Box>
-          <Typography sx={{ ...layoutSx.authCardProductTagline, mt: -1, mb: 2 }}>
-            {t('auth.passwordHint', { min: MIN_APP_PASSWORD_LENGTH })}
-          </Typography>
-
           <Box sx={layoutSx.formGroup}>
             <TextField
               id="auth-setup-password-confirm"

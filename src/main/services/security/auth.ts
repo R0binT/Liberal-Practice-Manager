@@ -14,6 +14,7 @@ import {
 
 const META_SECURITY_ENCRYPTED = 'security:encrypted';
 const META_SECURITY_MASTER_KEY = 'security:masterKey';
+const META_SESSION_LOCK_DISABLED = 'security:sessionLockDisabled';
 
 const MASTER_KEY_BYTES = 32;
 
@@ -35,6 +36,14 @@ function getStoredMasterKeyCiphertext(): string | undefined {
 
 function isEncryptionInitialized(): boolean {
   return dbManager.getMetaValue(META_SECURITY_ENCRYPTED) === 'true';
+}
+
+export function isSessionLockDisabled(): boolean {
+  return dbManager.getMetaValue(META_SESSION_LOCK_DISABLED) === 'true';
+}
+
+export function clearSessionLockDisabledPreference(): void {
+  dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_SESSION_LOCK_DISABLED]);
 }
 
 function encodeCiphertextForStorage(value: Buffer): string {
@@ -72,6 +81,13 @@ function persistPasswordWrappedMasterKey(masterKey: Buffer, password: string): v
   persistInnerPayloadBase64(wrapped.toString('base64'));
 }
 
+function persistRawMasterKey(masterKey: Buffer): void {
+  if (masterKey.length !== MASTER_KEY_BYTES) {
+    throw new Error('Invalid master key length.');
+  }
+  persistInnerPayloadBase64(masterKey.toString('base64'));
+}
+
 function loadMasterKeyFromStorage(appPassword?: string): Buffer {
   const inner = loadInnerPayloadBase64String();
   const decoded = Buffer.from(inner, 'base64');
@@ -88,11 +104,35 @@ function loadMasterKeyFromStorage(appPassword?: string): Buffer {
   throw new Error('Invalid master key storage format.');
 }
 
-export function getAuthStatus(): AuthStatus {
+function computeAuthStatus(): AuthStatus {
   if (!getStoredMasterKeyCiphertext() || !isEncryptionInitialized()) {
     return 'uninitialized';
   }
   return isUnlocked() ? 'unlocked' : 'locked';
+}
+
+export function tryAutoUnlockIfSessionLockDisabled(): void {
+  if (!isEncryptionInitialized() || !isSessionLockDisabled()) {
+    return;
+  }
+  if (isUnlocked()) {
+    return;
+  }
+  try {
+    loadAndSetMasterKey(undefined);
+  } catch {
+    /* safeStorage or corrupt DB — stay locked until user fixes storage */
+  }
+}
+
+function loadAndSetMasterKey(appPassword?: string): void {
+  const masterKey = loadMasterKeyFromStorage(appPassword);
+  setMasterKey(masterKey);
+}
+
+export function getAuthStatus(): AuthStatus {
+  tryAutoUnlockIfSessionLockDisabled();
+  return computeAuthStatus();
 }
 
 /**
@@ -119,7 +159,7 @@ export function getUnlockKeyFormat(): UnlockKeyFormat {
 }
 
 export async function setupSecurity(appPassword: string): Promise<void> {
-  if (getAuthStatus() !== 'uninitialized') {
+  if (computeAuthStatus() !== 'uninitialized') {
     throw new Error('Security has already been initialized.');
   }
   validateAppPasswordOrThrow(appPassword);
@@ -129,27 +169,55 @@ export async function setupSecurity(appPassword: string): Promise<void> {
     setMasterKey(masterKey);
     await dbManager.migrateSensitiveDataToEncrypted();
     dbManager.setMetaValue(META_SECURITY_ENCRYPTED, 'true');
+    clearSessionLockDisabledPreference();
   } catch (error) {
     clearMasterKey();
     dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_SECURITY_MASTER_KEY]);
     dbManager.setMetaValue(META_SECURITY_ENCRYPTED, 'false');
+    clearSessionLockDisabledPreference();
+    throw error;
+  }
+}
+
+/**
+ * Initializes encryption using OS secure storage only (no app password, no session lock).
+ * Data stays protected at rest by the platform keychain; the app does not require unlock steps.
+ */
+export async function setupSecurityWithoutSessionLock(): Promise<void> {
+  if (computeAuthStatus() !== 'uninitialized') {
+    throw new Error('Security has already been initialized.');
+  }
+  ensureSafeStorageAvailable();
+  const masterKey = createMasterKey();
+  try {
+    persistRawMasterKey(masterKey);
+    setMasterKey(masterKey);
+    await dbManager.migrateSensitiveDataToEncrypted();
+    dbManager.setMetaValue(META_SECURITY_ENCRYPTED, 'true');
+    dbManager.setMetaValue(META_SESSION_LOCK_DISABLED, 'true');
+  } catch (error) {
+    clearMasterKey();
+    dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_SECURITY_MASTER_KEY]);
+    dbManager.setMetaValue(META_SECURITY_ENCRYPTED, 'false');
+    clearSessionLockDisabledPreference();
     throw error;
   }
 }
 
 export function unlockSecurity(appPassword?: string): void {
-  const status = getAuthStatus();
-  if (status === 'uninitialized') {
+  if (computeAuthStatus() === 'uninitialized') {
     throw new Error('Security is not initialized yet.');
   }
   if (isUnlocked()) {
     return;
   }
-  const masterKey = loadMasterKeyFromStorage(appPassword);
-  setMasterKey(masterKey);
+  loadAndSetMasterKey(appPassword);
 }
 
 export function lockSecurity(): void {
+  if (isSessionLockDisabled()) {
+    return;
+  }
   clearMasterKey();
 }
 
@@ -169,6 +237,7 @@ export function migrateLegacyToAppPassword(appPassword: string): void {
     throw new Error('Master key is not loaded.');
   }
   persistPasswordWrappedMasterKey(masterKey, appPassword);
+  clearSessionLockDisabledPreference();
 }
 
 /**

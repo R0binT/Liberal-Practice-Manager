@@ -111,6 +111,7 @@ import PractitionerView from './components/PractitionerView';
 import {
   readSessionIdleLockMinutes,
   SESSION_AUTO_LOCK_PREF_CHANGED,
+  SESSION_LOCK_POLICY_CHANGED,
 } from './config/session-auto-lock';
 import { NotificationContext } from './contexts/NotificationContext';
 import { useNotification } from './hooks/useNotification';
@@ -182,6 +183,7 @@ function App() {
   const [showPatientEditModal, setShowPatientEditModal] = useState(false);
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [isSessionLockDisabled, setIsSessionLockDisabled] = useState<boolean>(false);
   const [isViewportNarrow, setIsViewportNarrow] = useState<boolean>(
     () => window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT
   );
@@ -206,6 +208,32 @@ function App() {
     };
     void run();
   }, [refreshAuthStatus]);
+
+  const refreshSessionLockDisabled = useCallback(async (): Promise<void> => {
+    if (authStatus !== 'unlocked') {
+      setIsSessionLockDisabled(false);
+      return;
+    }
+    try {
+      const disabled = await window.electronAPI.auth.isSessionLockDisabled();
+      setIsSessionLockDisabled(disabled);
+    } catch (error) {
+      console.error('Failed to read session lock preference:', error);
+      setIsSessionLockDisabled(false);
+    }
+  }, [authStatus]);
+
+  useEffect(() => {
+    void refreshSessionLockDisabled();
+  }, [refreshSessionLockDisabled]);
+
+  useEffect(() => {
+    const onPolicyChanged = (): void => {
+      void refreshSessionLockDisabled();
+    };
+    window.addEventListener(SESSION_LOCK_POLICY_CHANGED, onPolicyChanged);
+    return () => window.removeEventListener(SESSION_LOCK_POLICY_CHANGED, onPolicyChanged);
+  }, [refreshSessionLockDisabled]);
 
   const handleLockSession = useCallback(async () => {
     try {
@@ -247,7 +275,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (authStatus !== 'unlocked') {
+    if (authStatus !== 'unlocked' || isSessionLockDisabled) {
       return;
     }
     const THROTTLE_MS = 1000;
@@ -306,7 +334,7 @@ function App() {
       window.removeEventListener('wheel', onActivity, activityOptions);
       window.removeEventListener('touchstart', onActivity, activityOptions);
     };
-  }, [authStatus]);
+  }, [authStatus, isSessionLockDisabled]);
 
   useEffect(() => {
     showPatientEditModalRef.current = showPatientEditModal;
@@ -610,24 +638,26 @@ function App() {
             <Box sx={{ minHeight: 0, flex: 1, overflowY: 'auto' }}>
               <Navigation currentView={currentView} onNavigate={handleNavigate} />
             </Box>
-            <Box
-              sx={{
-                flexShrink: 0,
-                borderTop: '1px solid rgba(255,255,255,0.1)',
-                px: 2,
-                py: 2,
-              }}
-            >
-              <Button
-                type="button"
-                variant="text"
-                onClick={() => void handleLockSession()}
-                aria-label={t('auth.lockApp')}
-                sx={layoutSx.sidebarLockButton}
+            {!isSessionLockDisabled ? (
+              <Box
+                sx={{
+                  flexShrink: 0,
+                  borderTop: '1px solid rgba(255,255,255,0.1)',
+                  px: 2,
+                  py: 2,
+                }}
               >
-                {t('auth.lockApp')}
-              </Button>
-            </Box>
+                <Button
+                  type="button"
+                  variant="text"
+                  onClick={() => void handleLockSession()}
+                  aria-label={t('auth.lockApp')}
+                  sx={layoutSx.sidebarLockButton}
+                >
+                  {t('auth.lockApp')}
+                </Button>
+              </Box>
+            ) : null}
           </Box>
 
           <Box

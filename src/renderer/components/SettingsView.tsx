@@ -18,6 +18,7 @@ import {
 import {
   readSessionIdleLockMinutes,
   SESSION_IDLE_LOCK_ALLOWED_MINUTES,
+  SESSION_LOCK_POLICY_CHANGED,
   writeSessionIdleLockMinutes,
   type SessionIdleLockMinutes,
 } from '../config/session-auto-lock';
@@ -73,6 +74,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   const [lastSyncResult, setLastSyncResult] = useState<TriggerSyncResult | null>(null);
   const [syncResultMessage, setSyncResultMessage] = useState<string | null>(null);
   const [unlockKeyFormat, setUnlockKeyFormat] = useState<UnlockKeyFormat | null>(null);
+  const [isSessionLockDisabledPref, setIsSessionLockDisabledPref] = useState<boolean>(false);
   const [isAppPasswordLoading, setIsAppPasswordLoading] = useState<boolean>(true);
   const [migratePassword, setMigratePassword] = useState('');
   const [migratePasswordConfirm, setMigratePasswordConfirm] = useState('');
@@ -94,12 +96,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   const refreshUnlockKeyFormat = useCallback(async (): Promise<void> => {
     setIsAppPasswordLoading(true);
     try {
-      const format = await window.electronAPI.auth.getUnlockKeyFormat();
+      const [format, sessionLockDisabled] = await Promise.all([
+        window.electronAPI.auth.getUnlockKeyFormat(),
+        window.electronAPI.auth.isSessionLockDisabled(),
+      ]);
       setUnlockKeyFormat(format);
+      setIsSessionLockDisabledPref(sessionLockDisabled);
     } catch (error) {
       console.error('getUnlockKeyFormat:', error);
       showError(t('settings.appPassword.loadError'));
       setUnlockKeyFormat(null);
+      setIsSessionLockDisabledPref(false);
     } finally {
       setIsAppPasswordLoading(false);
     }
@@ -133,6 +140,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       await window.electronAPI.auth.enableOsUnlock();
       showSuccess(t('settings.osUnlock.enableSuccess'));
       await refreshOsUnlockUi();
+      window.dispatchEvent(new CustomEvent(SESSION_LOCK_POLICY_CHANGED));
     } catch (error) {
       console.error('enableOsUnlock:', error);
       showError(t('settings.osUnlock.enableError'));
@@ -173,6 +181,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
       setMigratePasswordConfirm('');
       showSuccess(t('settings.appPassword.migrateSuccess'));
       await refreshUnlockKeyFormat();
+      window.dispatchEvent(new CustomEvent(SESSION_LOCK_POLICY_CHANGED));
     } catch (error) {
       console.error('migrateToAppPassword:', error);
       showError(t('settings.appPassword.migrateError'));
@@ -673,13 +682,24 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           ) : unlockKeyFormat === 'legacy' ? (
             <>
               <Typography component="p" sx={layoutSx.settingsLabel}>
-                {t('settings.appPassword.legacyBadge')}
+                {isSessionLockDisabledPref
+                  ? t('settings.appPassword.optionalBadge')
+                  : t('settings.appPassword.legacyBadge')}
               </Typography>
+              {isSessionLockDisabledPref ? (
+                <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
+                  {t('settings.appPassword.optionalDescription')}
+                </Typography>
+              ) : null}
               <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
-                {t('settings.appPassword.migrateTitle')}
+                {isSessionLockDisabledPref
+                  ? t('settings.appPassword.optionalMigrateTitle')
+                  : t('settings.appPassword.migrateTitle')}
               </Typography>
               <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.appPassword.migrateDescription')}
+                {isSessionLockDisabledPref
+                  ? t('settings.appPassword.optionalMigrateDescription')
+                  : t('settings.appPassword.migrateDescription')}
               </Typography>
               <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
                 <Box sx={layoutSx.formGroup}>
@@ -793,33 +813,41 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
           <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
             {t('settings.sessionLock.title')}
           </Typography>
-          <Typography component="p" sx={layoutSx.settingsDescription}>
-            {t('settings.sessionLock.description')}
-          </Typography>
-          <Box sx={layoutSx.settingsItem}>
-            <Box sx={layoutSx.settingsItemContent}>
-              <Typography
-                component="label"
-                htmlFor="session-idle-lock-select"
-                sx={layoutSx.settingsLabel}
-              >
-                {t('settings.sessionLock.idleLabel')}
-              </Typography>
+          {isSessionLockDisabledPref ? (
+            <Typography component="p" sx={layoutSx.settingsDescription}>
+              {t('settings.sessionLock.optionalModeNote')}
+            </Typography>
+          ) : (
+            <>
               <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.sessionLock.idleHint')}
+                {t('settings.sessionLock.description')}
               </Typography>
-            </Box>
-            <Box sx={layoutSx.settingsItemControl}>
-              <FormSelect
-                id="session-idle-lock-select"
-                name="session-idle-lock-minutes"
-                value={String(idleLockMinutes)}
-                onChange={event => handleIdleLockChange(event.target.value)}
-                options={idleLockSelectOptions}
-                aria-label={t('settings.sessionLock.idleSelectAria')}
-              />
-            </Box>
-          </Box>
+              <Box sx={layoutSx.settingsItem}>
+                <Box sx={layoutSx.settingsItemContent}>
+                  <Typography
+                    component="label"
+                    htmlFor="session-idle-lock-select"
+                    sx={layoutSx.settingsLabel}
+                  >
+                    {t('settings.sessionLock.idleLabel')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('settings.sessionLock.idleHint')}
+                  </Typography>
+                </Box>
+                <Box sx={layoutSx.settingsItemControl}>
+                  <FormSelect
+                    id="session-idle-lock-select"
+                    name="session-idle-lock-minutes"
+                    value={String(idleLockMinutes)}
+                    onChange={event => handleIdleLockChange(event.target.value)}
+                    options={idleLockSelectOptions}
+                    aria-label={t('settings.sessionLock.idleSelectAria')}
+                  />
+                </Box>
+              </Box>
+            </>
+          )}
         </Box>
 
         {!isAppPasswordLoading &&

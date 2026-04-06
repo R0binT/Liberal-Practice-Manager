@@ -6,9 +6,11 @@ import {
   changeAppPassword,
   getAuthStatus,
   getUnlockKeyFormat,
+  isSessionLockDisabled,
   lockSecurity,
   migrateLegacyToAppPassword,
   setupSecurity,
+  setupSecurityWithoutSessionLock,
   unlockSecurity,
 } from '../../services/security/auth';
 import { markUserInitiatedUnlockGraceWindow } from '../../services/security/os-session-lock';
@@ -59,6 +61,23 @@ export function registerAuthHandlers(): void {
       await setupSecurity(appPassword);
     } catch (error) {
       logger.error('Failed to setup app security', error);
+      throw error;
+    }
+    markUserInitiatedUnlockGraceWindow();
+    notifyRendererAuthStatus(event.sender);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.AUTH_IS_SESSION_LOCK_DISABLED, async () => {
+    await dbManager.ensureInitialized();
+    return isSessionLockDisabled();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK, async event => {
+    await dbManager.ensureInitialized();
+    try {
+      await setupSecurityWithoutSessionLock();
+    } catch (error) {
+      logger.error('Failed setup without session lock', error);
       throw error;
     }
     markUserInitiatedUnlockGraceWindow();

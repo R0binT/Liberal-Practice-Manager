@@ -1,9 +1,17 @@
+import { assertUnlockedMasterKey } from './context';
+import { tryAutoUnlockIfSessionLockDisabled } from './auth';
+
 export {
   APPLICATION_LOCKED_USER_MESSAGE,
-  ensureUnlocked,
+  assertUnlockedMasterKey,
   isApplicationLockedError,
   isUnlocked,
 } from './context';
+
+export function ensureUnlocked(): void {
+  tryAutoUnlockIfSessionLockDisabled();
+  assertUnlockedMasterKey();
+}
 export {
   decryptOptionalText,
   decryptText,
@@ -16,10 +24,13 @@ export {
   changeAppPassword,
   getAuthStatus,
   getUnlockKeyFormat,
+  isSessionLockDisabled,
   lockSecurity,
   migrateLegacyToAppPassword,
   MIN_APP_PASSWORD_LENGTH,
   setupSecurity,
+  setupSecurityWithoutSessionLock,
+  tryAutoUnlockIfSessionLockDisabled,
   unlockSecurity,
   validateAppPasswordOrThrow,
   type AuthStatus,

@@ -58,7 +58,9 @@ interface ElectronAPI {
     getStatus: () => Promise<AuthStatus>;
     getUnlockKeyFormat: () => Promise<UnlockKeyFormat>;
     setup: (appPassword: string) => Promise<void>;
+    setupWithoutSessionLock: () => Promise<void>;
     setupWithOsUnlock: (reason: string) => Promise<void>;
+    isSessionLockDisabled: () => Promise<boolean>;
     unlock: (appPassword?: string) => Promise<void>;
     lock: () => Promise<void>;
     migrateToAppPassword: (appPassword: string) => Promise<void>;
@@ -223,8 +225,11 @@ const electronAPI: ElectronAPI = {
     getStatus: () => ipcRenderer.invoke('auth:getStatus'),
     getUnlockKeyFormat: () => ipcRenderer.invoke('auth:getUnlockKeyFormat'),
     setup: (appPassword: string) => ipcRenderer.invoke('auth:setup', appPassword),
+    setupWithoutSessionLock: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK),
     setupWithOsUnlock: (reason: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITH_OS_UNLOCK, reason),
+    isSessionLockDisabled: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_IS_SESSION_LOCK_DISABLED),
     unlock: (appPassword?: string) => ipcRenderer.invoke('auth:unlock', appPassword),
     lock: () => ipcRenderer.invoke('auth:lock'),
     migrateToAppPassword: (appPassword: string) =>
