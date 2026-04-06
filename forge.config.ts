@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerWix } from '@electron-forge/maker-wix';
@@ -11,6 +12,12 @@ import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 const config: ForgeConfig = {
+  hooks: {
+    preStart: async () => {
+      // Forge's "Preparing native dependencies" can rebuild for system Node; re-align to Electron ABI.
+      execSync('npm run rebuild:electron', { stdio: 'inherit' });
+    },
+  },
   packagerConfig: {
     asar: true,
     // arch will be specified via command line for Windows builds
