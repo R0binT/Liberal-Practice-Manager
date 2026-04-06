@@ -308,7 +308,9 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
               onClick={() => void handleContinueWithoutSessionLockClick()}
               disabled={isActionPending}
             >
-              {isOptionalSetupPending ? t('common.loading') : t('auth.setupWithoutSessionLockButton')}
+              {isOptionalSetupPending
+                ? t('common.loading')
+                : t('auth.setupWithoutSessionLockButton')}
             </Button>
           </Box>
 

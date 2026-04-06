@@ -225,8 +225,7 @@ const electronAPI: ElectronAPI = {
     getStatus: () => ipcRenderer.invoke('auth:getStatus'),
     getUnlockKeyFormat: () => ipcRenderer.invoke('auth:getUnlockKeyFormat'),
     setup: (appPassword: string) => ipcRenderer.invoke('auth:setup', appPassword),
-    setupWithoutSessionLock: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK),
+    setupWithoutSessionLock: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK),
     setupWithOsUnlock: (reason: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.AUTH_SETUP_WITH_OS_UNLOCK, reason),
     isSessionLockDisabled: () => ipcRenderer.invoke(IPC_CHANNELS.AUTH_IS_SESSION_LOCK_DISABLED),

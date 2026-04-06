@@ -85,11 +85,21 @@ class DatabaseManager {
       return this.initializePromise;
     }
     this.initializePromise = (async () => {
-      await this.initialize();
-      const { bootstrapLegacyDatabaseSecurityIfNeeded } = await import(
-        '../security/legacy-database-security-bootstrap'
-      );
-      await bootstrapLegacyDatabaseSecurityIfNeeded();
+      try {
+        await this.initialize();
+        const { bootstrapLegacyDatabaseSecurityIfNeeded } =
+          await import('../security/legacy-database-security-bootstrap');
+        await bootstrapLegacyDatabaseSecurityIfNeeded();
+      } catch (error) {
+        // If SQLite opened but legacy security bootstrap fails (e.g. transient keychain),
+        // clear `db` so the next `ensureInitialized()` retries bootstrap instead of
+        // returning early while auth remains uninitialized.
+        if (this.db) {
+          this.db.close();
+          this.db = null;
+        }
+        throw error;
+      }
     })();
     try {
       await this.initializePromise;

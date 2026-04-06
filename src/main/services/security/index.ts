@@ -1,5 +1,5 @@
-import { assertUnlockedMasterKey } from './context';
 import { tryAutoUnlockIfSessionLockDisabled } from './auth';
+import { assertUnlockedMasterKey } from './context';
 
 export {
   APPLICATION_LOCKED_USER_MESSAGE,

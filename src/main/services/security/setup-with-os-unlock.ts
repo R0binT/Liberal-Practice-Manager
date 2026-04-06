@@ -8,9 +8,9 @@ import { safeStorage } from 'electron';
 
 import { dbManager } from '../data';
 
+import { clearSessionLockDisabledPreference } from './auth';
 import { clearMasterKey, setMasterKey } from './context';
 import { createMasterKey } from './crypto';
-import { clearSessionLockDisabledPreference } from './auth';
 import { enableOsUnlock, unlockWithOsVerification } from './os-unlock';
 
 const META_SECURITY_ENCRYPTED = 'security:encrypted';
