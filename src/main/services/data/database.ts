@@ -84,7 +84,13 @@ class DatabaseManager {
     if (this.initializePromise) {
       return this.initializePromise;
     }
-    this.initializePromise = this.initialize();
+    this.initializePromise = (async () => {
+      await this.initialize();
+      const { bootstrapLegacyDatabaseSecurityIfNeeded } = await import(
+        '../security/legacy-database-security-bootstrap'
+      );
+      await bootstrapLegacyDatabaseSecurityIfNeeded();
+    })();
     try {
       await this.initializePromise;
     } finally {
@@ -1213,6 +1219,33 @@ class DatabaseManager {
 
   setMetaValue(key: string, value: string): void {
     this.setMeta(key, value);
+  }
+
+  /**
+   * Row counts / practitioner row only — no decryption. Used when upgrading DBs that
+   * existed before app security was initialized.
+   */
+  hasMeaningfulUserDataBeforeSecurityInit(): boolean {
+    const db = this.getDb();
+    const aggregate = db
+      .prepare(
+        `SELECT
+          (SELECT COUNT(*) FROM patients) +
+          (SELECT COUNT(*) FROM billing_sessions) +
+          (SELECT COUNT(*) FROM invoices) +
+          (SELECT COUNT(*) FROM quotes) +
+          (SELECT COUNT(*) FROM calendar_event_mappings) AS total`
+      )
+      .get() as { total: number };
+    if (aggregate.total > 0) {
+      return true;
+    }
+    const practitioner = db
+      .prepare(
+        `SELECT 1 AS ok FROM practitioner WHERE id = 1 AND name IS NOT NULL AND TRIM(name) != '' LIMIT 1`
+      )
+      .get() as { ok: number } | undefined;
+    return practitioner !== undefined;
   }
 
   // --- Raw SQL helpers ---
