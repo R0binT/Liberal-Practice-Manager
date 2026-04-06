@@ -4,4 +4,9 @@
  * This module exports data import functions from various sources
  */
 
-export { importPatientsFromCSV, importAppointmentsFromCSV } from './doctolib';
+export {
+  importPatientsFromCSV,
+  importAppointmentsFromCSV,
+  getDoctolibAppointmentImportCutoffDate,
+  isAppointmentDateInDoctolibImportWindow,
+} from './doctolib';

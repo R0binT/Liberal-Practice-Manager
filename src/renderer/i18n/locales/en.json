@@ -434,7 +434,7 @@
       "description": "Import your patients and appointments from CSV files exported by Doctolib.",
       "importPatients": "Import patients (CSV)",
       "importAppointments": "Import appointments (CSV)",
-      "importOrderHint": "Import patients first, then appointments. Appointments will be automatically matched to patients by name."
+      "importOrderHint": "Import patients first, then appointments. Appointments will be automatically matched to patients by name. Only the previous calendar month and later dates are imported or compared when detecting removals."
     },
     "sync": {
       "title": "Synchronization",
@@ -486,7 +486,8 @@
         "choiceDelete": "To delete",
         "validateDelete": "Delete {{count}} selected",
         "done": "Done",
-        "deletedSuccess": "{{count}} appointment(s) deleted"
+        "deletedSuccess": "{{count}} appointment(s) deleted",
+        "deleteFailed": "Could not delete {{count}} appointment(s). They may have already been removed, or the database rejected the change. Close this dialog and try again if needed."
       },
       "noPatientsToImport": "No patients to import",
       "noPatientsImportedOrUpdated": "No patients imported or updated",

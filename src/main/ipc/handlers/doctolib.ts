@@ -16,7 +16,11 @@ import type {
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
-import { importPatientsFromCSV, importAppointmentsFromCSV } from '../../services/import';
+import {
+  importPatientsFromCSV,
+  importAppointmentsFromCSV,
+  isAppointmentDateInDoctolibImportWindow,
+} from '../../services/import';
 import { ensureUnlocked } from '../../services/security';
 import { getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
@@ -235,6 +239,9 @@ export function registerDoctolibHandlers(): void {
 
       // Snapshot existing sessions BEFORE import to detect ones missing from import
       const existingSessionsBefore = dbManager.getAllBillingSessions();
+      const existingInImportWindow = existingSessionsBefore.filter(
+        s => s.date && isAppointmentDateInDoctolibImportWindow(s.date)
+      );
       const TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes, same as findBillingSessionByPatientAndDate
       const importedMatchKey = (patientId: number, dateStr: string) => {
         const t = new Date(dateStr).getTime();
@@ -300,15 +307,25 @@ export function registerDoctolibHandlers(): void {
         }
       }
 
-      // Sessions that existed before import but had no matching row in the CSV
-      const missingFromImport: MissingAppointmentFromImport[] = existingSessionsBefore
+      // Sessions in the sync window that existed before import but had no matching row in the CSV
+      const toNumericSessionId = (raw: number | bigint | undefined): number | undefined => {
+        if (raw === undefined) {
+          return undefined;
+        }
+        const n = typeof raw === 'bigint' ? Number(raw) : raw;
+        return Number.isFinite(n) && n > 0 ? n : undefined;
+      };
+      const missingFromImport: MissingAppointmentFromImport[] = existingInImportWindow
         .filter(s => {
-          if (!s.id) return false;
+          const id = toNumericSessionId(s.id);
+          if (id === undefined) {
+            return false;
+          }
           const key = importedMatchKey(s.patientId, s.date);
           return !matchedKeys.has(key);
         })
         .map(s => ({
-          id: s.id!,
+          id: toNumericSessionId(s.id)!,
           patientId: s.patientId,
           date: s.date,
           duration: s.duration,

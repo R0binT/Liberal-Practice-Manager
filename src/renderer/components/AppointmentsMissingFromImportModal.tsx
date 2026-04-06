@@ -11,7 +11,7 @@ type Choice = 'keep' | 'delete';
 interface AppointmentsMissingFromImportModalProps {
   isOpen: boolean;
   appointments: MissingAppointmentFromImport[];
-  onConfirm: (idsToDelete: number[]) => void;
+  onConfirm: (idsToDelete: number[]) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -35,6 +35,7 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
 }) => {
   const { t } = useTranslation();
   const [choices, setChoices] = useState<Record<number, Choice>>({});
+  const [isApplying, setIsApplying] = useState(false);
 
   useEffect(() => {
     if (isOpen && appointments.length > 0) {
@@ -43,6 +44,7 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
         initial[a.id] = 'keep';
       });
       setChoices(initial);
+      setIsApplying(false);
     }
   }, [isOpen, appointments]);
 
@@ -56,34 +58,53 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
     setChoices(prev => ({ ...prev, [id]: choice }));
   };
 
-  const handleValidate = () => {
+  const handleValidate = async () => {
     if (deleteCount > 0) {
-      onConfirm(idsToDelete);
-    } else {
-      onClose();
+      setIsApplying(true);
+      try {
+        await Promise.resolve(onConfirm(idsToDelete));
+      } finally {
+        setIsApplying(false);
+      }
+      return;
     }
+    onClose();
   };
 
   if (!isOpen || appointments.length === 0) {
     return null;
   }
 
+  const handleDialogClose = () => {
+    if (isApplying) {
+      return;
+    }
+    onClose();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleDialogClose}
       title={t('settings.import.missingAppointments.title')}
       maxWidth="560px"
       footer={
         <>
-          <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
+          <Button
+            type="button"
+            variant="outlined"
+            color="secondary"
+            onClick={onClose}
+            disabled={isApplying}
+          >
             {t('common.cancel')}
           </Button>
           <Button
             type="button"
             variant="contained"
             color={deleteCount > 0 ? 'error' : 'primary'}
-            onClick={handleValidate}
+            onClick={() => void handleValidate()}
+            disabled={isApplying}
           >
             {deleteCount > 0
               ? t('settings.import.missingAppointments.validateDelete', { count: deleteCount })
@@ -172,6 +193,7 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
                   variant={choice === 'keep' ? 'contained' : 'outlined'}
                   color={choice === 'keep' ? 'primary' : 'secondary'}
                   onClick={() => setChoice(apt.id, 'keep')}
+                  disabled={isApplying}
                   sx={{ fontSize: '0.85rem', py: 0.5, px: 0.75 }}
                 >
                   {t('settings.import.missingAppointments.keep')}
@@ -181,6 +203,7 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
                   variant={choice === 'delete' ? 'contained' : 'outlined'}
                   color={choice === 'delete' ? 'error' : 'secondary'}
                   onClick={() => setChoice(apt.id, 'delete')}
+                  disabled={isApplying}
                   sx={{ fontSize: '0.85rem', py: 0.5, px: 0.75 }}
                 >
                   {t('settings.import.missingAppointments.delete')}

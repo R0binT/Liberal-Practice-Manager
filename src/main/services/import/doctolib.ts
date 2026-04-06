@@ -6,6 +6,30 @@ interface CSVRow {
 }
 
 /**
+ * Start of the previous calendar month in local time. Doctolib appointment sync only
+ * imports and reconciles rows from that instant onward (current month, future, and
+ * the full previous month as a buffer).
+ */
+export function getDoctolibAppointmentImportCutoffDate(reference: Date = new Date()): Date {
+  const y = reference.getFullYear();
+  const m = reference.getMonth();
+  const prevMonth = m === 0 ? 11 : m - 1;
+  const prevYear = m === 0 ? y - 1 : y;
+  return new Date(prevYear, prevMonth, 1, 0, 0, 0, 0);
+}
+
+export function isAppointmentDateInDoctolibImportWindow(
+  dateIso: string,
+  reference: Date = new Date()
+): boolean {
+  const t = new Date(dateIso).getTime();
+  if (Number.isNaN(t)) {
+    return false;
+  }
+  return t >= getDoctolibAppointmentImportCutoffDate(reference).getTime();
+}
+
+/**
  * Parse CSV file content into rows
  */
 function parseCSV(content: string): CSVRow[] {
@@ -489,10 +513,13 @@ export function importAppointmentsFromCSV(
     appointments.push(appointment);
   }
 
-  console.log(
-    `Import summary: ${matchedCount} matched, ${skippedCount} skipped, ${appointments.length} appointments created`
+  const appointmentsInWindow = appointments.filter(a =>
+    isAppointmentDateInDoctolibImportWindow(a.date)
   );
-  return appointments;
+  console.log(
+    `Import summary: ${matchedCount} matched, ${skippedCount} skipped, ${appointments.length} parsed, ${appointmentsInWindow.length} in sync window (previous month onward)`
+  );
+  return appointmentsInWindow;
 }
 
 /**

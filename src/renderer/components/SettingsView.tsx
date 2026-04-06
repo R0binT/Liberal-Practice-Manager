@@ -583,20 +583,34 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
 
   const handleMissingAppointmentsConfirm = async (idsToDelete: number[]) => {
     try {
-      for (const id of idsToDelete) {
-        await window.electronAPI.billing.delete(id);
+      const failedIds: number[] = [];
+      for (const rawId of idsToDelete) {
+        const id = typeof rawId === 'number' ? rawId : Number(rawId);
+        if (!Number.isFinite(id)) {
+          failedIds.push(rawId as number);
+          continue;
+        }
+        const deleted = await window.electronAPI.billing.delete(id);
+        if (deleted !== true) {
+          failedIds.push(id);
+        }
+      }
+      if (failedIds.length > 0) {
+        showError(
+          t('settings.import.missingAppointments.deleteFailed', { count: failedIds.length })
+        );
+        return;
       }
       if (idsToDelete.length > 0) {
         showSuccess(
           t('settings.import.missingAppointments.deletedSuccess', { count: idsToDelete.length })
         );
       }
+      setMissingAppointments([]);
+      setShowMissingAppointmentsModal(false);
     } catch (error) {
       console.error('Error deleting missing appointments:', error);
       showError(t('settings.data.importError', { error: t('settings.import.unknownError') }));
-    } finally {
-      setMissingAppointments([]);
-      setShowMissingAppointmentsModal(false);
     }
   };
 

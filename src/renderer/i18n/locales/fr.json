@@ -434,7 +434,7 @@
       "description": "Importez vos patients et rendez-vous depuis des fichiers CSV exportés par Doctolib.",
       "importPatients": "Importer les patients (CSV)",
       "importAppointments": "Importer les rendez-vous (CSV)",
-      "importOrderHint": "Importez d'abord les patients, puis les rendez-vous. Les rendez-vous seront automatiquement associés aux patients par nom."
+      "importOrderHint": "Importez d'abord les patients, puis les rendez-vous. Les rendez-vous seront automatiquement associés aux patients par nom. Seuls le mois civil précédent et les dates plus récentes sont importés ou pris en compte pour proposer des suppressions."
     },
     "sync": {
       "title": "Synchronisation",
@@ -486,7 +486,8 @@
         "choiceDelete": "À supprimer",
         "validateDelete": "Supprimer les {{count}} sélectionné(s)",
         "done": "Terminer",
-        "deletedSuccess": "{{count}} rendez-vous supprimé(s)"
+        "deletedSuccess": "{{count}} rendez-vous supprimé(s)",
+        "deleteFailed": "Impossible de supprimer {{count}} rendez-vous. Ils ont peut-être déjà été supprimés, ou la base a refusé l'opération. Fermez cette fenêtre et réessayez si nécessaire."
       },
       "noPatientsToImport": "Aucun patient à importer",
       "noPatientsImportedOrUpdated": "Aucun patient importé ou mis à jour",
