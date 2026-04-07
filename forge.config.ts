@@ -28,19 +28,9 @@ const config: ForgeConfig = {
       'scripts/windows-user-consent.ps1',
       'resources/tinytex',
     ],
-    // Performance optimizations
-    // Note: asarUnpack removed as it's not a valid option in current Electron Forge version
-    // Note: The Vite plugin sets ignore automatically, but we keep essential ignores
-    ignore: [
-      /^\/\.vscode/,
-      /^\/\.git/,
-      /^\/node_modules\/\.cache/,
-      /^\/\.env/,
-      /^\/README.*\.md/,
-      /^\/\.gitignore/,
-      /^\/\.github/,
-      /^\/doctolib/,
-    ],
+    // Do not set packagerConfig.ignore here: @electron-forge/plugin-vite injects a function
+    // that only ships the Vite output under `.vite/`. A custom ignore array replaces that and
+    // bloats the packaged app (Forge prints a warning when ignore is a non-function).
   },
   makers: [
     {
