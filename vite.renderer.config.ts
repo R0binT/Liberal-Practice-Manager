@@ -40,6 +40,9 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@': path.resolve(__dirname, 'src/renderer'),
+      // Use workspace source so dev does not depend on a stale packages/shared/dist
+      // after adding exports (missing exports → undefined → white screen at runtime).
+      '@practice-manager/shared': path.resolve(__dirname, 'packages/shared/src/index.ts'),
     },
   },
   optimizeDeps: {
