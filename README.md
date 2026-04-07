@@ -6,6 +6,8 @@
 
 Desktop application for managing a liberal practice: patients, appointments, invoices and quotes, with PDF generation, email sending, and GDPR compliance.
 
+This repository is an **npm workspace** monorepo: the Electron app lives under `src/`, shared types and SQLite schema live in [`packages/shared`](packages/shared/) (`@practice-manager/shared`), and an optional React Native (Expo) client lives in [`packages/mobile`](packages/mobile/). See [README-MONOREPO.md](README-MONOREPO.md) for mobile setup and shared-package usage.
+
 ## What's new
 
 Recent updates focused on security hardening, performance improvements, and UX/accessibility:
@@ -47,6 +49,7 @@ Data is stored locally in a SQLite database (`facturation.db` in the app's user 
 
 - **Electron** — Desktop app (main + preload + renderer processes).
 - **React** — UI (components, lazy-loaded views, i18next for translations).
+- **MUI (Material UI)** and **Tailwind CSS** — Component library and utility-first styling.
 - **TypeScript** — Typing across the project.
 - **Vite** — Build (main, preload, renderer) via Electron Forge (Vite plugin).
 - **Native modules** — `better-sqlite3` and `keytar` are rebuilt for Electron on install. Packaged builds use Electron Forge’s **auto-unpack natives** plugin so `.node` binaries load correctly from the ASAR bundle.
@@ -70,7 +73,7 @@ npm install
 npm start
 ```
 
-The `postinstall` script automatically rebuilds `better-sqlite3` for Electron and installs TinyTeX for LaTeX PDF generation.
+The `postinstall` script builds `@practice-manager/shared`, rebuilds `better-sqlite3` for Electron, and installs TinyTeX for LaTeX PDF generation.
 
 ## Environment variables
 
@@ -79,6 +82,8 @@ Copy `.env.example` to `.env` at the repository root:
 ```bash
 cp .env.example .env
 ```
+
+On Windows PowerShell: `Copy-Item .env.example .env`
 
 Only **OAuth2** providers need keys in `.env`. **iCloud**, **Yahoo**, and **AOL** use passwords generated in the provider’s account settings and typed in the app (see the guides below).
 
@@ -128,6 +133,10 @@ Details for each key and how to obtain it are in the provider documents linked a
 | `npm run test:ci`      | Jest in CI mode with coverage (used by `check:all`)                      |
 | `npm run check:all`    | Lint, format check, tests, and TypeScript `noEmit` (recommended before a PR) |
 | `npm run rebuild`      | Rebuild native modules (`better-sqlite3`, `keytar`) for Electron       |
+| `npm run build:shared` | Build `@practice-manager/shared` (also runs on `postinstall`)         |
+| `npm run mobile`       | Start the Expo dev server for `packages/mobile`                         |
+| `npm run mobile:android` | Build/run the Android app from `packages/mobile`                    |
+| `npm run make:win:ci`  | Windows MSI/ZIP via WiX **without** bumping version (used in CI)       |
 | `npm run install-tinytex` | Manually install TinyTeX for LaTeX PDF generation                     |
 | `npm run verify-setup` | Verify the setup wizard configuration                                    |
 
@@ -193,6 +202,10 @@ Release scripts for triggering builds from the command line:
 ## Project structure
 
 ```
+packages/
+├── shared/                  # @practice-manager/shared — types, SQLite schema (tsup build)
+└── mobile/                  # React Native / Expo app (optional; see README-MONOREPO.md)
+landing/                     # Static marketing page (French); open index.html in a browser
 src/
 ├── main/                    # Electron main process
 │   ├── main.ts              # Entry point, window creation, IPC registration
@@ -232,7 +245,7 @@ src/
 │   ├── utils/               # Utility functions
 │   └── styles/              # Global CSS and design system
 └── shared/
-    └── types/               # Shared types (patient, billing, invoice, quote, practitioner, email, gdpr, pdf, common)
+    └── types/               # Re-exports `@practice-manager/shared` (single import surface for the desktop app)
 ```
 
 At the **repository root**, `docs/email/` holds per-provider email configuration guides (Google, Microsoft, iCloud, Yahoo, AOL). `scripts/` holds `seed.ts`, `wipe.ts`, JSON import/reset, TinyTeX install, WiX/release automation, and optional `layout-div-to-box.mjs` for layout migrations (see `package.json` `scripts` for entry points).
