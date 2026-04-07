@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liberal Practice Manager — Desktop billing &amp; practice software</title>
+    <meta
+      name="description"
+      content="Manage your practice from one app on your computer: patients, appointments, invoices, PDFs, email, and help with EU data protection. Your data stays with you."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: "#2c3e50",
+              mist: "#f5f5f5",
+              paper: "#fafafa",
+              header: "#2c3e50",
+              brand: "#3498db",
+              "brand-dark": "#2980b9",
+            },
+            fontFamily: {
+              display: ["Fraunces", "Georgia", "serif"],
+              sans: ['"Source Sans 3"', "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      :focus-visible {
+        outline: 2px solid #3498db;
+        outline-offset: 2px;
+      }
+    </style>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Liberal Practice Manager",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Windows, macOS",
+        "inLanguage": ["en", "fr"],
+        "offers": {
+          "@type": "Offer",
+          "availability": "https://schema.org/InStock",
+          "url": "https://github.com/Practice-Manager-Project/liberal-practice-manager"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-paper font-sans text-ink antialiased">
+    <a
+      href="#main"
+      data-i18n="skip_link"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-white"
+    >
+      Skip to main content
+    </a>
+
+    <header
+      class="sticky top-0 z-40 border-b border-slate-200/80 bg-paper/90 backdrop-blur-md"
+      role="banner"
+    >
+      <div
+        class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8"
+      >
+        <a
+          href="#"
+          class="flex min-w-0 items-center gap-4 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          data-i18n-aria="brand_aria_home"
+          aria-label="Liberal Practice Manager — home"
+        >
+          <img
+            src="../assets/logo.png"
+            alt=""
+            width="64"
+            height="64"
+            class="h-16 w-16 max-w-none shrink-0 rounded-lg object-contain"
+            data-i18n-alt="logo_alt"
+          />
+          <span class="font-display truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
+            Liberal Practice Manager
+          </span>
+        </a>
+        <div class="flex flex-1 flex-wrap items-center justify-end gap-2 sm:gap-3 md:flex-none">
+          <nav
+            class="order-last flex w-full basis-full items-center justify-center gap-4 border-t border-slate-200/80 pt-3 text-sm font-semibold text-slate-600 md:order-none md:flex md:w-auto md:basis-auto md:border-0 md:pt-0 md:gap-6"
+            aria-label="Primary"
+            data-i18n-aria="nav_aria"
+          >
+            <a href="#features" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
+              <span data-i18n="nav_features">Features</span>
+            </a>
+            <a href="#why-local" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
+              <span data-i18n="nav_privacy">Privacy</span>
+            </a>
+            <a href="#pricing" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
+              <span data-i18n="nav_license">Get a license</span>
+            </a>
+          </nav>
+          <div
+            class="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5"
+            role="group"
+            data-i18n-aria="lang_group_aria"
+            aria-label="Language"
+          >
+            <button
+              type="button"
+              data-lang-btn="en"
+              aria-pressed="true"
+              class="rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              data-lang-btn="fr"
+              aria-pressed="false"
+              class="rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              FR
+            </button>
+          </div>
+          <a
+            href="https://github.com/Practice-Manager-Project/liberal-practice-manager"
+            class="hidden rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-mist sm:inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <span data-i18n="nav_github">GitHub</span>
+          </a>
+          <a
+            href="https://github.com/Practice-Manager-Project/liberal-practice-manager/releases"
+            class="inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <span data-i18n="nav_download">Download</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section
+        class="relative overflow-hidden border-b border-slate-200/60 bg-gradient-to-b from-white to-mist/50"
+        aria-labelledby="hero-heading"
+      >
+        <div
+          class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/10 blur-3xl"
+          aria-hidden="true"
+        ></div>
+        <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
+          <div class="max-w-3xl">
+            <p class="text-sm font-semibold uppercase tracking-wider text-brand-dark" data-i18n="hero_kicker">
+              Desktop app for independent practices
+            </p>
+            <h1 id="hero-heading" class="mt-3 font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl lg:text-6xl" data-i18n="hero_title">
+              Patients, calendar, billing — with your data on your computer, not in the cloud.
+            </h1>
+            <p class="mt-6 text-lg leading-relaxed text-slate-600 sm:text-xl" data-i18n="hero_body">
+              Liberal Practice Manager helps you manage patients, appointments, invoices and quotes,
+              create PDFs, send email, and stay on top of data protection — with everything stored locally on your machine.
+            </p>
+            <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a
+                href="https://github.com/Practice-Manager-Project/liberal-practice-manager/releases"
+                class="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <span data-i18n="hero_cta_release">Download the latest version</span>
+              </a>
+              <a
+                href="#pricing"
+                class="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-ink hover:border-brand/40 hover:bg-mist/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <span data-i18n="hero_cta_license">Purchase a license</span>
+              </a>
+            </div>
+            <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-slate-500" role="list">
+              <li class="flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+                <span data-i18n="hero_bullet_1">French &amp; English interface</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+                <span data-i18n="hero_bullet_2">Light &amp; dark theme</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+                <span data-i18n="hero_bullet_3">Import patients and appointments from Doctolib</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="border-b border-slate-200/60 bg-white py-16 sm:py-20" aria-labelledby="features-heading">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl">
+            <h2 id="features-heading" class="font-display text-3xl font-semibold text-ink sm:text-4xl" data-i18n="features_title">
+              Everything you need to run the admin side of your practice
+            </h2>
+            <p class="mt-4 text-lg text-slate-600" data-i18n="features_sub">
+              One app on your computer: fewer browser tabs, fewer subscriptions, and a single place for your records.
+            </p>
+          </div>
+          <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_1_title">Patients &amp; appointments</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_1_body">
+                Full patient records, search and merge duplicates, sessions with duration and rates, list and calendar views, and payment tracking.
+              </p>
+            </article>
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_2_title">Invoices &amp; quotes</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_2_body">
+                Turn sessions into invoices and quotes, create print-ready PDFs with a polished layout when you use the advanced option, keep full history, resend copies, and see monthly revenue at a glance.
+              </p>
+            </article>
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_3_title">Email built in</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_3_body">
+                Send invoices and quotes via Gmail, Outlook or Microsoft 365, and other providers that offer sign-in with Google or Microsoft, or an app-specific password — with attachments and formatting when you need it.
+              </p>
+            </article>
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_4_title">Privacy &amp; compliance help</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_4_body">
+                Activity log, export or delete patient data, retention settings, and space to keep your privacy impact assessment and register of processing activities.
+              </p>
+            </article>
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_5_title">Your profile &amp; settings</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_5_body">
+                Practitioner profile and signature on first launch, back up or restore your data as a file, and choose language and theme.
+              </p>
+            </article>
+            <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
+              <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_6_title">Your records stay on your computer</h3>
+              <p class="mt-2 text-slate-600" data-i18n="feat_6_body">
+                Information is stored securely on your machine — for practitioners who want control without being tied to an online service they did not choose.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="why-local"
+        class="border-b border-slate-200/60 bg-mist/40 py-16 sm:py-20"
+        aria-labelledby="privacy-heading"
+      >
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+            <div>
+              <h2 id="privacy-heading" class="font-display text-3xl font-semibold text-ink sm:text-4xl" data-i18n="privacy_title">
+                Designed for privacy
+              </h2>
+              <p class="mt-4 text-lg text-slate-600" data-i18n="privacy_p1">
+                Liberal Practice Manager runs on your computer. For day-to-day work, your patient and billing information is not sent to our servers — it stays on your device, in your personal folder, under your control.
+              </p>
+              <p class="mt-4 text-slate-600" data-i18n="privacy_p2">
+                That helps with everyday data protection: a clear log of access, giving patients a copy of their data, and deleting data when needed — without treating your practice as someone else’s product.
+              </p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+              <h3 class="font-semibold text-ink" data-i18n="privacy_side_title">Ideal for</h3>
+              <ul class="mt-4 space-y-3 text-slate-600" role="list">
+                <li class="flex gap-3">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+                  <span data-i18n="privacy_ideal_1">Psychologists and therapists in liberal practice</span>
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+                  <span data-i18n="privacy_ideal_2">Solo practitioners who need admin that still works when the internet is unreliable</span>
+                </li>
+                <li class="flex gap-3">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+                  <span data-i18n="privacy_ideal_3">Anyone moving on from spreadsheets to clearer billing and compliance</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing" class="bg-white py-16 sm:py-20" aria-labelledby="pricing-heading">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-2xl text-center">
+            <h2 id="pricing-heading" class="font-display text-3xl font-semibold text-ink sm:text-4xl" data-i18n="pricing_title">
+              Get a license
+            </h2>
+            <p class="mt-4 text-lg text-slate-600" data-i18n="pricing_sub">
+              Replace the details below with your real price and how people pay. The Download button always points to the latest version.
+            </p>
+          </div>
+          <div class="mx-auto mt-12 max-w-md">
+            <div class="rounded-2xl border-2 border-brand/30 bg-gradient-to-b from-white to-mist/30 p-8 shadow-lg shadow-slate-200/50">
+              <p class="text-sm font-semibold uppercase tracking-wider text-brand-dark" data-i18n="pricing_plan_label">
+                Full desktop license
+              </p>
+              <p class="mt-2 font-display text-4xl font-semibold text-ink" data-i18n="pricing_price">Your price</p>
+              <p class="mt-1 text-slate-500" data-i18n="pricing_price_hint">One-time or subscription — you decide</p>
+              <ul class="mt-8 space-y-3 text-left text-slate-600" role="list">
+                <li class="flex gap-2">
+                  <span class="text-brand" aria-hidden="true">✓</span>
+                  <span data-i18n="pricing_bullet_1">All features described on this page</span>
+                </li>
+                <li class="flex gap-2">
+                  <span class="text-brand" aria-hidden="true">✓</span>
+                  <span data-i18n="pricing_bullet_2">Updates when you download the latest version from the download page</span>
+                </li>
+                <li class="flex gap-2">
+                  <span class="text-brand" aria-hidden="true">✓</span>
+                  <span data-i18n="pricing_bullet_3">Your data stays on your device — you keep control</span>
+                </li>
+              </ul>
+              <a
+                id="mailto-license"
+                href="mailto:robin.thiry01@gmail.com?subject=Liberal%20Practice%20Manager%20license"
+                class="mt-8 flex w-full items-center justify-center rounded-xl bg-brand py-3.5 text-center text-base font-semibold text-white hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <span data-i18n="pricing_cta">Contact to buy</span>
+              </a>
+              <p class="mt-4 text-center text-sm text-slate-500">
+                <span data-i18n="pricing_or">Or</span>
+                <a
+                  href="https://github.com/Practice-Manager-Project/liberal-practice-manager/releases"
+                  class="ms-1 font-semibold text-brand-dark underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <span data-i18n="pricing_try_github">download the latest version to try it</span>
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-header text-slate-300" role="contentinfo">
+      <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div class="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+          <div class="flex items-center gap-4">
+            <img
+              src="../assets/logo.png"
+              alt=""
+              width="56"
+              height="56"
+              class="h-14 w-14 max-w-none shrink-0 rounded-lg object-contain opacity-90"
+              data-i18n-alt="logo_alt"
+            />
+            <div>
+              <p class="font-display font-semibold text-white">Liberal Practice Manager</p>
+              <p class="text-sm text-slate-400" data-i18n="footer_tagline">Desktop practice &amp; billing software</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-6 text-sm font-semibold">
+            <a
+              href="https://github.com/Practice-Manager-Project/liberal-practice-manager"
+              class="rounded hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <span data-i18n="footer_repo">Project on GitHub</span>
+            </a>
+            <a
+              href="https://github.com/Practice-Manager-Project/liberal-practice-manager/issues"
+              class="rounded hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <span data-i18n="footer_issues">Report a problem</span>
+            </a>
+            <a
+              href="mailto:robin.thiry01@gmail.com"
+              class="rounded hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <span data-i18n="footer_contact">Contact</span>
+            </a>
+          </div>
+        </div>
+        <p class="mt-10 text-center text-xs text-slate-500 sm:text-left">
+          <span data-i18n="footer_legal_prefix">©</span>
+          <span id="year"></span>
+          <span data-i18n="footer_legal_rest">Robin Thiry. Open-source MIT license — see the project page for details.</span>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const LANG_STORAGE_KEY = "lpm-landing-lang";
+        const MAIL = "robin.thiry01@gmail.com";
+
+        const STRINGS = {
+          en: {
+            meta_title: "Liberal Practice Manager — Desktop billing & practice software",
+            meta_desc:
+              "Manage your practice from one app on your computer: patients, appointments, invoices, PDFs, email, and help with EU data protection. Your data stays with you.",
+            skip_link: "Skip to main content",
+            brand_aria_home: "Liberal Practice Manager — home",
+            nav_aria: "Primary",
+            lang_group_aria: "Language",
+            logo_alt: "Liberal Practice Manager logo",
+            nav_features: "Features",
+            nav_privacy: "Privacy",
+            nav_license: "Get a license",
+            nav_github: "GitHub",
+            nav_download: "Download",
+            lang_aria_en: "Show this site in English",
+            lang_aria_fr: "Show this site in French",
+            mail_license_subject: "Liberal Practice Manager license",
+            hero_kicker: "Desktop app for independent practices",
+            hero_title: "Patients, calendar, billing — with your data on your computer, not in the cloud.",
+            hero_body:
+              "Liberal Practice Manager helps you manage patients, appointments, invoices and quotes, create PDFs, send email, and stay on top of data protection — with everything stored locally on your machine.",
+            hero_cta_release: "Download the latest version",
+            hero_cta_license: "Purchase a license",
+            hero_bullet_1: "French & English interface",
+            hero_bullet_2: "Light & dark theme",
+            hero_bullet_3: "Import patients and appointments from Doctolib",
+            features_title: "Everything you need to run the admin side of your practice",
+            features_sub:
+              "One app on your computer: fewer browser tabs, fewer subscriptions, and a single place for your records.",
+            feat_1_title: "Patients & appointments",
+            feat_1_body:
+              "Full patient records, search and merge duplicates, sessions with duration and rates, list and calendar views, and payment tracking.",
+            feat_2_title: "Invoices & quotes",
+            feat_2_body:
+              "Turn sessions into invoices and quotes, create print-ready PDFs with a polished layout when you use the advanced option, keep full history, resend copies, and see monthly revenue at a glance.",
+            feat_3_title: "Email built in",
+            feat_3_body:
+              "Send invoices and quotes via Gmail, Outlook or Microsoft 365, and other providers that offer sign-in with Google or Microsoft, or an app-specific password — with attachments and formatting when you need it.",
+            feat_4_title: "Privacy & compliance help",
+            feat_4_body:
+              "Activity log, export or delete patient data, retention settings, and space to keep your privacy impact assessment and register of processing activities.",
+            feat_5_title: "Your profile & settings",
+            feat_5_body:
+              "Practitioner profile and signature on first launch, back up or restore your data as a file, and choose language and theme.",
+            feat_6_title: "Your records stay on your computer",
+            feat_6_body:
+              "Information is stored securely on your machine — for practitioners who want control without being tied to an online service they did not choose.",
+            privacy_title: "Designed for privacy",
+            privacy_p1:
+              "Liberal Practice Manager runs on your computer. For day-to-day work, your patient and billing information is not sent to our servers — it stays on your device, in your personal folder, under your control.",
+            privacy_p2:
+              "That helps with everyday data protection: a clear log of access, giving patients a copy of their data, and deleting data when needed — without treating your practice as someone else’s product.",
+            privacy_side_title: "Ideal for",
+            privacy_ideal_1: "Psychologists and therapists in liberal practice",
+            privacy_ideal_2: "Solo practitioners who need admin that still works when the internet is unreliable",
+            privacy_ideal_3: "Anyone moving on from spreadsheets to clearer billing and compliance",
+            pricing_title: "Get a license",
+            pricing_sub:
+              "Replace the details below with your real price and how people pay. The Download button always points to the latest version.",
+            pricing_plan_label: "Full desktop license",
+            pricing_price: "Your price",
+            pricing_price_hint: "One-time or subscription — you decide",
+            pricing_bullet_1: "All features described on this page",
+            pricing_bullet_2: "Updates when you download the latest version from the download page",
+            pricing_bullet_3: "Your data stays on your device — you keep control",
+            pricing_cta: "Contact to buy",
+            pricing_or: "Or",
+            pricing_try_github: "download the latest version to try it",
+            footer_tagline: "Desktop practice & billing software",
+            footer_repo: "Project on GitHub",
+            footer_issues: "Report a problem",
+            footer_contact: "Contact",
+            footer_legal_prefix: "©",
+            footer_legal_rest: " Robin Thiry. Open-source MIT license — see the project page for details.",
+          },
+          fr: {
+            meta_title: "Liberal Practice Manager — Logiciel de gestion et facturation pour cabinet libéral",
+            meta_desc:
+              "Pilotez votre cabinet depuis une application sur votre ordinateur : patients, rendez-vous, factures, devis, PDF, e-mail et aide à la conformité (RGPD). Vos données restent chez vous.",
+            skip_link: "Aller au contenu principal",
+            brand_aria_home: "Liberal Practice Manager — accueil",
+            nav_aria: "Navigation principale",
+            lang_group_aria: "Langue",
+            logo_alt: "Logo Liberal Practice Manager",
+            nav_features: "Fonctionnalités",
+            nav_privacy: "Confidentialité",
+            nav_license: "Obtenir une licence",
+            nav_github: "GitHub",
+            nav_download: "Télécharger",
+            lang_aria_en: "Afficher le site en anglais",
+            lang_aria_fr: "Afficher le site en français",
+            mail_license_subject: "Demande de licence — Liberal Practice Manager",
+            hero_kicker: "Application bureau pour cabinets libéraux",
+            hero_title: "Patients, agenda, facturation — vos données sur votre ordinateur, pas dans le cloud.",
+            hero_body:
+              "Liberal Practice Manager vous aide à gérer patients, rendez-vous, factures et devis, à créer des PDF, à envoyer des e-mails et à suivre vos obligations en matière de protection des données — avec tout stocké localement sur votre machine.",
+            hero_cta_release: "Télécharger la dernière version",
+            hero_cta_license: "Acheter une licence",
+            hero_bullet_1: "Interface français & anglais",
+            hero_bullet_2: "Thème clair & sombre",
+            hero_bullet_3: "Import patients et rendez-vous depuis Doctolib",
+            features_title: "Tout pour l’administratif de votre cabinet",
+            features_sub:
+              "Une seule application sur votre ordinateur : moins d’onglets, moins d’abonnements, un seul endroit pour vos dossiers.",
+            feat_1_title: "Patients & rendez-vous",
+            feat_1_body:
+              "Dossiers patients complets, recherche et fusion des doublons, séances avec durée et tarifs, vues liste et calendrier, suivi des paiements.",
+            feat_2_title: "Factures & devis",
+            feat_2_body:
+              "Transformez vos séances en factures et devis, obtenez des PDF prêts à imprimer avec une mise en page soignée lorsque vous choisissez l’option avancée, conservez l’historique, renvoyez des copies, et suivez le chiffre d’affaires par mois.",
+            feat_3_title: "E-mail intégré",
+            feat_3_body:
+              "Envoyez factures et devis via Gmail, Outlook ou Microsoft 365, et d’autres fournisseurs qui proposent une connexion Google ou Microsoft, ou un mot de passe d’application — pièces jointes et mise en forme incluses.",
+            feat_4_title: "Confidentialité & conformité",
+            feat_4_body:
+              "Journal d’activité, export ou suppression des données patients, durées de conservation, et espace pour votre analyse d’impact sur la vie privée et votre registre des traitements (RGPD).",
+            feat_5_title: "Profil & réglages",
+            feat_5_body:
+              "Profil du cabinet et signature au premier lancement, sauvegarde et restauration de vos données sous forme de fichier, langue et thème au choix.",
+            feat_6_title: "Vos dossiers restent sur votre ordinateur",
+            feat_6_body:
+              "Les informations sont enregistrées en toute sécurité sur votre machine — pour les praticiens qui veulent garder la maîtrise sans dépendre d’un service en ligne imposé.",
+            privacy_title: "Pensé pour la confidentialité",
+            privacy_p1:
+              "Liberal Practice Manager fonctionne sur votre ordinateur. Pour le quotidien, vos données patients et de facturation ne sont pas envoyées à nos serveurs : elles restent sur votre appareil, dans votre dossier personnel.",
+            privacy_p2:
+              "Cela facilite les démarches courantes de protection des données : une trace claire des accès, remettre une copie des données aux patients, et les supprimer lorsque c’est nécessaire — sans faire de votre cabinet un produit tiers.",
+            privacy_side_title: "Idéal pour",
+            privacy_ideal_1: "Psychologues et thérapeutes en cabinet libéral",
+            privacy_ideal_2: "Praticiens en solo qui ont besoin d’un outil d’administration qui fonctionne même quand la connexion est faible",
+            privacy_ideal_3: "Toute personne qui quitte le tableur pour une facturation et une conformité plus claires",
+            pricing_title: "Obtenir une licence",
+            pricing_sub:
+              "Remplacez les informations ci-dessous par votre tarif réel et votre mode de paiement. Le bouton Télécharger renvoie toujours vers la dernière version.",
+            pricing_plan_label: "Licence bureau complète",
+            pricing_price: "Votre tarif",
+            pricing_price_hint: "Paiement unique ou abonnement — à vous de choisir",
+            pricing_bullet_1: "Toutes les fonctionnalités décrites sur cette page",
+            pricing_bullet_2: "Mises à jour lorsque vous téléchargez la dernière version depuis la page de téléchargement",
+            pricing_bullet_3: "Vos données restent sur votre appareil — vous gardez le contrôle",
+            pricing_cta: "Nous contacter pour acheter",
+            pricing_or: "Ou",
+            pricing_try_github: "télécharger la dernière version pour essayer",
+            footer_tagline: "Logiciel de gestion et facturation bureau",
+            footer_repo: "Projet sur GitHub",
+            footer_issues: "Signaler un problème",
+            footer_contact: "Contact",
+            footer_legal_prefix: "©",
+            footer_legal_rest: " Robin Thiry. Licence MIT open source — voir la page du projet pour le détail.",
+          },
+        };
+
+        const resolveInitialLang = () => {
+          try {
+            const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+            if (stored === "en" || stored === "fr") {
+              return stored;
+            }
+          } catch {
+            /* ignore */
+          }
+          const navLang = (navigator.language || "").toLowerCase();
+          if (navLang.startsWith("fr")) {
+            return "fr";
+          }
+          return "en";
+        };
+
+        const applyLang = (lang) => {
+          const safeLang = lang === "fr" ? "fr" : "en";
+          const bundle = STRINGS[safeLang];
+          document.documentElement.lang = safeLang;
+          document.title = bundle.meta_title;
+          const metaDesc = document.querySelector('meta[name="description"]');
+          if (metaDesc) {
+            metaDesc.setAttribute("content", bundle.meta_desc);
+          }
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.getAttribute("data-i18n");
+            if (!key) {
+              return;
+            }
+            const value = bundle[key];
+            if (typeof value === "string") {
+              el.textContent = value;
+            }
+          });
+          document.querySelectorAll("[data-i18n-alt]").forEach((img) => {
+            const key = img.getAttribute("data-i18n-alt");
+            if (!key) {
+              return;
+            }
+            const value = bundle[key];
+            if (typeof value === "string") {
+              img.setAttribute("alt", value);
+            }
+          });
+          document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+            const key = el.getAttribute("data-i18n-aria");
+            if (!key) {
+              return;
+            }
+            const value = bundle[key];
+            if (typeof value === "string") {
+              el.setAttribute("aria-label", value);
+            }
+          });
+          const licenseLink = document.getElementById("mailto-license");
+          if (licenseLink) {
+            const subject = encodeURIComponent(bundle.mail_license_subject);
+            licenseLink.setAttribute("href", "mailto:" + MAIL + "?subject=" + subject);
+          }
+          document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+            const btnLang = btn.getAttribute("data-lang-btn");
+            const isActive = btnLang === safeLang;
+            btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+            if (btnLang === "en") {
+              btn.setAttribute("aria-label", bundle.lang_aria_en);
+            }
+            if (btnLang === "fr") {
+              btn.setAttribute("aria-label", bundle.lang_aria_fr);
+            }
+            if (isActive) {
+              btn.classList.add("bg-brand", "text-white", "shadow-sm");
+              btn.classList.remove("text-slate-600");
+            } else {
+              btn.classList.remove("bg-brand", "text-white", "shadow-sm");
+              btn.classList.add("text-slate-600");
+            }
+          });
+          try {
+            window.localStorage.setItem(LANG_STORAGE_KEY, safeLang);
+          } catch {
+            /* ignore */
+          }
+        };
+
+        document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const next = btn.getAttribute("data-lang-btn");
+            if (next === "en" || next === "fr") {
+              applyLang(next);
+            }
+          });
+        });
+
+        const yearEl = document.getElementById("year");
+        if (yearEl) {
+          yearEl.textContent = String(new Date().getFullYear());
+        }
+
+        applyLang(resolveInitialLang());
+      })();
+    </script>
+  </body>
+</html>
