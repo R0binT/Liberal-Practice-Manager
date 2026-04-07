@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Liberal Practice Manager — Desktop billing &amp; practice software</title>
+    <title>Liberal Practice Manager — Logiciel de gestion et facturation pour cabinet libéral</title>
     <meta
       name="description"
-      content="Manage your practice from one app on your computer: patients, appointments, invoices, PDFs, email, and help with EU data protection. Your data stays with you."
+      content="Pilotez votre cabinet depuis une application sur votre ordinateur : patients, rendez-vous, factures, devis, PDF, e-mail et aide à la conformité (RGPD). Vos données restent chez vous."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -124,7 +124,7 @@
             <button
               type="button"
               data-lang-btn="en"
-              aria-pressed="true"
+              aria-pressed="false"
               class="rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               EN
@@ -132,7 +132,7 @@
             <button
               type="button"
               data-lang-btn="fr"
-              aria-pressed="false"
+              aria-pressed="true"
               class="rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               FR
@@ -575,11 +575,7 @@
           } catch {
             /* ignore */
           }
-          const navLang = (navigator.language || "").toLowerCase();
-          if (navLang.startsWith("fr")) {
-            return "fr";
-          }
-          return "en";
+          return "fr";
         };
 
         const applyLang = (lang) => {
