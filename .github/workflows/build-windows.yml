@@ -3,6 +3,11 @@ name: Build Windows
 on:
   workflow_dispatch:
     # Allows manual triggering from the Actions tab or gh CLI
+    inputs:
+      release_tag:
+        description: 'Release tag to publish (example: v2.0.0 or 2.0.0)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -84,11 +89,20 @@ jobs:
           if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref }}" -like "refs/tags/*") {
             $tag = "${{ github.ref }}" -replace "refs/tags/", ""
           } elseif ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            git fetch --tags
-            $tags = git tag --sort=-version:refname | Select-Object -First 1
-            if ($tags) { $tag = $tags.Trim() }
+            $manualTag = "${{ github.event.inputs.release_tag }}"
+            if ($manualTag) {
+              $tag = $manualTag.Trim()
+            } else {
+              $packageVersion = node -p "require('./package.json').version"
+              if ($packageVersion) {
+                $tag = $packageVersion.Trim()
+              }
+            }
           }
           $tag = $tag -replace "refs/tags/", ""
+          if ($tag -and -not $tag.StartsWith("v")) {
+            $tag = "v$tag"
+          }
           Write-Output "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Output "Detected tag: $tag"
 

@@ -22,6 +22,14 @@ function run(cmd, options = {}) {
   });
 }
 
+function runSafe(cmd) {
+  try {
+    return run(cmd, { silent: true }).trim();
+  } catch (_) {
+    return '';
+  }
+}
+
 function getVersion() {
   const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
   return pkg.version;
@@ -36,25 +44,28 @@ async function main() {
 
     console.log(`Releasing current version ${tag} (no bump)...\n`);
 
-    // Check if tag already exists (local or remote)
-    let tagExists = false;
-    try {
-      const existing = run(`git tag -l "${tag}"`, { silent: true }).trim();
-      if (existing) {
-        tagExists = true;
-      }
-    } catch (_) {}
-    if (!tagExists) {
-      try {
-        const remoteRef = run(`git ls-remote origin refs/tags/${tag}`, { silent: true }).trim();
-        if (remoteRef) {
-          tagExists = true;
-        }
-      } catch (_) {}
-    }
+    // Check local and remote tag state separately for clearer output.
+    const localTag = runSafe(`git tag -l "${tag}"`);
+    const hasLocalTag = Boolean(localTag);
 
-    if (tagExists) {
+    // Prefer GitHub API for remote checks. This avoids SSH key issues from git ls-remote.
+    const remoteTagViaGh = runSafe(`gh api repos/{owner}/{repo}/git/ref/tags/${tag} --jq .ref`);
+    const hasRemoteTagViaGh = remoteTagViaGh.endsWith(`/tags/${tag}`);
+
+    // Fallback for environments without gh auth.
+    const remoteTagViaGit = hasRemoteTagViaGh
+      ? ''
+      : runSafe(`git ls-remote origin refs/tags/${tag}`);
+    const hasRemoteTagViaGit = Boolean(remoteTagViaGit);
+
+    const hasRemoteTag = hasRemoteTagViaGh || hasRemoteTagViaGit;
+
+    if (hasLocalTag || hasRemoteTag) {
+      console.log(`Tag state for ${tag}: local=${hasLocalTag} remote=${hasRemoteTag}`);
       console.log(`Tag ${tag} already exists, skipping tag creation.`);
+      if (hasLocalTag && !hasRemoteTag) {
+        console.log(`\nNote: ${tag} exists only locally. Push it with: git push origin ${tag}`);
+      }
     } else {
       run(`git tag -a ${tag} -m "Release ${tag}"`);
       console.log(`\nPushing tag ${tag}...`);
