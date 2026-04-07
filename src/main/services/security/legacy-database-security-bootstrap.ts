@@ -6,7 +6,7 @@
 import { safeStorage } from 'electron';
 
 import { logger } from '../../utils/logger';
-import { dbManager } from '../data';
+import { dbManager } from '../data/database';
 
 import { getAuthStatus, setupSecurityWithoutSessionLock } from './auth';
 import { markUserInitiatedUnlockGraceWindow } from './os-session-lock';
