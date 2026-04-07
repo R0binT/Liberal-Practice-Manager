@@ -5,6 +5,10 @@ import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  getCommercialAccessStorageKey,
+  readCommercialAccessSnapshot,
+} from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
 
 import {
@@ -81,6 +85,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   const [changePassword, setChangePassword] = useState('');
   const [changePasswordConfirm, setChangePasswordConfirm] = useState('');
   const [appPasswordFormError, setAppPasswordFormError] = useState('');
+  const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
+
+  useEffect(() => {
+    const handleStorage = (): void => {
+      setCommercialAccess(readCommercialAccessSnapshot());
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   useEffect(() => {
     // Load saved preferences
@@ -654,6 +667,38 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
               </label>
             </Box>
           </Box>
+        </Box>
+
+        <Box sx={layoutSx.settingsSection}>
+          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+            {t('commercialAccess.title')}
+          </Typography>
+          <Typography component="p" sx={layoutSx.settingsDescription}>
+            {t('commercialAccess.description')}
+          </Typography>
+          <Box sx={layoutSx.settingsItem}>
+            <Box sx={layoutSx.settingsItemContent}>
+              <Typography component="span" sx={layoutSx.settingsLabel}>
+                {t('commercialAccess.currentTier')}
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {commercialAccess.tier}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={layoutSx.settingsItem}>
+            <Box sx={layoutSx.settingsItemContent}>
+              <Typography component="span" sx={layoutSx.settingsLabel}>
+                {t('commercialAccess.paymentModel')}
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {commercialAccess.paymentModel}
+              </Typography>
+            </Box>
+          </Box>
+          <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
+            {t('commercialAccess.futureNote', { key: getCommercialAccessStorageKey() })}
+          </Typography>
         </Box>
 
         {/* Language Section */}

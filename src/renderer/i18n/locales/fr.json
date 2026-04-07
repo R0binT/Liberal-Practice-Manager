@@ -801,5 +801,16 @@
     "osUnlockNotEnabled": "Le déverrouillage système n’est pas configuré. Activez-le dans Réglages pendant que l’application est déverrouillée.",
     "osUnlockNotAvailable": "Le déverrouillage système n’est pas disponible sur cet appareil.",
     "osUnlockKeyMissing": "Données de déverrouillage système absentes (nouveau PC ou trousseau effacé). Utilisez votre mot de passe d’application, puis désactivez et réactivez le déverrouillage système dans Réglages."
+  },
+  "commercialAccess": {
+    "title": "Acces commercial",
+    "description": "Preparez l'acces gratuit et payant sans choisir le fournisseur de paiement maintenant.",
+    "currentTier": "Niveau de plan actuel",
+    "paymentModel": "Modele de paiement",
+    "futureNote": "L'acces commercial pourra etre synchronise depuis votre backend plus tard. Cle locale de previsualisation : {{key}}.",
+    "lockedTitle": "Cette fonctionnalite fait partie de l'offre payante",
+    "lockedDescription": "Vous etes dans le perimetre gratuit pour le moment. Le parcours d'upgrade sera branche plus tard.",
+    "openSettings": "Ouvrir les parametres",
+    "upgradeCtaDescription": "Cette zone est reservee aux utilisateurs payants."
   }
 }

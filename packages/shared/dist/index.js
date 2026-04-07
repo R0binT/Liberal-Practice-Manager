@@ -20,6 +20,9 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var index_exports = {};
 __export(index_exports, {
+  CommercialFeatureKey: () => CommercialFeatureKey,
+  CommercialPaymentModel: () => CommercialPaymentModel,
+  CommercialTier: () => CommercialTier,
   DB_FILENAME: () => DB_FILENAME,
   DEFAULT_RECIPIENT_DISPLAY_FIELDS: () => DEFAULT_RECIPIENT_DISPLAY_FIELDS,
   DEFAULT_RETENTION_SETTINGS: () => DEFAULT_RETENTION_SETTINGS,
@@ -28,6 +31,7 @@ __export(index_exports, {
   PaymentStatus: () => PaymentStatus,
   SCHEMA_MIGRATIONS: () => SCHEMA_MIGRATIONS,
   SCHEMA_SQL: () => SCHEMA_SQL,
+  VIEW_FEATURE_REQUIREMENTS: () => VIEW_FEATURE_REQUIREMENTS,
   ViewName: () => ViewName
 });
 module.exports = __toCommonJS(index_exports);
@@ -81,6 +85,37 @@ var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
   email: false,
   socialSecurityNumber: false,
   dateOfBirth: false
+};
+
+// src/types/commercial-access.ts
+var CommercialFeatureKey = {
+  CORE_PATIENTS: "core-patients",
+  CORE_APPOINTMENTS: "core-appointments",
+  ADVANCED_BILLING: "advanced-billing",
+  ADVANCED_QUOTES: "advanced-quotes",
+  ADVANCED_ANALYTICS: "advanced-analytics",
+  ADVANCED_EXPORTS: "advanced-exports",
+  ADVANCED_SYNC: "advanced-sync",
+  ADVANCED_GDPR: "advanced-gdpr"
+};
+var CommercialTier = {
+  FREE: "free",
+  PRO: "pro"
+};
+var CommercialPaymentModel = {
+  NOT_CONFIGURED: "not-configured",
+  SUBSCRIPTION: "subscription",
+  LIFETIME: "lifetime"
+};
+var VIEW_FEATURE_REQUIREMENTS = {
+  billing: CommercialFeatureKey.ADVANCED_BILLING,
+  quotes: CommercialFeatureKey.ADVANCED_QUOTES,
+  "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES,
+  "invoice-history": CommercialFeatureKey.ADVANCED_BILLING,
+  "monthly-revenue": CommercialFeatureKey.ADVANCED_ANALYTICS,
+  settings: CommercialFeatureKey.ADVANCED_EXPORTS,
+  "email-config": CommercialFeatureKey.ADVANCED_SYNC,
+  gdpr: CommercialFeatureKey.ADVANCED_GDPR
 };
 
 // src/constants.ts
@@ -246,6 +281,9 @@ var SCHEMA_MIGRATIONS = [
 ];
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  CommercialFeatureKey,
+  CommercialPaymentModel,
+  CommercialTier,
   DB_FILENAME,
   DEFAULT_RECIPIENT_DISPLAY_FIELDS,
   DEFAULT_RETENTION_SETTINGS,
@@ -254,5 +292,6 @@ var SCHEMA_MIGRATIONS = [
   PaymentStatus,
   SCHEMA_MIGRATIONS,
   SCHEMA_SQL,
+  VIEW_FEATURE_REQUIREMENTS,
   ViewName
 });

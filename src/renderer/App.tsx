@@ -13,13 +13,14 @@ import React, {
 import { useTranslation } from 'react-i18next';
 
 import { ViewName } from '../shared/types';
-import type { Patient } from '../shared/types';
+import type { CommercialAccessSnapshot, Patient } from '../shared/types';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
+import { canAccessView, readCommercialAccessSnapshot } from '@/lib/commercial-access';
 import { getDrawerScrimSx, getMainContentSx, getSidebarSx, layoutSx } from '@/lib/layout-sx';
 import i18n from './i18n/config';
 import AuthView from './components/AuthView';
@@ -188,6 +189,9 @@ function App() {
     () => window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
+  const [commercialAccess, setCommercialAccess] = useState<CommercialAccessSnapshot>(() =>
+    readCommercialAccessSnapshot()
+  );
   const showPatientEditModalRef = useRef(false);
   const { notifications, removeNotification, showNotification, showSuccess, showError, showInfo } =
     useNotification();
@@ -456,6 +460,22 @@ function App() {
   }, [loadPatients]);
 
   const showView = useCallback((viewName: ViewName) => navigate(viewName, null), [navigate]);
+  const canAccessCurrentView = canAccessView(commercialAccess, currentView);
+
+  useEffect(() => {
+    const handleStorage = (): void => {
+      setCommercialAccess(readCommercialAccessSnapshot());
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    if (canAccessView(commercialAccess, currentView)) {
+      return;
+    }
+    navigate(ViewName.PATIENTS, null, true);
+  }, [commercialAccess, currentView, navigate]);
 
   useEffect(() => {
     const handleResize = (): void => {
@@ -486,12 +506,16 @@ function App() {
   const handleCloseDrawer = useCallback((): void => setIsDrawerOpen(false), []);
   const handleNavigate = useCallback(
     (viewName: ViewName): void => {
+      if (!canAccessView(commercialAccess, viewName)) {
+        showInfo(t('commercialAccess.upgradeCtaDescription'));
+        return;
+      }
       showView(viewName);
       if (isViewportNarrow) {
         setIsDrawerOpen(false);
       }
     },
-    [isViewportNarrow, showView]
+    [commercialAccess, isViewportNarrow, showInfo, showView, t]
   );
 
   return (
@@ -636,7 +660,11 @@ function App() {
               </Box>
             </Box>
             <Box sx={{ minHeight: 0, flex: 1, overflowY: 'auto' }}>
-              <Navigation currentView={currentView} onNavigate={handleNavigate} />
+              <Navigation
+                currentView={currentView}
+                onNavigate={handleNavigate}
+                canAccessView={view => canAccessView(commercialAccess, view)}
+              />
             </Box>
             {!isSessionLockDisabled ? (
               <Box
@@ -745,7 +773,31 @@ function App() {
             )}
             <ErrorBoundary>
               <Suspense fallback={<ViewLoadingFallback />}>
-                {currentView === ViewName.PATIENTS && (
+                {!canAccessCurrentView && (
+                  <Box sx={{ p: 3 }}>
+                    <Typography variant="h6" component="h3" sx={{ fontWeight: 600 }}>
+                      {t('commercialAccess.lockedTitle')}
+                    </Typography>
+                    <Typography color="text.secondary" sx={{ mt: 1 }}>
+                      {t('commercialAccess.lockedDescription')}
+                    </Typography>
+                    <Button
+                      type="button"
+                      variant="contained"
+                      sx={{ mt: 2 }}
+                      onClick={() =>
+                        showView(
+                          canAccessView(commercialAccess, ViewName.SETTINGS)
+                            ? ViewName.SETTINGS
+                            : ViewName.PATIENTS
+                        )
+                      }
+                    >
+                      {t('commercialAccess.openSettings')}
+                    </Button>
+                  </Box>
+                )}
+                {canAccessCurrentView && currentView === ViewName.PATIENTS && (
                   <PatientsView
                     patients={patients}
                     onRefresh={loadPatients}
@@ -761,7 +813,7 @@ function App() {
                   />
                 )}
 
-                {currentView === ViewName.PATIENT_DETAIL && (
+                {canAccessCurrentView && currentView === ViewName.PATIENT_DETAIL && (
                   <PatientDetailView
                     patientId={viewingPatientId}
                     refreshDetailKey={refreshDetailKey}
@@ -773,41 +825,47 @@ function App() {
                   />
                 )}
 
-                {currentView === ViewName.APPOINTMENTS && <AppointmentsView />}
+                {canAccessCurrentView && currentView === ViewName.APPOINTMENTS && (
+                  <AppointmentsView />
+                )}
 
-                {currentView === ViewName.BILLING && (
+                {canAccessCurrentView && currentView === ViewName.BILLING && (
                   <BillingView patients={patients} onRefreshPatients={loadPatients} />
                 )}
 
-                {currentView === ViewName.QUOTES && (
+                {canAccessCurrentView && currentView === ViewName.QUOTES && (
                   <QuotesView patients={patients} onRefreshPatients={loadPatients} />
                 )}
 
-                {currentView === ViewName.QUOTES_HISTORY && (
+                {canAccessCurrentView && currentView === ViewName.QUOTES_HISTORY && (
                   <QuotesHistoryView
                     onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
                   />
                 )}
 
-                {currentView === ViewName.INVOICE_HISTORY && (
+                {canAccessCurrentView && currentView === ViewName.INVOICE_HISTORY && (
                   <InvoiceHistoryView
                     onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
                   />
                 )}
 
-                {currentView === ViewName.MONTHLY_REVENUE && (
+                {canAccessCurrentView && currentView === ViewName.MONTHLY_REVENUE && (
                   <MonthlyRevenueView
                     onViewPatient={(id: number) => navigate(ViewName.PATIENT_DETAIL, id)}
                   />
                 )}
 
-                {currentView === ViewName.PRACTITIONER && <PractitionerView />}
+                {canAccessCurrentView && currentView === ViewName.PRACTITIONER && (
+                  <PractitionerView />
+                )}
 
-                {currentView === ViewName.EMAIL_CONFIG && <EmailConfigView />}
+                {canAccessCurrentView && currentView === ViewName.EMAIL_CONFIG && (
+                  <EmailConfigView />
+                )}
 
-                {currentView === ViewName.GDPR && <GdprView />}
+                {canAccessCurrentView && currentView === ViewName.GDPR && <GdprView />}
 
-                {currentView === ViewName.SETTINGS && (
+                {canAccessCurrentView && currentView === ViewName.SETTINGS && (
                   <SettingsView onRefreshPatients={loadPatients} />
                 )}
 

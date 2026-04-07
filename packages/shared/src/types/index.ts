@@ -9,3 +9,4 @@ export * from './calendar';
 export * from './gdpr';
 export * from './pdf';
 export * from './sync';
+export * from './commercial-access';

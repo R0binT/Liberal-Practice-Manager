@@ -801,5 +801,16 @@
     "osUnlockNotEnabled": "System unlock is not set up. Enable it in Settings while unlocked.",
     "osUnlockNotAvailable": "System unlock is not available on this device.",
     "osUnlockKeyMissing": "System unlock data is missing (new PC or cleared keychain). Use your app password, then disable and re-enable system unlock in Settings."
+  },
+  "commercialAccess": {
+    "title": "Commercial access",
+    "description": "Prepare free and paid access without locking billing provider yet.",
+    "currentTier": "Current plan tier",
+    "paymentModel": "Payment model",
+    "futureNote": "Monetization access can be synced from your backend later. Local preview key: {{key}}.",
+    "lockedTitle": "This feature is part of the paid plan",
+    "lockedDescription": "You are in the free scope for now. Upgrade flow will be connected later.",
+    "openSettings": "Open settings",
+    "upgradeCtaDescription": "This area is reserved for paid users."
   }
 }

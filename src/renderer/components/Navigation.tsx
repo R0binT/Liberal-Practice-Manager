@@ -11,6 +11,7 @@ import { ViewName } from '../../shared/types';
 interface NavigationProps {
   currentView: ViewName;
   onNavigate: (view: ViewName) => void;
+  canAccessView: (view: ViewName) => boolean;
 }
 
 interface NavGroup {
@@ -18,7 +19,7 @@ interface NavGroup {
   views: ViewName[];
 }
 
-const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
+const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAccessView }) => {
   const { t } = useTranslation();
 
   const navGroups: NavGroup[] = useMemo(
@@ -103,6 +104,10 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
       }}
     >
       {navGroups.map((group, groupIndex) => {
+        const visibleViews = group.views.filter(canAccessView);
+        if (visibleViews.length === 0) {
+          return null;
+        }
         const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;
 
@@ -129,7 +134,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate }) => {
               {group.label}
             </ListSubheader>
             <List dense disablePadding sx={{ py: 0.5 }}>
-              {group.views.map(view => {
+              {visibleViews.map(view => {
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
                 return (

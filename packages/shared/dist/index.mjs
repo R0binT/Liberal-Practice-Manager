@@ -49,6 +49,37 @@ var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
   dateOfBirth: false
 };
 
+// src/types/commercial-access.ts
+var CommercialFeatureKey = {
+  CORE_PATIENTS: "core-patients",
+  CORE_APPOINTMENTS: "core-appointments",
+  ADVANCED_BILLING: "advanced-billing",
+  ADVANCED_QUOTES: "advanced-quotes",
+  ADVANCED_ANALYTICS: "advanced-analytics",
+  ADVANCED_EXPORTS: "advanced-exports",
+  ADVANCED_SYNC: "advanced-sync",
+  ADVANCED_GDPR: "advanced-gdpr"
+};
+var CommercialTier = {
+  FREE: "free",
+  PRO: "pro"
+};
+var CommercialPaymentModel = {
+  NOT_CONFIGURED: "not-configured",
+  SUBSCRIPTION: "subscription",
+  LIFETIME: "lifetime"
+};
+var VIEW_FEATURE_REQUIREMENTS = {
+  billing: CommercialFeatureKey.ADVANCED_BILLING,
+  quotes: CommercialFeatureKey.ADVANCED_QUOTES,
+  "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES,
+  "invoice-history": CommercialFeatureKey.ADVANCED_BILLING,
+  "monthly-revenue": CommercialFeatureKey.ADVANCED_ANALYTICS,
+  settings: CommercialFeatureKey.ADVANCED_EXPORTS,
+  "email-config": CommercialFeatureKey.ADVANCED_SYNC,
+  gdpr: CommercialFeatureKey.ADVANCED_GDPR
+};
+
 // src/constants.ts
 var MIN_APP_PASSWORD_LENGTH = 10;
 
@@ -211,6 +242,9 @@ var SCHEMA_MIGRATIONS = [
   `CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider)`
 ];
 export {
+  CommercialFeatureKey,
+  CommercialPaymentModel,
+  CommercialTier,
   DB_FILENAME,
   DEFAULT_RECIPIENT_DISPLAY_FIELDS,
   DEFAULT_RETENTION_SETTINGS,
@@ -219,5 +253,6 @@ export {
   PaymentStatus,
   SCHEMA_MIGRATIONS,
   SCHEMA_SQL,
+  VIEW_FEATURE_REQUIREMENTS,
   ViewName
 };
