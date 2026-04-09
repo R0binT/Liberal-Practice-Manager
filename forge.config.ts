@@ -30,10 +30,9 @@ const config: ForgeConfig = {
   },
   packagerConfig: {
     asar: {
-      // Native addons cannot execute from inside app.asar.
-      // Keep them unpacked so better-sqlite3/keytar can be loaded at runtime.
-      unpack: '**/*.{node,dll}',
-      unpackDir: '**/node_modules/{better-sqlite3,keytar}/**',
+      // Native modules are copied under ".vite/build/node_modules" by vite.main.config.ts.
+      // Explicitly unpack that tree so ".node" binaries can be loaded at runtime.
+      unpackDir: '.vite/build/node_modules',
     },
     // arch will be specified via command line for Windows builds
     ...(PACKAGER_ICON_BASE ? { icon: PACKAGER_ICON_BASE } : {}),

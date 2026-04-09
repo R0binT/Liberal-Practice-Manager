@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
-import { copyFileSync, mkdirSync, existsSync, writeFileSync } from 'fs';
+import { copyFileSync, cpSync, mkdirSync, existsSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 
 // https://vitejs.dev/config
@@ -110,6 +110,23 @@ EndFontMetrics
             console.log('Created minimal Helvetica.afm to prevent PDFKit errors');
           }
         }
+
+        // plugin-vite packages only ".vite/*" files into app.asar.
+        // Copy native runtime modules into ".vite/build/node_modules" so
+        // require("better-sqlite3") / require("keytar") resolve in production.
+        const runtimeModules = ['better-sqlite3', 'keytar', 'bindings', 'file-uri-to-path'];
+        const buildNodeModulesDir = join(__dirname, '.vite', 'build', 'node_modules');
+        if (!existsSync(buildNodeModulesDir)) {
+          mkdirSync(buildNodeModulesDir, { recursive: true });
+        }
+        runtimeModules.forEach(moduleName => {
+          const srcModuleDir = join(__dirname, 'node_modules', moduleName);
+          const destModuleDir = join(buildNodeModulesDir, moduleName);
+          if (existsSync(srcModuleDir)) {
+            cpSync(srcModuleDir, destModuleDir, { recursive: true });
+            console.log(`Copied runtime module ${moduleName} to build directory`);
+          }
+        });
       },
     },
   ],
