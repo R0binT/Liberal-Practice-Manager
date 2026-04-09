@@ -43,10 +43,15 @@ const parseCommercialAccessSnapshot = (raw: unknown): CommercialAccessSnapshot |
   if (!Array.isArray(candidate.entitledFeatures)) {
     return null;
   }
+  const tier = candidate.tier;
+  const paymentModel = candidate.paymentModel;
+  if (tier === undefined || paymentModel === undefined) {
+    return null;
+  }
   const entitledFeatures = candidate.entitledFeatures.filter(isCommercialFeature);
   return {
-    tier: candidate.tier,
-    paymentModel: candidate.paymentModel,
+    tier,
+    paymentModel,
     isEnforcementEnabled: candidate.isEnforcementEnabled,
     entitledFeatures,
   };

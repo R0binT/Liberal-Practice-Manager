@@ -395,7 +395,7 @@ function App() {
     applyDarkModeToDocument(savedDarkMode);
 
     // Load and apply language preference
-    const savedLanguage = localStorage.getItem('app-language') || 'en';
+    const savedLanguage = localStorage.getItem('app-language') || 'fr';
     if (savedLanguage && i18n.language !== savedLanguage) {
       i18n.changeLanguage(savedLanguage);
     }

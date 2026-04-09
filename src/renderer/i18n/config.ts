@@ -9,12 +9,15 @@ const resources = {
   en: { translation: en },
 };
 
-// Detect OS language and map to a supported locale
+// Keep French as app default locale
 const supportedLanguages = ['fr', 'en'];
 
 function getDefaultLanguage(): string {
   const osLang = navigator.language?.split('-')[0]?.toLowerCase();
-  return supportedLanguages.includes(osLang) ? osLang : 'en';
+  if (osLang === 'fr') {
+    return 'fr';
+  }
+  return supportedLanguages.includes(osLang) ? osLang : 'fr';
 }
 
 // Get saved language from localStorage or fall back to OS language
@@ -24,7 +27,7 @@ const savedLanguage = localStorage.getItem('app-language') || getDefaultLanguage
 i18n.use(initReactI18next).init({
   resources,
   lng: savedLanguage,
-  fallbackLng: 'en',
+  fallbackLng: 'fr',
   debug: false,
   // Performance optimizations
   load: 'languageOnly', // Only load language, not region (e.g., 'fr' not 'fr-FR')
