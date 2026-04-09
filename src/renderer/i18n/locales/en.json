@@ -67,6 +67,8 @@
     "profile": "My Profile",
     "emailConfig": "Email & Calendar Sync",
     "settings": "Settings",
+    "security": "Security",
+    "backupRestore": "Sauvegarde et Restauration",
     "gdpr": "GDPR",
     "group": {
       "patients": "Patients & Appointments",
@@ -354,6 +356,8 @@
   },
   "settings": {
     "title": "Settings",
+    "securityPageTitle": "Security",
+    "backupRestorePageTitle": "Sauvegarde et Restauration",
     "appearance": {
       "title": "Appearance",
       "darkMode": "Dark Mode",
@@ -808,6 +812,8 @@
     "currentTier": "Current plan tier",
     "paymentModel": "Payment model",
     "futureNote": "Monetization access can be synced from your backend later. Local preview key: {{key}}.",
+    "proFeatureLabel": "Pro feature",
+    "proBadge": "PRO",
     "lockedTitle": "This feature is part of the paid plan",
     "lockedDescription": "You are in the free scope for now. Upgrade flow will be connected later.",
     "openSettings": "Open settings",

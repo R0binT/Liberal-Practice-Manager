@@ -67,6 +67,8 @@
     "profile": "Mon Profil",
     "emailConfig": "Email & synchro agenda",
     "settings": "Paramètres",
+    "security": "Sécurité",
+    "backupRestore": "Sauvegarde et Restauration",
     "gdpr": "RGPD",
     "group": {
       "patients": "Patients & Rendez-vous",
@@ -354,6 +356,8 @@
   },
   "settings": {
     "title": "Paramètres",
+    "securityPageTitle": "Sécurité",
+    "backupRestorePageTitle": "Sauvegarde et Restauration",
     "appearance": {
       "title": "Apparence",
       "darkMode": "Mode sombre",
@@ -808,6 +812,8 @@
     "currentTier": "Niveau de plan actuel",
     "paymentModel": "Modele de paiement",
     "futureNote": "L'acces commercial pourra etre synchronise depuis votre backend plus tard. Cle locale de previsualisation : {{key}}.",
+    "proFeatureLabel": "Fonctionnalite Pro",
+    "proBadge": "PRO",
     "lockedTitle": "Cette fonctionnalite fait partie de l'offre payante",
     "lockedDescription": "Vous etes dans le perimetre gratuit pour le moment. Le parcours d'upgrade sera branche plus tard.",
     "openSettings": "Ouvrir les parametres",

@@ -16,6 +16,8 @@ export const ViewName = {
   APPOINTMENTS: 'appointments',
   APPOINTMENT_FORM: 'appointment-form',
   SETTINGS: 'settings',
+  SECURITY: 'security',
+  BACKUP_RESTORE: 'backup-restore',
   EMAIL_CONFIG: 'email-config',
   MONTHLY_REVENUE: 'monthly-revenue',
   GDPR: 'gdpr',

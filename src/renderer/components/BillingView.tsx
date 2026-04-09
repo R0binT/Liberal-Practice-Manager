@@ -5,11 +5,15 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  COMMERCIAL_ACCESS_CHANGED_EVENT,
+  readCommercialAccessSnapshot,
+} from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
-import { PaymentMethod, PaymentStatus } from '../../shared/types';
+import { CommercialFeatureKey, PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -24,6 +28,7 @@ import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
 import { DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
+import ProBadge from './shared/ProBadge';
 
 interface BillingViewProps {
   patients: Patient[];
@@ -176,6 +181,22 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     attachmentName: string;
     patientId?: number;
   } | null>(null);
+  const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
+  const canAccessIntegrations = commercialAccess.entitledFeatures.includes(
+    CommercialFeatureKey.ADVANCED_SYNC
+  );
+
+  useEffect(() => {
+    const handleStorage = (): void => {
+      setCommercialAccess(readCommercialAccessSnapshot());
+    };
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    };
+  }, []);
 
   const loadPractitioner = async () => {
     try {
@@ -1330,22 +1351,33 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           <div
             style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
           >
+            {!canAccessIntegrations && (
+              <Box sx={{ mb: 1 }}>
+                <ProBadge size="default" sx={{ mb: 0.75 }} />
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('commercialAccess.lockedDescription')}
+                </Typography>
+              </Box>
+            )}
             <label
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
                 marginBottom: '1rem',
-                cursor: 'pointer',
+                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
                 fontSize: '0.9rem',
+                opacity: canAccessIntegrations ? 1 : 0.65,
               }}
             >
               <input
                 type="checkbox"
                 checked={sendByEmail}
                 onChange={e => setSendByEmail(e.target.checked)}
+                disabled={!canAccessIntegrations}
               />
               {t('email.sendAfterSave')}
+              {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.5 }} /> : null}
             </label>
             <Button
               type="button"

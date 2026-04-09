@@ -3,12 +3,11 @@ import type { ViewName } from './common';
 export const CommercialFeatureKey = {
   CORE_PATIENTS: 'core-patients',
   CORE_APPOINTMENTS: 'core-appointments',
-  ADVANCED_BILLING: 'advanced-billing',
-  ADVANCED_QUOTES: 'advanced-quotes',
+  ADVANCED_BILLING_HISTORY: 'advanced-billing-history',
+  ADVANCED_QUOTES_HISTORY: 'advanced-quotes-history',
   ADVANCED_ANALYTICS: 'advanced-analytics',
   ADVANCED_EXPORTS: 'advanced-exports',
   ADVANCED_SYNC: 'advanced-sync',
-  ADVANCED_GDPR: 'advanced-gdpr',
 } as const;
 
 export type CommercialFeatureKey = (typeof CommercialFeatureKey)[keyof typeof CommercialFeatureKey];
@@ -37,12 +36,8 @@ export interface CommercialAccessSnapshot {
 }
 
 export const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, CommercialFeatureKey>>> = {
-  billing: CommercialFeatureKey.ADVANCED_BILLING,
-  quotes: CommercialFeatureKey.ADVANCED_QUOTES,
-  'quotes-history': CommercialFeatureKey.ADVANCED_QUOTES,
-  'invoice-history': CommercialFeatureKey.ADVANCED_BILLING,
+  'quotes-history': CommercialFeatureKey.ADVANCED_QUOTES_HISTORY,
+  'invoice-history': CommercialFeatureKey.ADVANCED_BILLING_HISTORY,
   'monthly-revenue': CommercialFeatureKey.ADVANCED_ANALYTICS,
-  settings: CommercialFeatureKey.ADVANCED_EXPORTS,
   'email-config': CommercialFeatureKey.ADVANCED_SYNC,
-  gdpr: CommercialFeatureKey.ADVANCED_GDPR,
 } as const;

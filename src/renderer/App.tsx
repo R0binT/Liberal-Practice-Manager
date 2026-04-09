@@ -12,16 +12,20 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ViewName } from '../shared/types';
+import { ViewName } from '../shared/types/common';
 import type { CommercialAccessSnapshot, Patient } from '../shared/types';
 
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
-import appLogo from '../../assets/logo.png';
+import appLogo from '../../assets/logo-square.png';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
-import { canAccessView, readCommercialAccessSnapshot } from '@/lib/commercial-access';
+import {
+  canAccessView,
+  COMMERCIAL_ACCESS_CHANGED_EVENT,
+  readCommercialAccessSnapshot,
+} from '@/lib/commercial-access';
 import { getDrawerScrimSx, getMainContentSx, getSidebarSx, layoutSx } from '@/lib/layout-sx';
 import i18n from './i18n/config';
 import AuthView from './components/AuthView';
@@ -154,6 +158,8 @@ const InvoiceHistoryView = lazyWithErrorHandling(() => import('./components/Invo
 const MonthlyRevenueView = lazyWithErrorHandling(() => import('./components/MonthlyRevenueView'));
 const AppointmentsView = lazyWithErrorHandling(() => import('./components/AppointmentsView'));
 const SettingsView = lazyWithErrorHandling(() => import('./components/SettingsView'));
+const SecurityView = lazyWithErrorHandling(() => import('./components/SecurityView'));
+const BackupRestoreView = lazyWithErrorHandling(() => import('./components/BackupRestoreView'));
 const GdprView = lazyWithErrorHandling(() => import('./components/GdprView'));
 
 // Loading fallback component
@@ -468,7 +474,11 @@ function App() {
       setCommercialAccess(readCommercialAccessSnapshot());
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -613,20 +623,30 @@ function App() {
                 }}
               >
                 <Box
-                  component="img"
-                  src={appLogo}
-                  alt=""
                   sx={{
-                    height: 112,
-                    width: 112,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     flexShrink: 0,
                     borderRadius: 'var(--radius-lg)',
                     bgcolor: 'rgba(255,255,255,0.92)',
-                    p: 0,
-                    objectFit: 'cover',
+                    p: 0.5,
                     boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
                   }}
-                />
+                >
+                  <Box
+                    component="img"
+                    src={appLogo}
+                    alt=""
+                    sx={{
+                      width: 84,
+                      height: 84,
+                      display: 'block',
+                      borderRadius: 'calc(var(--radius-lg) - 2px)',
+                      objectFit: 'cover',
+                    }}
+                  />
+                </Box>
                 <Box
                   sx={{
                     display: 'flex',
@@ -868,6 +888,12 @@ function App() {
 
                 {canAccessCurrentView && currentView === ViewName.SETTINGS && (
                   <SettingsView onRefreshPatients={loadPatients} />
+                )}
+                {canAccessCurrentView && currentView === ViewName.SECURITY && (
+                  <SecurityView onRefreshPatients={loadPatients} />
+                )}
+                {canAccessCurrentView && currentView === ViewName.BACKUP_RESTORE && (
+                  <BackupRestoreView onRefreshPatients={loadPatients} />
                 )}
 
                 <PatientFormView
