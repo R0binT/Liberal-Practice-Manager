@@ -37,8 +37,8 @@ const config: ForgeConfig = {
     // arch will be specified via command line for Windows builds
     ...(PACKAGER_ICON_BASE ? { icon: PACKAGER_ICON_BASE } : {}),
     extraResource: [
-      'src/main/fonts/calibri.ttf',
-      'src/main/fonts/calibrib.ttf',
+      'apps/desktop/src/main/fonts/calibri.ttf',
+      'apps/desktop/src/main/fonts/calibrib.ttf',
       'scripts/windows-user-consent.ps1',
       'resources/tinytex',
     ],
@@ -128,12 +128,12 @@ const config: ForgeConfig = {
       build: [
         {
           // `entry` is just an alias for `build.lib.entry` in the corresponding file of `config`.
-          entry: 'src/main/main.ts',
+          entry: 'apps/desktop/src/main/main.ts',
           config: 'vite.main.config.ts',
           target: 'main',
         },
         {
-          entry: 'src/preload/preload.ts',
+          entry: 'apps/desktop/src/preload/preload.ts',
           config: 'vite.preload.config.ts',
           target: 'preload',
         },

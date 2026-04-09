@@ -2,6 +2,7 @@
   "name": "practice-manager",
   "private": true,
   "workspaces": [
+    "apps/*",
     "packages/*"
   ],
   "productName": "Liberal Practice Manager",
@@ -25,8 +26,8 @@
     "publish": "electron-forge publish",
     "lint": "eslint --ext .ts,.tsx .",
     "lint:fix": "eslint --ext .ts,.tsx . --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx,json,css,md}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,json,css,md}\"",
+    "format": "prettier --write \"apps/desktop/src/**/*.{ts,tsx,json,css,md}\"",
+    "format:check": "prettier --check \"apps/desktop/src/**/*.{ts,tsx,json,css,md}\"",
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage --runInBand",
@@ -38,6 +39,9 @@
     "import-from-json": "ts-node --project tsconfig.scripts.json scripts/import-from-json.ts",
     "install-tinytex": "node scripts/install-tinytex.js && node scripts/update-forge-config.js",
     "build:shared": "npm run build -w @practice-manager/shared",
+    "license-server:dev": "npm run dev -w @practice-manager/license-server",
+    "license-server:build": "npm run build -w @practice-manager/license-server",
+    "license-server:start": "npm run start -w @practice-manager/license-server",
     "mobile": "npm run start -w @practice-manager/mobile",
     "mobile:android": "npm run android -w @practice-manager/mobile",
     "rebuild": "npm run rebuild:electron",

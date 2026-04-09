@@ -52,10 +52,10 @@ When work is done **in several steps** (migrations, multi-file refactors), prefe
 
 ### Project structure
 
-- `src/main/` — Electron main process (IPC, services, database).
-- `src/preload/` — Preload script (exposes safe API to renderer).
-- `src/renderer/` — React UI (components, views, i18n, styles).
-- `src/shared/` — Shared types and utilities.
+- `apps/desktop/src/main/` — Electron main process (IPC, services, database).
+- `apps/desktop/src/preload/` — Preload script (exposes safe API to renderer).
+- `apps/desktop/src/renderer/` — React UI (components, views, i18n, styles).
+- `apps/desktop/src/shared/` — Shared types and utilities.
 
 ## License
 

@@ -9,7 +9,9 @@ Liberal-practice-manager/
 ├── packages/
 │   ├── shared/      # @practice-manager/shared - Types, schéma DB, constantes
 │   └── mobile/      # @practice-manager/mobile - App React Native (Android/iOS)
-├── src/             # App Electron (desktop)
+├── apps/
+│   └── desktop/
+│       └── src/     # App Electron (desktop)
 │   ├── main/        # Processus principal Electron
 │   ├── renderer/    # Interface React (web)
 │   └── shared/      # Ré-exports vers @practice-manager/shared

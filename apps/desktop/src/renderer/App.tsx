@@ -19,7 +19,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
-import appLogo from '../../assets/logo-square.png';
+import appLogo from '@assets/logo-square.png';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
 import {
   canAccessView,

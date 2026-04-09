@@ -14,10 +14,11 @@
     "resolveJsonModule": true,
     "lib": ["ES2020", "DOM"],
     "jsx": "react-jsx",
-    "typeRoots": ["./node_modules/@types", "./src/typings"],
+    "typeRoots": ["./node_modules/@types", "./apps/desktop/src/typings"],
     "paths": {
-      "@/*": ["src/renderer/*"]
+      "@/*": ["apps/desktop/src/renderer/*"],
+      "@assets/*": ["assets/*"]
     }
   },
-  "include": ["src/**/*", "forge.env.d.ts"]
+  "include": ["apps/desktop/src/**/*", "forge.env.d.ts"]
 }

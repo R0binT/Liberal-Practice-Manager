@@ -1,3 +1,4 @@
+import appLogo from '@assets/logo.png';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -8,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 
 import { layoutSx } from '@/lib/layout-sx';
 
-import appLogo from '../../../assets/logo.png';
 import { MIN_APP_PASSWORD_LENGTH } from '../../shared/types';
 
 type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;

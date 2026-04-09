@@ -1,0 +1,301 @@
+import {
+  CommercialFeatureKey,
+  CommercialPaymentModel,
+  CommercialTier,
+  VIEW_FEATURE_REQUIREMENTS,
+  type CommercialAccessSnapshot,
+  type CommercialFeatureKey as CommercialFeature,
+  type ViewName,
+} from '../../shared/types';
+
+const COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY = 'commercial-access-preview';
+const COMMERCIAL_LICENSE_STATE_STORAGE_KEY = 'commercial-license-state';
+export const COMMERCIAL_ACCESS_CHANGED_EVENT = 'commercial-access-changed';
+const IS_COMMERCIAL_PREVIEW_ALLOWED = import.meta.env.DEV;
+const LICENSE_SERVER_BASE_URL =
+  (import.meta.env.VITE_LICENSE_SERVER_BASE_URL as string | undefined) ?? '';
+const OFFLINE_GRACE_PERIOD_MS = 72 * 60 * 60 * 1000;
+const FREE_TIER_FEATURES: readonly CommercialFeature[] = [
+  CommercialFeatureKey.CORE_PATIENTS,
+  CommercialFeatureKey.CORE_APPOINTMENTS,
+] as const;
+
+const DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT: CommercialAccessSnapshot = {
+  tier: CommercialTier.FREE,
+  paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
+  isEnforcementEnabled: true,
+  entitledFeatures: FREE_TIER_FEATURES,
+  verificationSource: 'local-preview',
+};
+
+const FEATURE_SET = new Set<string>(Object.values(CommercialFeatureKey));
+
+const isCommercialFeature = (value: unknown): value is CommercialFeature =>
+  typeof value === 'string' && FEATURE_SET.has(value);
+
+const parseCommercialAccessSnapshot = (raw: unknown): CommercialAccessSnapshot | null => {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const candidate = raw as Partial<CommercialAccessSnapshot>;
+  if (!Object.values(CommercialTier).includes(candidate.tier as typeof CommercialTier.PRO)) {
+    return null;
+  }
+  if (
+    !Object.values(CommercialPaymentModel).includes(
+      candidate.paymentModel as typeof CommercialPaymentModel.NOT_CONFIGURED
+    )
+  ) {
+    return null;
+  }
+  if (typeof candidate.isEnforcementEnabled !== 'boolean') {
+    return null;
+  }
+  if (!Array.isArray(candidate.entitledFeatures)) {
+    return null;
+  }
+  const tier = candidate.tier;
+  const paymentModel = candidate.paymentModel;
+  if (tier === undefined || paymentModel === undefined) {
+    return null;
+  }
+  const entitledFeatures = candidate.entitledFeatures.filter(isCommercialFeature);
+  const licenseToken =
+    typeof candidate.licenseToken === 'string' ? candidate.licenseToken : undefined;
+  const activatedAt = typeof candidate.activatedAt === 'string' ? candidate.activatedAt : undefined;
+  const lastVerifiedAt =
+    typeof candidate.lastVerifiedAt === 'string' ? candidate.lastVerifiedAt : undefined;
+  const verificationSource =
+    candidate.verificationSource === 'license-server' ||
+    candidate.verificationSource === 'local-preview'
+      ? candidate.verificationSource
+      : undefined;
+  return {
+    tier,
+    paymentModel,
+    isEnforcementEnabled: candidate.isEnforcementEnabled,
+    entitledFeatures,
+    licenseToken,
+    activatedAt,
+    lastVerifiedAt,
+    verificationSource,
+  };
+};
+
+const normalizeCommercialAccessSnapshot = (
+  snapshot: CommercialAccessSnapshot
+): CommercialAccessSnapshot => {
+  if (snapshot.tier === CommercialTier.FREE) {
+    return {
+      ...snapshot,
+      isEnforcementEnabled: true,
+      entitledFeatures: FREE_TIER_FEATURES,
+    };
+  }
+  return snapshot;
+};
+
+export const readCommercialAccessSnapshot = (): CommercialAccessSnapshot => {
+  const productionSnapshot = readProductionCommercialAccessSnapshot();
+  if (productionSnapshot) {
+    return productionSnapshot;
+  }
+  if (!IS_COMMERCIAL_PREVIEW_ALLOWED) {
+    return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
+  }
+  try {
+    const raw = localStorage.getItem(COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY);
+    if (!raw) {
+      return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
+    }
+    const parsed = parseCommercialAccessSnapshot(JSON.parse(raw));
+    return normalizeCommercialAccessSnapshot(parsed ?? DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
+  } catch (error) {
+    console.error('Failed to read commercial access snapshot:', error);
+    return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
+  }
+};
+
+const readProductionCommercialAccessSnapshot = (): CommercialAccessSnapshot | null => {
+  try {
+    const raw = localStorage.getItem(COMMERCIAL_LICENSE_STATE_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = parseCommercialAccessSnapshot(JSON.parse(raw));
+    if (!parsed || parsed.verificationSource !== 'license-server') {
+      return null;
+    }
+    if (!parsed.lastVerifiedAt) {
+      return null;
+    }
+    const ageMs = Date.now() - Date.parse(parsed.lastVerifiedAt);
+    if (Number.isNaN(ageMs)) {
+      return null;
+    }
+    if (ageMs > OFFLINE_GRACE_PERIOD_MS) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+export const canAccessView = (access: CommercialAccessSnapshot, view: ViewName): boolean => {
+  if (!access.isEnforcementEnabled) {
+    return true;
+  }
+  const feature = VIEW_FEATURE_REQUIREMENTS[view];
+  if (!feature) {
+    return true;
+  }
+  return access.entitledFeatures.includes(feature);
+};
+
+export const canAccessFeature = (
+  access: CommercialAccessSnapshot,
+  feature: CommercialFeature
+): boolean => {
+  if (!access.isEnforcementEnabled) {
+    return true;
+  }
+  return access.entitledFeatures.includes(feature);
+};
+
+export const getCommercialAccessStorageKey = (): string => COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY;
+
+const getLicenseStorageKey = (): string => COMMERCIAL_LICENSE_STATE_STORAGE_KEY;
+
+const getDeviceFingerprint = (): string => {
+  const deviceKey = 'commercial-device-fingerprint';
+  const existing = localStorage.getItem(deviceKey);
+  if (existing) {
+    return existing;
+  }
+  const value = crypto.randomUUID();
+  localStorage.setItem(deviceKey, value);
+  return value;
+};
+
+interface CheckoutSessionResult {
+  readonly url: string;
+  readonly sessionId: string;
+}
+
+interface ActivationResult {
+  readonly token: string;
+  readonly tier: CommercialTier;
+  readonly paymentModel: CommercialPaymentModel;
+  readonly isEnforcementEnabled: boolean;
+}
+
+interface VerifyResult {
+  readonly token: string;
+  readonly tier: CommercialTier;
+  readonly paymentModel: CommercialPaymentModel;
+}
+
+const fetchJson = async <T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> => {
+  const response = await fetch(input, init);
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(payload.error ?? `HTTP_${response.status}`);
+  }
+  return (await response.json()) as T;
+};
+
+const saveLicenseSnapshot = (snapshot: CommercialAccessSnapshot): void => {
+  localStorage.setItem(getLicenseStorageKey(), JSON.stringify(snapshot));
+  window.dispatchEvent(new CustomEvent(COMMERCIAL_ACCESS_CHANGED_EVENT));
+};
+
+const toProEntitlements = (): readonly CommercialFeature[] => Object.values(CommercialFeatureKey);
+
+const requireLicenseBaseUrl = (): string => {
+  if (!LICENSE_SERVER_BASE_URL) {
+    throw new Error('LICENSE_SERVER_BASE_URL_NOT_CONFIGURED');
+  }
+  return LICENSE_SERVER_BASE_URL;
+};
+
+export const startCheckout = async (email: string): Promise<CheckoutSessionResult> => {
+  const baseUrl = requireLicenseBaseUrl();
+  const response = await fetchJson<CheckoutSessionResult>(
+    `${baseUrl}/v1/billing/checkout-session`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }
+  );
+  return response;
+};
+
+export const activateLicense = async (licenseKey: string): Promise<CommercialAccessSnapshot> => {
+  const baseUrl = requireLicenseBaseUrl();
+  const activation = await fetchJson<ActivationResult>(`${baseUrl}/v1/licenses/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      licenseKey,
+      deviceFingerprint: getDeviceFingerprint(),
+      appVersion: 'desktop',
+    }),
+  });
+  const nowIso = new Date().toISOString();
+  const snapshot: CommercialAccessSnapshot = {
+    tier: activation.tier,
+    paymentModel: activation.paymentModel,
+    isEnforcementEnabled: activation.isEnforcementEnabled,
+    entitledFeatures: toProEntitlements(),
+    activatedAt: nowIso,
+    lastVerifiedAt: nowIso,
+    verificationSource: 'license-server',
+    licenseToken: activation.token,
+  };
+  saveLicenseSnapshot(snapshot);
+  return snapshot;
+};
+
+export const verifyLicense = async (): Promise<CommercialAccessSnapshot | null> => {
+  const baseUrl = requireLicenseBaseUrl();
+  const raw = localStorage.getItem(getLicenseStorageKey());
+  if (!raw) {
+    return null;
+  }
+  const existing = parseCommercialAccessSnapshot(JSON.parse(raw));
+  if (!existing?.licenseToken) {
+    return null;
+  }
+  const verified = await fetchJson<VerifyResult>(`${baseUrl}/v1/licenses/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      token: existing.licenseToken,
+      deviceFingerprint: getDeviceFingerprint(),
+    }),
+  });
+  const snapshot: CommercialAccessSnapshot = {
+    ...existing,
+    tier: verified.tier,
+    paymentModel: verified.paymentModel,
+    entitledFeatures: toProEntitlements(),
+    lastVerifiedAt: new Date().toISOString(),
+    verificationSource: 'license-server',
+    licenseToken: verified.token,
+  };
+  saveLicenseSnapshot(snapshot);
+  return snapshot;
+};
+
+export const getLicenseState = (): CommercialAccessSnapshot => readCommercialAccessSnapshot();
+
+export const writeCommercialAccessSnapshot = (snapshot: CommercialAccessSnapshot): void => {
+  if (!IS_COMMERCIAL_PREVIEW_ALLOWED) {
+    return;
+  }
+  const normalizedSnapshot = normalizeCommercialAccessSnapshot(snapshot);
+  localStorage.setItem(COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY, JSON.stringify(normalizedSnapshot));
+  window.dispatchEvent(new CustomEvent(COMMERCIAL_ACCESS_CHANGED_EVENT));
+};

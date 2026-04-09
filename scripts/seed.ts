@@ -3,9 +3,9 @@ import path from 'node:path';
 
 import Database from 'better-sqlite3';
 
-import type { Patient, BillingSession, Practitioner } from '../src/shared/types';
-import { PaymentMethod, PaymentStatus } from '../src/shared/types';
-import { getDbPathForScripts, SCHEMA_SQL } from '../src/main/services/data/schema';
+import type { Patient, BillingSession, Practitioner } from '../apps/desktop/src/shared/types';
+import { PaymentMethod, PaymentStatus } from '../apps/desktop/src/shared/types';
+import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
 
 function seedDatabase() {
   const dbPath = getDbPathForScripts();

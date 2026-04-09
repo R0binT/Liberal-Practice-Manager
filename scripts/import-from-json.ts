@@ -14,8 +14,14 @@ import path from 'node:path';
 
 import Database from 'better-sqlite3';
 
-import type { Patient, BillingSession, Practitioner, Invoice, Quote } from '../src/shared/types';
-import { getDbPathForScripts, SCHEMA_SQL } from '../src/main/services/data/schema';
+import type {
+  Patient,
+  BillingSession,
+  Practitioner,
+  Invoice,
+  Quote,
+} from '../apps/desktop/src/shared/types';
+import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
 
 interface DatabaseData {
   patients?: Patient[];

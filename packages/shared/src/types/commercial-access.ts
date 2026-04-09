@@ -33,6 +33,10 @@ export interface CommercialAccessSnapshot {
   readonly paymentModel: CommercialPaymentModel;
   readonly isEnforcementEnabled: boolean;
   readonly entitledFeatures: readonly CommercialFeatureKey[];
+  readonly licenseToken?: string;
+  readonly activatedAt?: string;
+  readonly lastVerifiedAt?: string;
+  readonly verificationSource?: 'local-preview' | 'license-server';
 }
 
 export const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, CommercialFeatureKey>>> = {

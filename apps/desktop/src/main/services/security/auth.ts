@@ -1,6 +1,5 @@
-import { safeStorage } from 'electron';
-
 import { MIN_APP_PASSWORD_LENGTH } from '@practice-manager/shared';
+import { safeStorage } from 'electron';
 
 import { dbManager } from '../data';
 

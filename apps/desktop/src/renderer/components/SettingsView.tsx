@@ -6,10 +6,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  activateLicense,
   canAccessFeature,
   COMMERCIAL_ACCESS_CHANGED_EVENT,
   getCommercialAccessStorageKey,
   readCommercialAccessSnapshot,
+  startCheckout,
+  verifyLicense,
   writeCommercialAccessSnapshot,
 } from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
@@ -94,6 +97,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const [changePasswordConfirm, setChangePasswordConfirm] = useState('');
   const [appPasswordFormError, setAppPasswordFormError] = useState('');
   const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
+  const [licenseKeyInput, setLicenseKeyInput] = useState('');
+  const [licenseEmailInput, setLicenseEmailInput] = useState('');
+  const [isLicenseBusy, setIsLicenseBusy] = useState(false);
   const canAccessIntegrations = canAccessFeature(
     commercialAccess,
     CommercialFeatureKey.ADVANCED_SYNC
@@ -140,6 +146,60 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       entitledFeatures: Object.values(CommercialFeatureKey),
     });
     setCommercialAccess(readCommercialAccessSnapshot());
+  };
+
+  const handleStartCheckout = async (): Promise<void> => {
+    if (!licenseEmailInput.trim()) {
+      showError('Email is required');
+      return;
+    }
+    setIsLicenseBusy(true);
+    try {
+      const checkout = await startCheckout(licenseEmailInput.trim());
+      window.open(checkout.url, '_blank', 'noopener,noreferrer');
+      showSuccess('Checkout opened in browser');
+    } catch (error) {
+      console.error('Failed to start checkout:', error);
+      showError('Unable to create checkout session');
+    } finally {
+      setIsLicenseBusy(false);
+    }
+  };
+
+  const handleActivateLicense = async (): Promise<void> => {
+    if (!licenseKeyInput.trim()) {
+      showError('License key is required');
+      return;
+    }
+    setIsLicenseBusy(true);
+    try {
+      const snapshot = await activateLicense(licenseKeyInput.trim());
+      setCommercialAccess(snapshot);
+      showSuccess('Pro license activated');
+    } catch (error) {
+      console.error('Failed to activate license:', error);
+      showError('Activation failed');
+    } finally {
+      setIsLicenseBusy(false);
+    }
+  };
+
+  const handleVerifyLicense = async (): Promise<void> => {
+    setIsLicenseBusy(true);
+    try {
+      const snapshot = await verifyLicense();
+      if (!snapshot) {
+        showError('No active license token found');
+        return;
+      }
+      setCommercialAccess(snapshot);
+      showSuccess('License verified');
+    } catch (error) {
+      console.error('Failed to verify license:', error);
+      showError('Verification failed');
+    } finally {
+      setIsLicenseBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -805,6 +865,48 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   </Box>
                 </>
               ) : null}
+              <Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
+                <TextField
+                  id="commercial-license-email"
+                  label="Billing email"
+                  value={licenseEmailInput}
+                  onChange={event => setLicenseEmailInput(event.target.value)}
+                  size="small"
+                />
+                <Button
+                  type="button"
+                  variant="outlined"
+                  onClick={() => void handleStartCheckout()}
+                  disabled={isLicenseBusy}
+                >
+                  Start Pro Checkout
+                </Button>
+                <TextField
+                  id="commercial-license-key"
+                  label="License key"
+                  value={licenseKeyInput}
+                  onChange={event => setLicenseKeyInput(event.target.value)}
+                  size="small"
+                />
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    onClick={() => void handleActivateLicense()}
+                    disabled={isLicenseBusy}
+                  >
+                    Activate key
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    onClick={() => void handleVerifyLicense()}
+                    disabled={isLicenseBusy}
+                  >
+                    Verify license
+                  </Button>
+                </Box>
+              </Box>
             </Box>
 
             {/* Language Section */}

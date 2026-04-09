@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { DB_FILENAME } from '@practice-manager/shared';
 
-import { getAllAppUserDataPathCandidates } from '../src/main/services/data/schema';
+import { getAllAppUserDataPathCandidates } from '../apps/desktop/src/main/services/data/schema';
 
 const DB_SUFFIXES = ['', '-wal', '-shm'] as const;
 

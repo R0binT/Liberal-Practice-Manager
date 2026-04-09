@@ -6,7 +6,7 @@
 
 Desktop application for managing a liberal practice: patients, appointments, invoices and quotes, with PDF generation, email sending, and GDPR compliance.
 
-This repository is an **npm workspace** monorepo: the Electron app lives under `src/`, shared types and SQLite schema live in [`packages/shared`](packages/shared/) (`@practice-manager/shared`), and an optional React Native (Expo) client lives in [`packages/mobile`](packages/mobile/). See [README-MONOREPO.md](README-MONOREPO.md) for mobile setup and shared-package usage.
+This repository is an **npm workspace** monorepo: the Electron app lives under `apps/desktop/src/`, shared types and SQLite schema live in [`packages/shared`](packages/shared/) (`@practice-manager/shared`), and an optional React Native (Expo) client lives in [`packages/mobile`](packages/mobile/). See [README-MONOREPO.md](README-MONOREPO.md) for mobile setup and shared-package usage.
 
 ## What's new
 
@@ -131,8 +131,8 @@ Details for each key and how to obtain it are in the provider documents linked a
 | `npm run import-from-json` | Import data from a JSON file                                         |
 | `npm run lint`         | ESLint check                                                             |
 | `npm run lint:fix`     | Auto-fix ESLint issues                                                   |
-| `npm run format`       | Prettier formatting                                                      |
-| `npm run format:check` | Check formatting                                                         |
+| `npm run format`       | Prettier formatting for desktop app sources                              |
+| `npm run format:check` | Check formatting for desktop app sources                                 |
 | `npm run check`        | Lint + format:check                                                      |
 | `npm run test`         | Run Jest unit tests locally                                              |
 | `npm run test:ci`      | Jest in CI mode with coverage (used by `check:all`)                      |
@@ -211,7 +211,7 @@ packages/
 ├── shared/                  # @practice-manager/shared — types, SQLite schema (tsup build)
 └── mobile/                  # React Native / Expo app (optional; see README-MONOREPO.md)
 landing/                     # Static marketing page (French); open index.html in a browser
-src/
+apps/desktop/src/
 ├── main/                    # Electron main process
 │   ├── main.ts              # Entry point, window creation, IPC registration
 │   ├── config/              # Constants (IPC channels, etc.)

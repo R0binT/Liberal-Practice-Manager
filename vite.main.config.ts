@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
       name: 'copy-fonts',
       closeBundle() {
         // Copy fonts to build directory after build
-        const srcFontsDir = join(__dirname, 'src', 'main', 'fonts');
+        const srcFontsDir = join(__dirname, 'apps', 'desktop', 'src', 'main', 'fonts');
         const buildFontsDir = join(__dirname, '.vite', 'build', 'fonts');
         const buildDataDir = join(__dirname, '.vite', 'build', 'data');
 

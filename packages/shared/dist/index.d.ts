@@ -204,6 +204,8 @@ declare const ViewName: {
     readonly APPOINTMENTS: "appointments";
     readonly APPOINTMENT_FORM: "appointment-form";
     readonly SETTINGS: "settings";
+    readonly SECURITY: "security";
+    readonly BACKUP_RESTORE: "backup-restore";
     readonly EMAIL_CONFIG: "email-config";
     readonly MONTHLY_REVENUE: "monthly-revenue";
     readonly GDPR: "gdpr";
@@ -442,12 +444,11 @@ interface TriggerSyncResult {
 declare const CommercialFeatureKey: {
     readonly CORE_PATIENTS: "core-patients";
     readonly CORE_APPOINTMENTS: "core-appointments";
-    readonly ADVANCED_BILLING: "advanced-billing";
-    readonly ADVANCED_QUOTES: "advanced-quotes";
+    readonly ADVANCED_BILLING_HISTORY: "advanced-billing-history";
+    readonly ADVANCED_QUOTES_HISTORY: "advanced-quotes-history";
     readonly ADVANCED_ANALYTICS: "advanced-analytics";
     readonly ADVANCED_EXPORTS: "advanced-exports";
     readonly ADVANCED_SYNC: "advanced-sync";
-    readonly ADVANCED_GDPR: "advanced-gdpr";
 };
 type CommercialFeatureKey = (typeof CommercialFeatureKey)[keyof typeof CommercialFeatureKey];
 declare const CommercialTier: {
@@ -466,6 +467,10 @@ interface CommercialAccessSnapshot {
     readonly paymentModel: CommercialPaymentModel;
     readonly isEnforcementEnabled: boolean;
     readonly entitledFeatures: readonly CommercialFeatureKey[];
+    readonly licenseToken?: string;
+    readonly activatedAt?: string;
+    readonly lastVerifiedAt?: string;
+    readonly verificationSource?: 'local-preview' | 'license-server';
 }
 declare const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, CommercialFeatureKey>>>;
 

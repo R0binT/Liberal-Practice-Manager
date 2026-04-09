@@ -24,6 +24,8 @@ var ViewName = {
   APPOINTMENTS: "appointments",
   APPOINTMENT_FORM: "appointment-form",
   SETTINGS: "settings",
+  SECURITY: "security",
+  BACKUP_RESTORE: "backup-restore",
   EMAIL_CONFIG: "email-config",
   MONTHLY_REVENUE: "monthly-revenue",
   GDPR: "gdpr"
@@ -53,12 +55,11 @@ var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
 var CommercialFeatureKey = {
   CORE_PATIENTS: "core-patients",
   CORE_APPOINTMENTS: "core-appointments",
-  ADVANCED_BILLING: "advanced-billing",
-  ADVANCED_QUOTES: "advanced-quotes",
+  ADVANCED_BILLING_HISTORY: "advanced-billing-history",
+  ADVANCED_QUOTES_HISTORY: "advanced-quotes-history",
   ADVANCED_ANALYTICS: "advanced-analytics",
   ADVANCED_EXPORTS: "advanced-exports",
-  ADVANCED_SYNC: "advanced-sync",
-  ADVANCED_GDPR: "advanced-gdpr"
+  ADVANCED_SYNC: "advanced-sync"
 };
 var CommercialTier = {
   FREE: "free",
@@ -70,14 +71,10 @@ var CommercialPaymentModel = {
   LIFETIME: "lifetime"
 };
 var VIEW_FEATURE_REQUIREMENTS = {
-  billing: CommercialFeatureKey.ADVANCED_BILLING,
-  quotes: CommercialFeatureKey.ADVANCED_QUOTES,
-  "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES,
-  "invoice-history": CommercialFeatureKey.ADVANCED_BILLING,
+  "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES_HISTORY,
+  "invoice-history": CommercialFeatureKey.ADVANCED_BILLING_HISTORY,
   "monthly-revenue": CommercialFeatureKey.ADVANCED_ANALYTICS,
-  settings: CommercialFeatureKey.ADVANCED_EXPORTS,
-  "email-config": CommercialFeatureKey.ADVANCED_SYNC,
-  gdpr: CommercialFeatureKey.ADVANCED_GDPR
+  "email-config": CommercialFeatureKey.ADVANCED_SYNC
 };
 
 // src/constants.ts

@@ -4,5 +4,5 @@
     "module": "CommonJS",
     "moduleResolution": "node"
   },
-  "include": ["src/**/*", "scripts/**/*"]
+  "include": ["apps/desktop/src/**/*", "scripts/**/*"]
 }
