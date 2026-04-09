@@ -22,6 +22,10 @@ Recent updates focused on security hardening, performance improvements, and UX/a
   - Removed duplicate CSP meta tag from `index.html` (CSP now managed in the main process).
   - Hardened PDF save flow by validating managed temporary PDF paths before cleanup.
   - Sanitized rich text recipient HTML to prevent unsafe rendering/injection.
+  - Hardened commercial access controls to prevent free users from unlocking Pro-only flows through client-side bypasses.
+  - Enforced safe entitlement defaults in production (no localStorage-based Pro preview overrides).
+  - Added runtime feature guards for Pro actions (sync / Doctolib import), not only UI-level disabled states.
+  - Enforced locked-view behavior in navigation (disabled + guarded click/keyboard handlers).
 - **Performance**
   - Replaced synchronous file I/O with async `fs/promises` in key main-process handlers (`pdf`, `data`).
   - Reduced unnecessary refetch/recompute work in billing flows.
@@ -42,6 +46,7 @@ Recent updates focused on security hardening, performance improvements, and UX/a
 - **GDPR compliance** — Audit logging (all data access and modifications), patient data export (right to portability), patient data erasure (right to erasure), data retention policies, DPIA and ROPA storage.
 - **Practitioner profile** — Configure profile (name, contact details, signature) on first launch.
 - **Settings** — Language (French / English), light/dark theme, data export/import (JSON), Doctolib import (patients and appointments from CSV).
+- **Commercial access** — Feature gating by tier, Pro badges in locked areas, and development-only entitlement preview controls.
 
 Data is stored locally in a SQLite database (`facturation.db` in the app's user folder). PDFs are generated with LaTeX (TinyTeX) when available, falling back to PDFKit (Calibri fonts included).
 
