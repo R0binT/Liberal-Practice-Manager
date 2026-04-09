@@ -155,7 +155,9 @@ const config: ForgeConfig = {
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
       [FuseV1Options.EnableNodeCliInspectArguments]: false,
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-      [FuseV1Options.OnlyLoadAppFromAsar]: true,
+      // Native addons like better-sqlite3/keytar load from app.asar.unpacked.
+      // Keeping this fuse true can block module resolution in packaged builds.
+      [FuseV1Options.OnlyLoadAppFromAsar]: false,
     }),
   ],
 };
