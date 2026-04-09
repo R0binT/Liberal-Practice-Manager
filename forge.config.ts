@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerWix } from '@electron-forge/maker-wix';
@@ -11,6 +12,15 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+const WINDOWS_ICON_PATH = 'assets/icons/icon.ico';
+const MAC_ICON_PATH = 'assets/icons/icon.icns';
+const LINUX_ICON_PATH = existsSync('assets/icons/icon.png') ? 'assets/icons/icon.png' : 'assets/logo.png';
+const PACKAGER_ICON_BASE = existsSync(WINDOWS_ICON_PATH) || existsSync(MAC_ICON_PATH)
+  ? 'assets/icons/icon'
+  : undefined;
+const WIX_ICON_PATH = existsSync(WINDOWS_ICON_PATH) ? WINDOWS_ICON_PATH : undefined;
+const DMG_ICON_PATH = existsSync(MAC_ICON_PATH) ? MAC_ICON_PATH : undefined;
+
 const config: ForgeConfig = {
   hooks: {
     preStart: async () => {
@@ -21,7 +31,7 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     // arch will be specified via command line for Windows builds
-    icon: 'assets/icons/icon', // Base path without extension (electron-packager will add .ico/.icns/.png)
+    ...(PACKAGER_ICON_BASE ? { icon: PACKAGER_ICON_BASE } : {}),
     extraResource: [
       'src/main/fonts/calibri.ttf',
       'src/main/fonts/calibrib.ttf',
@@ -38,8 +48,7 @@ const config: ForgeConfig = {
       config: {
         language: 1033,
         manufacturer: 'Robin THIRY',
-        // Explicitly provide icon path to avoid extraction errors
-        icon: 'assets/icons/icon.ico',
+        ...(WIX_ICON_PATH ? { icon: WIX_ICON_PATH } : {}),
         // Use shortName without special characters to avoid code page 1252 issues
         shortName: 'Liberal Practice Manager',
         // CRITICAL: Fixed upgrade code - DO NOT CHANGE THIS
@@ -90,19 +99,19 @@ const config: ForgeConfig = {
     new MakerDMG({
       background: undefined,
       format: 'UDZO',
-      icon: 'assets/icons/icon.icns', // macOS app icon
+      ...(DMG_ICON_PATH ? { icon: DMG_ICON_PATH } : {}),
     }),
     // macOS: ZIP
     new MakerZIP({}, ['darwin']),
     // Linux: RPM and DEB
     new MakerRpm({
       options: {
-        icon: 'assets/icons/icon.png', // Linux icon
+        icon: LINUX_ICON_PATH,
       },
     }),
     new MakerDeb({
       options: {
-        icon: 'assets/icons/icon.png', // Linux icon
+        icon: LINUX_ICON_PATH,
       },
     }),
   ],
