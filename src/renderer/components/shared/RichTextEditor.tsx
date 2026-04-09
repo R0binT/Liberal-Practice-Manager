@@ -33,6 +33,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
+    if (document.activeElement === el) {
+      // Avoid resetting caret position while the user is typing.
+      return;
+    }
     const safeValue = sanitizeRecipientTopInfoHtml(value);
     if (value === '') {
       if (el.innerHTML !== '') el.innerHTML = '';
@@ -44,6 +48,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   }, [value]);
 
   const handleInput = useCallback(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    const sanitizedHtml = sanitizeRecipientTopInfoHtml(el.innerHTML);
+    // Do not rewrite innerHTML on each keystroke to preserve selection/caret.
+    onChange(sanitizedHtml);
+  }, [onChange]);
+
+  const handleBlur = useCallback(() => {
     const el = editorRef.current;
     if (!el) return;
     const sanitizedHtml = sanitizeRecipientTopInfoHtml(el.innerHTML);
@@ -105,6 +117,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         aria-multiline="true"
         data-placeholder={placeholder}
         onInput={handleInput}
+        onBlur={handleBlur}
         suppressContentEditableWarning
         sx={{
           minHeight: `${rows * 1.5}rem`,

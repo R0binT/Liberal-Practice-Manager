@@ -10,10 +10,10 @@ export function parseRecipientTopInfoHtml(html: string): RecipientTopInfoSegment
 
   function walk(node: Node, format: { bold: boolean; color: string | undefined }): void {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node.textContent || '').trim();
-      if (text) {
+      const textContent = node.textContent || '';
+      if (textContent.length > 0) {
         currentLine.push({
-          text: node.textContent || '',
+          text: textContent,
           ...(format.bold && { bold: true }),
           ...(format.color && { color: format.color }),
         });
@@ -82,11 +82,14 @@ function escapeHtml(text: string): string {
 
 /** Keep only line breaks and bold formatting from rich text input. */
 export function sanitizeRecipientTopInfoHtml(html: string): string {
+  const hasTrailingLineBreak =
+    /(?:<br\s*\/?>|<\/div>|<\/p>)\s*$/i.test(html) ||
+    /<div>\s*<br\s*\/?>\s*<\/div>\s*$/i.test(html);
   const lines = parseRecipientTopInfoHtml(html);
   if (lines.length === 0) {
     return '';
   }
-  return lines
+  const normalized = lines
     .map(line =>
       line
         .map(segment => {
@@ -96,4 +99,5 @@ export function sanitizeRecipientTopInfoHtml(html: string): string {
         .join('')
     )
     .join('<br />');
+  return hasTrailingLineBreak ? `${normalized}<br />` : normalized;
 }
