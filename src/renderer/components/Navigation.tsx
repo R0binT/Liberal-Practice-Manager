@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -6,7 +7,9 @@ import ListSubheader from '@mui/material/ListSubheader';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ViewName } from '../../shared/types';
+import { ViewName } from '../../shared/types/common';
+
+import ProBadge from './shared/ProBadge';
 
 interface NavigationProps {
   currentView: ViewName;
@@ -38,7 +41,13 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
       },
       {
         label: t('navigation.group.settings'),
-        views: [ViewName.PRACTITIONER, ViewName.EMAIL_CONFIG, ViewName.SETTINGS],
+        views: [
+          ViewName.PRACTITIONER,
+          ViewName.EMAIL_CONFIG,
+          ViewName.SETTINGS,
+          ViewName.SECURITY,
+          ViewName.BACKUP_RESTORE,
+        ],
       },
       {
         label: t('navigation.group.gdpr'),
@@ -72,6 +81,10 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
         return t('navigation.emailConfig', { defaultValue: 'Email Configuration' });
       case ViewName.SETTINGS:
         return t('navigation.settings');
+      case ViewName.SECURITY:
+        return t('navigation.security', { defaultValue: 'Security' });
+      case ViewName.BACKUP_RESTORE:
+        return t('navigation.backupRestore', { defaultValue: 'Sauvegarde et Restauration' });
       case ViewName.GDPR:
         return t('navigation.gdpr');
       default:
@@ -104,10 +117,6 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
       }}
     >
       {navGroups.map((group, groupIndex) => {
-        const visibleViews = group.views.filter(canAccessView);
-        if (visibleViews.length === 0) {
-          return null;
-        }
         const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;
 
@@ -134,16 +143,29 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
               {group.label}
             </ListSubheader>
             <List dense disablePadding sx={{ py: 0.5 }}>
-              {visibleViews.map(view => {
+              {group.views.map(view => {
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
+                const hasAccess = canAccessView(view);
                 return (
                   <ListItemButton
                     key={view}
                     selected={isItemActive}
-                    onClick={() => onNavigate(view)}
-                    onKeyDown={e => handleNavigationKeyDown(e, view)}
+                    onClick={() => {
+                      if (!hasAccess) {
+                        return;
+                      }
+                      onNavigate(view);
+                    }}
+                    onKeyDown={e => {
+                      if (!hasAccess) {
+                        return;
+                      }
+                      handleNavigationKeyDown(e, view);
+                    }}
                     aria-current={isItemActive ? 'page' : undefined}
+                    aria-disabled={!hasAccess}
+                    disabled={!hasAccess}
                     aria-label={viewLabel}
                     sx={{
                       pl: 3,
@@ -153,30 +175,42 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
                       borderLeft: '3px solid',
                       borderColor: isItemActive ? 'common.white' : 'transparent',
                       boxShadow: isItemActive ? 'inset 0 0 0 1px rgba(255,255,255,0.08)' : 'none',
-                      color: 'rgba(255,255,255,0.9)',
+                      color: hasAccess ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.45)',
+                      opacity: hasAccess ? 1 : 0.8,
+                      cursor: hasAccess ? 'pointer' : 'not-allowed',
                       transition: 'background-color 0.2s, transform 0.2s',
                       '&.Mui-selected': {
                         bgcolor: 'rgba(255,255,255,0.15)',
-                        color: 'common.white',
+                        color: hasAccess ? 'common.white' : 'rgba(255,255,255,0.6)',
                         fontWeight: 600,
                         boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                        borderLeftColor: 'common.white',
+                        borderLeftColor: hasAccess ? 'common.white' : 'rgba(255,255,255,0.35)',
                         '&:hover': {
-                          bgcolor: 'rgba(255,255,255,0.15)',
+                          bgcolor: hasAccess ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)',
                         },
                       },
                       '&:hover': {
-                        bgcolor: 'rgba(255,255,255,0.08)',
-                        boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.25)',
+                        bgcolor: hasAccess ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)',
+                        boxShadow: hasAccess
+                          ? 'inset 2px 0 0 rgba(255,255,255,0.25)'
+                          : 'inset 2px 0 0 rgba(255,255,255,0.12)',
                       },
                     }}
                   >
-                    <ListItemText
-                      primary={viewLabel}
-                      primaryTypographyProps={{
-                        fontSize: '0.875rem',
-                      }}
-                    />
+                    <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
+                      <ListItemText
+                        primary={viewLabel}
+                        primaryTypographyProps={{
+                          fontSize: '0.875rem',
+                        }}
+                      />
+                      {!hasAccess ? (
+                        <ProBadge
+                          size="compact"
+                          sx={{ ml: 0.75, mt: -0.35, pointerEvents: 'none', flexShrink: 0 }}
+                        />
+                      ) : null}
+                    </Box>
                   </ListItemButton>
                 );
               })}
