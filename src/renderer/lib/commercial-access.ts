@@ -9,12 +9,18 @@ import {
 } from '../../shared/types';
 
 const COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY = 'commercial-access-preview';
+export const COMMERCIAL_ACCESS_CHANGED_EVENT = 'commercial-access-changed';
+const IS_COMMERCIAL_PREVIEW_ALLOWED = import.meta.env.DEV;
+const FREE_TIER_FEATURES: readonly CommercialFeature[] = [
+  CommercialFeatureKey.CORE_PATIENTS,
+  CommercialFeatureKey.CORE_APPOINTMENTS,
+] as const;
 
 const DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT: CommercialAccessSnapshot = {
-  tier: CommercialTier.PRO,
+  tier: CommercialTier.FREE,
   paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
-  isEnforcementEnabled: false,
-  entitledFeatures: Object.values(CommercialFeatureKey),
+  isEnforcementEnabled: true,
+  entitledFeatures: FREE_TIER_FEATURES,
 };
 
 const FEATURE_SET = new Set<string>(Object.values(CommercialFeatureKey));
@@ -57,17 +63,33 @@ const parseCommercialAccessSnapshot = (raw: unknown): CommercialAccessSnapshot |
   };
 };
 
+const normalizeCommercialAccessSnapshot = (
+  snapshot: CommercialAccessSnapshot
+): CommercialAccessSnapshot => {
+  if (snapshot.tier === CommercialTier.FREE) {
+    return {
+      ...snapshot,
+      isEnforcementEnabled: true,
+      entitledFeatures: FREE_TIER_FEATURES,
+    };
+  }
+  return snapshot;
+};
+
 export const readCommercialAccessSnapshot = (): CommercialAccessSnapshot => {
+  if (!IS_COMMERCIAL_PREVIEW_ALLOWED) {
+    return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
+  }
   try {
     const raw = localStorage.getItem(COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY);
     if (!raw) {
-      return DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT;
+      return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
     }
     const parsed = parseCommercialAccessSnapshot(JSON.parse(raw));
-    return parsed ?? DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT;
+    return normalizeCommercialAccessSnapshot(parsed ?? DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
   } catch (error) {
     console.error('Failed to read commercial access snapshot:', error);
-    return DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT;
+    return normalizeCommercialAccessSnapshot(DEFAULT_COMMERCIAL_ACCESS_SNAPSHOT);
   }
 };
 
@@ -82,4 +104,23 @@ export const canAccessView = (access: CommercialAccessSnapshot, view: ViewName):
   return access.entitledFeatures.includes(feature);
 };
 
+export const canAccessFeature = (
+  access: CommercialAccessSnapshot,
+  feature: CommercialFeature
+): boolean => {
+  if (!access.isEnforcementEnabled) {
+    return true;
+  }
+  return access.entitledFeatures.includes(feature);
+};
+
 export const getCommercialAccessStorageKey = (): string => COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY;
+
+export const writeCommercialAccessSnapshot = (snapshot: CommercialAccessSnapshot): void => {
+  if (!IS_COMMERCIAL_PREVIEW_ALLOWED) {
+    return;
+  }
+  const normalizedSnapshot = normalizeCommercialAccessSnapshot(snapshot);
+  localStorage.setItem(COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY, JSON.stringify(normalizedSnapshot));
+  window.dispatchEvent(new CustomEvent(COMMERCIAL_ACCESS_CHANGED_EVENT));
+};
