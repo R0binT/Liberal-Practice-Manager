@@ -33,11 +33,8 @@ const config: ForgeConfig = {
       // Native addons cannot execute from inside app.asar.
       // Keep them unpacked so better-sqlite3/keytar can be loaded at runtime.
       unpack: '**/*.{node,dll}',
+      unpackDir: '**/node_modules/{better-sqlite3,keytar}/**',
     },
-    asarUnpack: [
-      '**/node_modules/better-sqlite3/**/*',
-      '**/node_modules/keytar/**/*',
-    ],
     // arch will be specified via command line for Windows builds
     ...(PACKAGER_ICON_BASE ? { icon: PACKAGER_ICON_BASE } : {}),
     extraResource: [
