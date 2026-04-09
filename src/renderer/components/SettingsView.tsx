@@ -6,12 +6,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  canAccessFeature,
+  COMMERCIAL_ACCESS_CHANGED_EVENT,
   getCommercialAccessStorageKey,
   readCommercialAccessSnapshot,
+  writeCommercialAccessSnapshot,
 } from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
 
 import {
+  CommercialFeatureKey,
+  CommercialPaymentModel,
+  CommercialTier,
   MIN_APP_PASSWORD_LENGTH,
   type MissingAppointmentFromImport,
   type PatientImportMatch,
@@ -32,15 +38,17 @@ import { applyDarkModeToDocument } from '../lib/dark-mode-dom';
 import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportModal';
 import PatientMergeModal from './PatientMergeModal';
 import { ConfirmDialog, FormSelect } from './shared';
+import ProBadge from './shared/ProBadge';
 import '../styles/settings.css';
 
 type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
 
 interface SettingsViewProps {
   onRefreshPatients?: () => void;
+  mode?: 'general' | 'security' | 'backup';
 }
 
-const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
+const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = 'general' }) => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   // Backend sync is not available yet; hide the whole section until it's ready.
@@ -86,14 +94,53 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   const [changePasswordConfirm, setChangePasswordConfirm] = useState('');
   const [appPasswordFormError, setAppPasswordFormError] = useState('');
   const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
+  const canAccessIntegrations = canAccessFeature(
+    commercialAccess,
+    CommercialFeatureKey.ADVANCED_SYNC
+  );
+  const isCommercialPreviewAllowed = import.meta.env.DEV;
+  const showGeneralSections = mode === 'general';
+  const showSecuritySections = mode === 'security';
+  const showBackupSections = mode === 'backup';
 
   useEffect(() => {
     const handleStorage = (): void => {
       setCommercialAccess(readCommercialAccessSnapshot());
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
+    };
   }, []);
+
+  const handleSetCommercialPreviewTier = (tier: 'free' | 'pro'): void => {
+    if (!isCommercialPreviewAllowed) {
+      return;
+    }
+    if (tier === 'free') {
+      writeCommercialAccessSnapshot({
+        tier: CommercialTier.FREE,
+        paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
+        isEnforcementEnabled: true,
+        entitledFeatures: [
+          CommercialFeatureKey.CORE_PATIENTS,
+          CommercialFeatureKey.CORE_APPOINTMENTS,
+        ],
+      });
+      setCommercialAccess(readCommercialAccessSnapshot());
+      return;
+    }
+
+    writeCommercialAccessSnapshot({
+      tier: CommercialTier.PRO,
+      paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
+      isEnforcementEnabled: false,
+      entitledFeatures: Object.values(CommercialFeatureKey),
+    });
+    setCommercialAccess(readCommercialAccessSnapshot());
+  };
 
   useEffect(() => {
     // Load saved preferences
@@ -300,6 +347,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   const handleRefreshSyncStatus = useCallback(async () => {
+    if (!canAccessIntegrations) {
+      return;
+    }
     setIsSyncStatusLoading(true);
     try {
       const status = await window.electronAPI.sync.getStatus();
@@ -310,13 +360,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     } finally {
       setIsSyncStatusLoading(false);
     }
-  }, [showError, t]);
+  }, [canAccessIntegrations, showError, t]);
 
   useEffect(() => {
     void handleRefreshSyncStatus();
   }, [handleRefreshSyncStatus]);
 
   const handleSaveSyncConfig = async () => {
+    if (!canAccessIntegrations) {
+      showError(t('commercialAccess.lockedDescription'));
+      return;
+    }
     const endpointUrl = syncConfigForm.endpointUrl.trim();
     const deviceId = syncConfigForm.deviceId.trim();
     const authToken = syncConfigForm.authToken.trim();
@@ -350,6 +404,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   const handleTriggerSync = async () => {
+    if (!canAccessIntegrations) {
+      showError(t('commercialAccess.lockedDescription'));
+      return;
+    }
     setIsSyncActionLoading(true);
     try {
       const result = await window.electronAPI.sync.trigger();
@@ -422,6 +480,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   const handleDoctolibImportPatients = async () => {
+    if (!canAccessIntegrations) {
+      showError(t('commercialAccess.lockedDescription'));
+      return;
+    }
     try {
       const result = await window.electronAPI.doctolib.importPatients();
       if (result.cancelled) {
@@ -552,6 +614,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
   };
 
   const handleDoctolibImportAppointments = async () => {
+    if (!canAccessIntegrations) {
+      showError(t('commercialAccess.lockedDescription'));
+      return;
+    }
     try {
       const result = await window.electronAPI.doctolib.importAppointments();
       if (result.cancelled) {
@@ -636,544 +702,633 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients }) => {
     <Box sx={layoutSx.viewShell}>
       <Box sx={layoutSx.viewHeader}>
         <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('settings.title')}
+          {showSecuritySections
+            ? t('settings.securityPageTitle', { defaultValue: 'Security' })
+            : showBackupSections
+              ? t('settings.backupRestorePageTitle', {
+                  defaultValue: 'Sauvegarde et Restauration',
+                })
+              : t('settings.title')}
         </Typography>
       </Box>
 
       <Box sx={layoutSx.settingsContainer}>
-        {/* Appearance Section */}
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('settings.appearance.title')}
-          </Typography>
-          <Box sx={layoutSx.settingsItem}>
-            <Box sx={layoutSx.settingsItemContent}>
-              <Typography component="label" htmlFor="dark-mode-toggle" sx={layoutSx.settingsLabel}>
-                {t('settings.appearance.darkMode')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.appearance.darkModeDescription')}
-              </Typography>
-            </Box>
-            <Box sx={layoutSx.settingsItemControl}>
-              <label className="toggle-switch">
-                <input
-                  type="checkbox"
-                  id="dark-mode-toggle"
-                  checked={darkMode}
-                  onChange={e => handleDarkModeToggle(e.target.checked)}
-                />
-                <span className="toggle-slider"></span>
-              </label>
-            </Box>
-          </Box>
-        </Box>
-
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('commercialAccess.title')}
-          </Typography>
-          <Typography component="p" sx={layoutSx.settingsDescription}>
-            {t('commercialAccess.description')}
-          </Typography>
-          <Box sx={layoutSx.settingsItem}>
-            <Box sx={layoutSx.settingsItemContent}>
-              <Typography component="span" sx={layoutSx.settingsLabel}>
-                {t('commercialAccess.currentTier')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {commercialAccess.tier}
-              </Typography>
-            </Box>
-          </Box>
-          <Box sx={layoutSx.settingsItem}>
-            <Box sx={layoutSx.settingsItemContent}>
-              <Typography component="span" sx={layoutSx.settingsLabel}>
-                {t('commercialAccess.paymentModel')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {commercialAccess.paymentModel}
-              </Typography>
-            </Box>
-          </Box>
-          <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
-            {t('commercialAccess.futureNote', { key: getCommercialAccessStorageKey() })}
-          </Typography>
-        </Box>
-
-        {/* Language Section */}
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('settings.language.title')}
-          </Typography>
-          <Box sx={layoutSx.settingsItem}>
-            <Box sx={layoutSx.settingsItemContent}>
-              <Typography component="label" htmlFor="language-select" sx={layoutSx.settingsLabel}>
-                {t('settings.language.select')}
-              </Typography>
-            </Box>
-            <Box sx={layoutSx.settingsItemControl}>
-              <FormSelect
-                id="language-select"
-                name="language"
-                value={language}
-                onChange={e => handleLanguageChange(e.target.value)}
-                options={[
-                  { value: 'fr', label: t('settings.language.french') },
-                  { value: 'en', label: t('settings.language.english') },
-                ]}
-              />
-            </Box>
-          </Box>
-        </Box>
-
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('settings.appPassword.title')}
-          </Typography>
-          <Typography component="p" sx={layoutSx.settingsDescription}>
-            {t('settings.appPassword.description')}
-          </Typography>
-          {isAppPasswordLoading ? (
-            <Typography component="p" sx={layoutSx.settingsDescription}>
-              {t('common.loading')}
-            </Typography>
-          ) : unlockKeyFormat === 'legacy' ? (
-            <>
-              <Typography component="p" sx={layoutSx.settingsLabel}>
-                {isSessionLockDisabledPref
-                  ? t('settings.appPassword.optionalBadge')
-                  : t('settings.appPassword.legacyBadge')}
-              </Typography>
-              {isSessionLockDisabledPref ? (
-                <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
-                  {t('settings.appPassword.optionalDescription')}
-                </Typography>
-              ) : null}
-              <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
-                {isSessionLockDisabledPref
-                  ? t('settings.appPassword.optionalMigrateTitle')
-                  : t('settings.appPassword.migrateTitle')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {isSessionLockDisabledPref
-                  ? t('settings.appPassword.optionalMigrateDescription')
-                  : t('settings.appPassword.migrateDescription')}
-              </Typography>
-              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <Box sx={layoutSx.formGroup}>
-                  <TextField
-                    id="settings-migrate-app-password"
-                    name="settings-migrate-app-password"
-                    type="password"
-                    autoComplete="new-password"
-                    label={t('settings.appPassword.migratePassword')}
-                    value={migratePassword}
-                    onChange={event => setMigratePassword(event.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    margin="none"
-                  />
-                </Box>
-                <Box sx={layoutSx.formGroup}>
-                  <TextField
-                    id="settings-migrate-app-password-confirm"
-                    name="settings-migrate-app-password-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    label={t('settings.appPassword.migratePasswordConfirm')}
-                    value={migratePasswordConfirm}
-                    onChange={event => setMigratePasswordConfirm(event.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    margin="none"
-                  />
-                </Box>
-                {appPasswordFormError ? (
-                  <Typography component="p" sx={layoutSx.formErrorText} role="alert">
-                    {appPasswordFormError}
-                  </Typography>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="contained"
-                  color="primary"
-                  style={{ marginTop: '0.75rem' }}
-                  onClick={() => void handleMigrateAppPassword()}
-                >
-                  {t('settings.appPassword.migrateSubmit')}
-                </Button>
-              </div>
-            </>
-          ) : unlockKeyFormat === 'password' ? (
-            <>
-              <Typography component="p" sx={layoutSx.settingsLabel}>
-                {t('settings.appPassword.passwordBadge')}
-              </Typography>
-              <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
-                {t('settings.appPassword.changeTitle')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.appPassword.changeDescription')}
-              </Typography>
-              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <Box sx={layoutSx.formGroup}>
-                  <TextField
-                    id="settings-change-app-password"
-                    name="settings-change-app-password"
-                    type="password"
-                    autoComplete="new-password"
-                    label={t('settings.appPassword.changePassword')}
-                    value={changePassword}
-                    onChange={event => setChangePassword(event.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    margin="none"
-                  />
-                </Box>
-                <Box sx={layoutSx.formGroup}>
-                  <TextField
-                    id="settings-change-app-password-confirm"
-                    name="settings-change-app-password-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    label={t('settings.appPassword.changePasswordConfirm')}
-                    value={changePasswordConfirm}
-                    onChange={event => setChangePasswordConfirm(event.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    margin="none"
-                  />
-                </Box>
-                {appPasswordFormError ? (
-                  <Typography component="p" sx={layoutSx.formErrorText} role="alert">
-                    {appPasswordFormError}
-                  </Typography>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="contained"
-                  color="primary"
-                  style={{ marginTop: '0.75rem' }}
-                  onClick={() => void handleChangeAppPassword()}
-                >
-                  {t('settings.appPassword.changeSubmit')}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <Typography component="p" sx={layoutSx.settingsDescription}>
-              {t('settings.appPassword.loadError')}
-            </Typography>
-          )}
-        </Box>
-
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('settings.sessionLock.title')}
-          </Typography>
-          {isSessionLockDisabledPref ? (
-            <Typography component="p" sx={layoutSx.settingsDescription}>
-              {t('settings.sessionLock.optionalModeNote')}
-            </Typography>
-          ) : (
-            <>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.sessionLock.description')}
+        {showGeneralSections && (
+          <>
+            {/* Appearance Section */}
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('settings.appearance.title')}
               </Typography>
               <Box sx={layoutSx.settingsItem}>
                 <Box sx={layoutSx.settingsItemContent}>
                   <Typography
                     component="label"
-                    htmlFor="session-idle-lock-select"
+                    htmlFor="dark-mode-toggle"
                     sx={layoutSx.settingsLabel}
                   >
-                    {t('settings.sessionLock.idleLabel')}
+                    {t('settings.appearance.darkMode')}
                   </Typography>
                   <Typography component="p" sx={layoutSx.settingsDescription}>
-                    {t('settings.sessionLock.idleHint')}
+                    {t('settings.appearance.darkModeDescription')}
+                  </Typography>
+                </Box>
+                <Box sx={layoutSx.settingsItemControl}>
+                  <label className="toggle-switch">
+                    <input
+                      type="checkbox"
+                      id="dark-mode-toggle"
+                      checked={darkMode}
+                      onChange={e => handleDarkModeToggle(e.target.checked)}
+                    />
+                    <span className="toggle-slider"></span>
+                  </label>
+                </Box>
+              </Box>
+            </Box>
+
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('commercialAccess.title')}
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('commercialAccess.description')}
+              </Typography>
+              <Box sx={layoutSx.settingsItem}>
+                <Box sx={layoutSx.settingsItemContent}>
+                  <Typography component="span" sx={layoutSx.settingsLabel}>
+                    {t('commercialAccess.currentTier')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {commercialAccess.tier}
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={layoutSx.settingsItem}>
+                <Box sx={layoutSx.settingsItemContent}>
+                  <Typography component="span" sx={layoutSx.settingsLabel}>
+                    {t('commercialAccess.paymentModel')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {commercialAccess.paymentModel}
+                  </Typography>
+                </Box>
+              </Box>
+              {isCommercialPreviewAllowed ? (
+                <>
+                  <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
+                    {t('commercialAccess.futureNote', { key: getCommercialAccessStorageKey() })}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
+                    <Button
+                      type="button"
+                      variant={
+                        commercialAccess.tier === CommercialTier.FREE ? 'contained' : 'outlined'
+                      }
+                      color="primary"
+                      size="small"
+                      onClick={() => handleSetCommercialPreviewTier('free')}
+                    >
+                      {t('commercialAccess.previewAsFree', { defaultValue: 'Preview as Free' })}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={
+                        commercialAccess.tier === CommercialTier.PRO ? 'contained' : 'outlined'
+                      }
+                      color="primary"
+                      size="small"
+                      onClick={() => handleSetCommercialPreviewTier('pro')}
+                    >
+                      {t('commercialAccess.previewAsPro', { defaultValue: 'Preview as Pro' })}
+                    </Button>
+                  </Box>
+                </>
+              ) : null}
+            </Box>
+
+            {/* Language Section */}
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('settings.language.title')}
+              </Typography>
+              <Box sx={layoutSx.settingsItem}>
+                <Box sx={layoutSx.settingsItemContent}>
+                  <Typography
+                    component="label"
+                    htmlFor="language-select"
+                    sx={layoutSx.settingsLabel}
+                  >
+                    {t('settings.language.select')}
                   </Typography>
                 </Box>
                 <Box sx={layoutSx.settingsItemControl}>
                   <FormSelect
-                    id="session-idle-lock-select"
-                    name="session-idle-lock-minutes"
-                    value={String(idleLockMinutes)}
-                    onChange={event => handleIdleLockChange(event.target.value)}
-                    options={idleLockSelectOptions}
-                    aria-label={t('settings.sessionLock.idleSelectAria')}
+                    id="language-select"
+                    name="language"
+                    value={language}
+                    onChange={e => handleLanguageChange(e.target.value)}
+                    options={[
+                      { value: 'fr', label: t('settings.language.french') },
+                      { value: 'en', label: t('settings.language.english') },
+                    ]}
                   />
                 </Box>
               </Box>
-            </>
-          )}
-        </Box>
+            </Box>
+          </>
+        )}
 
-        {!isAppPasswordLoading &&
-        (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
-          <Box sx={layoutSx.settingsSection}>
-            <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-              {t('settings.osUnlock.title')}
-            </Typography>
-            <Typography component="p" sx={layoutSx.settingsDescription}>
-              {t('settings.osUnlock.description')}
-            </Typography>
-            {osUnlockUi === null ? (
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('common.loading')}
+        {showSecuritySections && (
+          <>
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('settings.appPassword.title')}
               </Typography>
-            ) : !osUnlockUi.supported ? (
               <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.osUnlock.notSupported')}
+                {t('settings.appPassword.description')}
               </Typography>
-            ) : (
-              <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
-                <Typography component="p" sx={layoutSx.settingsLabel}>
-                  {osUnlockUi.enabled
-                    ? t('settings.osUnlock.enabledBadge')
-                    : t('settings.osUnlock.disabledBadge')}
+              {isAppPasswordLoading ? (
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('common.loading')}
                 </Typography>
-                {osUnlockUi.enabled ? (
-                  <Button
-                    type="button"
-                    variant="contained"
-                    color="error"
-                    style={{ marginTop: '0.75rem' }}
-                    disabled={isOsUnlockActionPending}
-                    onClick={() => void handleDisableOsUnlock()}
-                  >
-                    {t('settings.osUnlock.disable')}
-                  </Button>
+              ) : unlockKeyFormat === 'legacy' ? (
+                <>
+                  <Typography component="p" sx={layoutSx.settingsLabel}>
+                    {isSessionLockDisabledPref
+                      ? t('settings.appPassword.optionalBadge')
+                      : t('settings.appPassword.legacyBadge')}
+                  </Typography>
+                  {isSessionLockDisabledPref ? (
+                    <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
+                      {t('settings.appPassword.optionalDescription')}
+                    </Typography>
+                  ) : null}
+                  <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
+                    {isSessionLockDisabledPref
+                      ? t('settings.appPassword.optionalMigrateTitle')
+                      : t('settings.appPassword.migrateTitle')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {isSessionLockDisabledPref
+                      ? t('settings.appPassword.optionalMigrateDescription')
+                      : t('settings.appPassword.migrateDescription')}
+                  </Typography>
+                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                    <Box sx={layoutSx.formGroup}>
+                      <TextField
+                        id="settings-migrate-app-password"
+                        name="settings-migrate-app-password"
+                        type="password"
+                        autoComplete="new-password"
+                        label={t('settings.appPassword.migratePassword')}
+                        value={migratePassword}
+                        onChange={event => setMigratePassword(event.target.value)}
+                        fullWidth
+                        variant="outlined"
+                        margin="none"
+                      />
+                    </Box>
+                    <Box sx={layoutSx.formGroup}>
+                      <TextField
+                        id="settings-migrate-app-password-confirm"
+                        name="settings-migrate-app-password-confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        label={t('settings.appPassword.migratePasswordConfirm')}
+                        value={migratePasswordConfirm}
+                        onChange={event => setMigratePasswordConfirm(event.target.value)}
+                        fullWidth
+                        variant="outlined"
+                        margin="none"
+                      />
+                    </Box>
+                    {appPasswordFormError ? (
+                      <Typography component="p" sx={layoutSx.formErrorText} role="alert">
+                        {appPasswordFormError}
+                      </Typography>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="contained"
+                      color="primary"
+                      style={{ marginTop: '0.75rem' }}
+                      onClick={() => void handleMigrateAppPassword()}
+                    >
+                      {t('settings.appPassword.migrateSubmit')}
+                    </Button>
+                  </div>
+                </>
+              ) : unlockKeyFormat === 'password' ? (
+                <>
+                  <Typography component="p" sx={layoutSx.settingsLabel}>
+                    {t('settings.appPassword.passwordBadge')}
+                  </Typography>
+                  <Typography component="h4" sx={{ ...layoutSx.settingsLabel, mt: 2 }}>
+                    {t('settings.appPassword.changeTitle')}
+                  </Typography>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('settings.appPassword.changeDescription')}
+                  </Typography>
+                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                    <Box sx={layoutSx.formGroup}>
+                      <TextField
+                        id="settings-change-app-password"
+                        name="settings-change-app-password"
+                        type="password"
+                        autoComplete="new-password"
+                        label={t('settings.appPassword.changePassword')}
+                        value={changePassword}
+                        onChange={event => setChangePassword(event.target.value)}
+                        fullWidth
+                        variant="outlined"
+                        margin="none"
+                      />
+                    </Box>
+                    <Box sx={layoutSx.formGroup}>
+                      <TextField
+                        id="settings-change-app-password-confirm"
+                        name="settings-change-app-password-confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        label={t('settings.appPassword.changePasswordConfirm')}
+                        value={changePasswordConfirm}
+                        onChange={event => setChangePasswordConfirm(event.target.value)}
+                        fullWidth
+                        variant="outlined"
+                        margin="none"
+                      />
+                    </Box>
+                    {appPasswordFormError ? (
+                      <Typography component="p" sx={layoutSx.formErrorText} role="alert">
+                        {appPasswordFormError}
+                      </Typography>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="contained"
+                      color="primary"
+                      style={{ marginTop: '0.75rem' }}
+                      onClick={() => void handleChangeAppPassword()}
+                    >
+                      {t('settings.appPassword.changeSubmit')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('settings.appPassword.loadError')}
+                </Typography>
+              )}
+            </Box>
+
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('settings.sessionLock.title')}
+              </Typography>
+              {isSessionLockDisabledPref ? (
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('settings.sessionLock.optionalModeNote')}
+                </Typography>
+              ) : (
+                <>
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('settings.sessionLock.description')}
+                  </Typography>
+                  <Box sx={layoutSx.settingsItem}>
+                    <Box sx={layoutSx.settingsItemContent}>
+                      <Typography
+                        component="label"
+                        htmlFor="session-idle-lock-select"
+                        sx={layoutSx.settingsLabel}
+                      >
+                        {t('settings.sessionLock.idleLabel')}
+                      </Typography>
+                      <Typography component="p" sx={layoutSx.settingsDescription}>
+                        {t('settings.sessionLock.idleHint')}
+                      </Typography>
+                    </Box>
+                    <Box sx={layoutSx.settingsItemControl}>
+                      <FormSelect
+                        id="session-idle-lock-select"
+                        name="session-idle-lock-minutes"
+                        value={String(idleLockMinutes)}
+                        onChange={event => handleIdleLockChange(event.target.value)}
+                        options={idleLockSelectOptions}
+                        aria-label={t('settings.sessionLock.idleSelectAria')}
+                      />
+                    </Box>
+                  </Box>
+                </>
+              )}
+            </Box>
+
+            {!isAppPasswordLoading &&
+            (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
+              <Box sx={layoutSx.settingsSection}>
+                <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                  {t('settings.osUnlock.title')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('settings.osUnlock.description')}
+                </Typography>
+                {osUnlockUi === null ? (
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('common.loading')}
+                  </Typography>
+                ) : !osUnlockUi.supported ? (
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('settings.osUnlock.notSupported')}
+                  </Typography>
                 ) : (
+                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                    <Typography component="p" sx={layoutSx.settingsLabel}>
+                      {osUnlockUi.enabled
+                        ? t('settings.osUnlock.enabledBadge')
+                        : t('settings.osUnlock.disabledBadge')}
+                    </Typography>
+                    {osUnlockUi.enabled ? (
+                      <Button
+                        type="button"
+                        variant="contained"
+                        color="error"
+                        style={{ marginTop: '0.75rem' }}
+                        disabled={isOsUnlockActionPending}
+                        onClick={() => void handleDisableOsUnlock()}
+                      >
+                        {t('settings.osUnlock.disable')}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="contained"
+                        color="primary"
+                        style={{ marginTop: '0.75rem' }}
+                        disabled={isOsUnlockActionPending}
+                        onClick={() => void handleEnableOsUnlock()}
+                      >
+                        {t('settings.osUnlock.enable')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </Box>
+            ) : null}
+          </>
+        )}
+
+        {showBackupSections && (
+          <>
+            {isBackendSyncAvailable ? (
+              <Box sx={layoutSx.settingsSection}>
+                <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                  {t('settings.sync.title')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('settings.sync.description')}
+                </Typography>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.configured')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.isConfigured
+                        ? t('settings.sync.configuredYes')
+                        : t('settings.sync.configuredNo')}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.provider')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.provider ?? t('settings.sync.notAvailable')}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.lastSyncAt')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {formatSyncDateTime(syncStatus?.lastSyncAt ?? null)}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.pendingChanges')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.pendingChanges ?? 0}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.state')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.state ?? t('settings.sync.notAvailable')}
+                      {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
+                    </Typography>
+                  </Box>
+                </Box>
+                {syncResultMessage && (
+                  <Box sx={layoutSx.settingsItem}>
+                    <Box sx={layoutSx.settingsItemContent}>
+                      <Typography component="span" sx={layoutSx.settingsLabel}>
+                        {t('settings.sync.lastResult')}
+                      </Typography>
+                      <Typography component="p" sx={layoutSx.settingsDescription}>
+                        {syncResultMessage}
+                      </Typography>
+                    </Box>
+                  </Box>
+                )}
+                {lastSyncResult?.success && (lastSyncResult.remainingPending ?? 0) > 0 && (
+                  <small
+                    style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}
+                  >
+                    ⚠️ {t('settings.sync.unresolvedPendingWarning')}
+                  </small>
+                )}
+                <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
+                  <Typography
+                    component="label"
+                    htmlFor="sync-endpoint-url"
+                    sx={layoutSx.settingsLabel}
+                  >
+                    {t('settings.sync.endpointUrl')}
+                  </Typography>
+                  <Box
+                    component="input"
+                    id="sync-endpoint-url"
+                    type="url"
+                    sx={layoutSx.formControl}
+                    value={syncConfigForm.endpointUrl}
+                    onChange={event => handleSyncFormChange('endpointUrl', event.target.value)}
+                    placeholder={t('settings.sync.endpointUrlPlaceholder')}
+                    aria-label={t('settings.sync.endpointUrl')}
+                  />
+                  <Typography
+                    component="label"
+                    htmlFor="sync-device-id"
+                    sx={layoutSx.settingsLabel}
+                  >
+                    {t('settings.sync.deviceId')}
+                  </Typography>
+                  <Box
+                    component="input"
+                    id="sync-device-id"
+                    type="text"
+                    sx={layoutSx.formControl}
+                    value={syncConfigForm.deviceId}
+                    onChange={event => handleSyncFormChange('deviceId', event.target.value)}
+                    placeholder={t('settings.sync.deviceIdPlaceholder')}
+                    aria-label={t('settings.sync.deviceId')}
+                  />
+                  <Typography
+                    component="label"
+                    htmlFor="sync-auth-token"
+                    sx={layoutSx.settingsLabel}
+                  >
+                    {t('settings.sync.authToken')}
+                  </Typography>
+                  <Box
+                    component="input"
+                    id="sync-auth-token"
+                    type="password"
+                    sx={layoutSx.formControl}
+                    value={syncConfigForm.authToken}
+                    onChange={event => handleSyncFormChange('authToken', event.target.value)}
+                    placeholder={t('settings.sync.authTokenPlaceholder')}
+                    aria-label={t('settings.sync.authToken')}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
                   <Button
                     type="button"
                     variant="contained"
                     color="primary"
-                    style={{ marginTop: '0.75rem' }}
-                    disabled={isOsUnlockActionPending}
-                    onClick={() => void handleEnableOsUnlock()}
+                    onClick={handleSaveSyncConfig}
+                    disabled={isSyncActionLoading}
+                    aria-label={t('settings.sync.saveConfig')}
                   >
-                    {t('settings.osUnlock.enable')}
+                    {t('settings.sync.saveConfig')}
                   </Button>
-                )}
-              </div>
-            )}
-          </Box>
-        ) : null}
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleTriggerSync}
+                    disabled={isSyncActionLoading || !syncStatus?.isConfigured}
+                    aria-label={t('settings.sync.triggerSync')}
+                  >
+                    {t('settings.sync.triggerSync')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleRefreshSyncStatus}
+                    disabled={isSyncStatusLoading || isSyncActionLoading}
+                    aria-label={t('settings.sync.refreshStatus')}
+                  >
+                    {t('settings.sync.refreshStatus')}
+                  </Button>
+                </div>
+              </Box>
+            ) : null}
 
-        {isBackendSyncAvailable ? (
-          <Box sx={layoutSx.settingsSection}>
-            <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-              {t('settings.sync.title')}
-            </Typography>
-            <Typography component="p" sx={layoutSx.settingsDescription}>
-              {t('settings.sync.description')}
-            </Typography>
-            <Box sx={layoutSx.settingsItem}>
-              <Box sx={layoutSx.settingsItemContent}>
-                <Typography component="span" sx={layoutSx.settingsLabel}>
-                  {t('settings.sync.configured')}
+            {/* Data Export/Import Section */}
+            <Box sx={layoutSx.settingsSection}>
+              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                {t('settings.data.title')}
+              </Typography>
+              <Typography component="p" sx={layoutSx.settingsDescription}>
+                {t('settings.data.description')}
+              </Typography>
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                <Button type="button" variant="outlined" color="secondary" onClick={handleExport}>
+                  📥 {t('settings.data.export')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="secondary"
+                  onClick={handleImportClick}
+                >
+                  📤 {t('settings.data.import')}
+                </Button>
+              </div>
+
+              {/* Doctolib Import Section */}
+              <div
+                style={{
+                  marginTop: '2rem',
+                  paddingTop: '1.5rem',
+                  borderTop: '1px solid var(--border-color)',
+                }}
+              >
+                <Typography component="h4" sx={{ mb: 1 }}>
+                  🔗 {t('settings.doctolib.title')}
                 </Typography>
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {syncStatus?.isConfigured
-                    ? t('settings.sync.configuredYes')
-                    : t('settings.sync.configuredNo')}
+                <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 2 }}>
+                  {t('settings.doctolib.description')}
                 </Typography>
-              </Box>
-            </Box>
-            <Box sx={layoutSx.settingsItem}>
-              <Box sx={layoutSx.settingsItemContent}>
-                <Typography component="span" sx={layoutSx.settingsLabel}>
-                  {t('settings.sync.provider')}
-                </Typography>
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {syncStatus?.provider ?? t('settings.sync.notAvailable')}
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={layoutSx.settingsItem}>
-              <Box sx={layoutSx.settingsItemContent}>
-                <Typography component="span" sx={layoutSx.settingsLabel}>
-                  {t('settings.sync.lastSyncAt')}
-                </Typography>
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {formatSyncDateTime(syncStatus?.lastSyncAt ?? null)}
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={layoutSx.settingsItem}>
-              <Box sx={layoutSx.settingsItemContent}>
-                <Typography component="span" sx={layoutSx.settingsLabel}>
-                  {t('settings.sync.pendingChanges')}
-                </Typography>
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {syncStatus?.pendingChanges ?? 0}
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={layoutSx.settingsItem}>
-              <Box sx={layoutSx.settingsItemContent}>
-                <Typography component="span" sx={layoutSx.settingsLabel}>
-                  {t('settings.sync.state')}
-                </Typography>
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {syncStatus?.state ?? t('settings.sync.notAvailable')}
-                  {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
-                </Typography>
-              </Box>
-            </Box>
-            {syncResultMessage && (
-              <Box sx={layoutSx.settingsItem}>
-                <Box sx={layoutSx.settingsItemContent}>
-                  <Typography component="span" sx={layoutSx.settingsLabel}>
-                    {t('settings.sync.lastResult')}
-                  </Typography>
-                  <Typography component="p" sx={layoutSx.settingsDescription}>
-                    {syncResultMessage}
-                  </Typography>
-                </Box>
-              </Box>
-            )}
-            {lastSyncResult?.success && (lastSyncResult.remainingPending ?? 0) > 0 && (
+                {!canAccessIntegrations && (
+                  <Box sx={{ mt: 1 }}>
+                    <ProBadge size="default" sx={{ mb: 0.75 }} />
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {t('commercialAccess.lockedDescription')}
+                    </Typography>
+                  </Box>
+                )}
+                <div
+                  style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.75rem' }}
+                >
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    onClick={handleDoctolibImportPatients}
+                    disabled={!canAccessIntegrations}
+                  >
+                    👥 {t('settings.doctolib.importPatients')}
+                    {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.75 }} /> : null}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    onClick={handleDoctolibImportAppointments}
+                    disabled={!canAccessIntegrations}
+                  >
+                    📅 {t('settings.doctolib.importAppointments')}
+                    {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.75 }} /> : null}
+                  </Button>
+                </div>
+                <small
+                  style={{ color: 'var(--color-info)', display: 'block', marginTop: '0.5rem' }}
+                >
+                  💡 {t('settings.doctolib.importOrderHint')}
+                </small>
+              </div>
               <small
                 style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}
               >
-                ⚠️ {t('settings.sync.unresolvedPendingWarning')}
+                ⚠️ {t('settings.data.importWarning')}
               </small>
-            )}
-            <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
-              <Typography component="label" htmlFor="sync-endpoint-url" sx={layoutSx.settingsLabel}>
-                {t('settings.sync.endpointUrl')}
-              </Typography>
-              <Box
-                component="input"
-                id="sync-endpoint-url"
-                type="url"
-                sx={layoutSx.formControl}
-                value={syncConfigForm.endpointUrl}
-                onChange={event => handleSyncFormChange('endpointUrl', event.target.value)}
-                placeholder={t('settings.sync.endpointUrlPlaceholder')}
-                aria-label={t('settings.sync.endpointUrl')}
-              />
-              <Typography component="label" htmlFor="sync-device-id" sx={layoutSx.settingsLabel}>
-                {t('settings.sync.deviceId')}
-              </Typography>
-              <Box
-                component="input"
-                id="sync-device-id"
-                type="text"
-                sx={layoutSx.formControl}
-                value={syncConfigForm.deviceId}
-                onChange={event => handleSyncFormChange('deviceId', event.target.value)}
-                placeholder={t('settings.sync.deviceIdPlaceholder')}
-                aria-label={t('settings.sync.deviceId')}
-              />
-              <Typography component="label" htmlFor="sync-auth-token" sx={layoutSx.settingsLabel}>
-                {t('settings.sync.authToken')}
-              </Typography>
-              <Box
-                component="input"
-                id="sync-auth-token"
-                type="password"
-                sx={layoutSx.formControl}
-                value={syncConfigForm.authToken}
-                onChange={event => handleSyncFormChange('authToken', event.target.value)}
-                placeholder={t('settings.sync.authTokenPlaceholder')}
-                aria-label={t('settings.sync.authToken')}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-              <Button
-                type="button"
-                variant="contained"
-                color="primary"
-                onClick={handleSaveSyncConfig}
-                disabled={isSyncActionLoading}
-                aria-label={t('settings.sync.saveConfig')}
-              >
-                {t('settings.sync.saveConfig')}
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                color="secondary"
-                onClick={handleTriggerSync}
-                disabled={isSyncActionLoading || !syncStatus?.isConfigured}
-                aria-label={t('settings.sync.triggerSync')}
-              >
-                {t('settings.sync.triggerSync')}
-              </Button>
-              <Button
-                type="button"
-                variant="outlined"
-                color="secondary"
-                onClick={handleRefreshSyncStatus}
-                disabled={isSyncStatusLoading || isSyncActionLoading}
-                aria-label={t('settings.sync.refreshStatus')}
-              >
-                {t('settings.sync.refreshStatus')}
-              </Button>
-            </div>
-          </Box>
-        ) : null}
-
-        {/* Data Export/Import Section */}
-        <Box sx={layoutSx.settingsSection}>
-          <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-            {t('settings.data.title')}
-          </Typography>
-          <Typography component="p" sx={layoutSx.settingsDescription}>
-            {t('settings.data.description')}
-          </Typography>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-            <Button type="button" variant="outlined" color="secondary" onClick={handleExport}>
-              📥 {t('settings.data.export')}
-            </Button>
-            <Button type="button" variant="outlined" color="secondary" onClick={handleImportClick}>
-              📤 {t('settings.data.import')}
-            </Button>
-          </div>
-
-          {/* Doctolib Import Section */}
-          <div
-            style={{
-              marginTop: '2rem',
-              paddingTop: '1.5rem',
-              borderTop: '1px solid var(--border-color)',
-            }}
-          >
-            <Typography component="h4" sx={{ mb: 1 }}>
-              🔗 {t('settings.doctolib.title')}
-            </Typography>
-            <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 2 }}>
-              {t('settings.doctolib.description')}
-            </Typography>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <Button
-                type="button"
-                variant="contained"
-                color="primary"
-                onClick={handleDoctolibImportPatients}
-              >
-                👥 {t('settings.doctolib.importPatients')}
-              </Button>
-              <Button
-                type="button"
-                variant="contained"
-                color="primary"
-                onClick={handleDoctolibImportAppointments}
-              >
-                📅 {t('settings.doctolib.importAppointments')}
-              </Button>
-            </div>
-            <small style={{ color: 'var(--color-info)', display: 'block', marginTop: '0.5rem' }}>
-              💡 {t('settings.doctolib.importOrderHint')}
-            </small>
-          </div>
-          <small style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}>
-            ⚠️ {t('settings.data.importWarning')}
-          </small>
-        </Box>
+            </Box>
+          </>
+        )}
       </Box>
 
       <ConfirmDialog
