@@ -19,6 +19,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
+import appLogo from '../../assets/logo.png';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
 import { canAccessView, readCommercialAccessSnapshot } from '@/lib/commercial-access';
 import { getDrawerScrimSx, getMainContentSx, getSidebarSx, layoutSx } from '@/lib/layout-sx';
@@ -613,7 +614,7 @@ function App() {
               >
                 <Box
                   component="img"
-                  src="/assets/logo.png"
+                  src={appLogo}
                   alt=""
                   sx={{
                     height: 112,

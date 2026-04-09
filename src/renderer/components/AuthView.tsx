@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import appLogo from '../../../assets/logo.png';
 import { layoutSx } from '@/lib/layout-sx';
 
 import { MIN_APP_PASSWORD_LENGTH } from '../../shared/types';
@@ -564,7 +565,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
         >
           <Box
             component="img"
-            src="/assets/logo.png"
+            src={appLogo}
             alt=""
             aria-hidden="true"
             sx={{
