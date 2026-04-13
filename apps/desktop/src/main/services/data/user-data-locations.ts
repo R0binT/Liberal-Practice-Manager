@@ -32,7 +32,16 @@ export function getUserDataParentDirForPlatform(): string {
   return path.join(os.homedir(), '.config');
 }
 
+/**
+ * When set to an absolute (or resolvable) directory, the app and CLI scripts use it as
+ * Electron `userData` instead of the default roaming folder. Used for automation and
+ * `npm run screenshots` (see `scripts/run-screenshots.cjs`).
+ */
 export function getCanonicalUserDataPath(): string {
+  const override = process.env.PRACTICE_MANAGER_USER_DATA?.trim();
+  if (override) {
+    return path.resolve(override);
+  }
   return path.join(getUserDataParentDirForPlatform(), APP_USER_DATA_DIR_NAME);
 }
 
@@ -57,6 +66,9 @@ export type UserDataMigrationLog = (message: string, context?: Record<string, un
  * folder so `app.setPath('userData', …)` does not strand existing users.
  */
 export function migrateLegacyUserDataDirIfNeeded(log: UserDataMigrationLog): void {
+  if (process.env.PRACTICE_MANAGER_USER_DATA?.trim()) {
+    return;
+  }
   const targetRoot = getCanonicalUserDataPath();
   const targetDb = path.join(targetRoot, DB_FILENAME);
   if (fs.existsSync(targetDb)) {

@@ -150,6 +150,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
                 return (
                   <ListItemButton
                     key={view}
+                    data-testid={`nav-${view}`}
                     selected={isItemActive}
                     onClick={() => {
                       if (!hasAccess) {

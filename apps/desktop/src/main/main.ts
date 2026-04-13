@@ -11,9 +11,18 @@ import {
   getCanonicalUserDataPath,
   migrateLegacyUserDataDirIfNeeded,
 } from './services/data/user-data-locations';
+import {
+  bootstrapScreenshotModeIfNeeded,
+  isScreenshotMode,
+} from './services/screenshot-mode-bootstrap';
 import { registerOsTriggeredSessionLock } from './services/security/os-session-lock';
 import { logger } from './utils/logger';
 import { createMainWindow, createContextMenu } from './utils/window';
+
+const debugPort = process.env.SCREENSHOTS_DEBUG_PORT?.trim();
+if (debugPort) {
+  app.commandLine.appendSwitch('remote-debugging-port', debugPort);
+}
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling
 if (started) {
@@ -80,6 +89,13 @@ function createWindow(): void {
 async function initializeApp(): Promise<void> {
   try {
     logger.info('Initializing application');
+    const screenshotMode = isScreenshotMode();
+
+    if (screenshotMode) {
+      await dbManager.ensureInitialized();
+      await bootstrapScreenshotModeIfNeeded();
+      logger.info('Database initialized (screenshot mode)');
+    }
 
     // Create window immediately for faster perceived startup
     createWindow();
@@ -87,20 +103,26 @@ async function initializeApp(): Promise<void> {
     // Register critical handlers first (needed for window to function)
     registerAllHandlers();
 
-    // Initialize database asynchronously after window is shown
-    // This prevents blocking the UI thread during startup
-    setImmediate(async () => {
-      try {
-        await dbManager.ensureInitialized();
-        logger.info('Database initialized');
-        // Notify the renderer that the database is ready so it can load data
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('db:ready');
-        }
-      } catch (error) {
-        logger.error('Failed to initialize database', error);
+    if (screenshotMode) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('db:ready');
       }
-    });
+    } else {
+      // Initialize database asynchronously after window is shown
+      // This prevents blocking the UI thread during startup
+      setImmediate(async () => {
+        try {
+          await dbManager.ensureInitialized();
+          logger.info('Database initialized');
+          // Notify the renderer that the database is ready so it can load data
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('db:ready');
+          }
+        } catch (error) {
+          logger.error('Failed to initialize database', error);
+        }
+      });
+    }
 
     logger.info('Application initialized successfully');
   } catch (error) {

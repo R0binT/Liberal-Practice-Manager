@@ -7,6 +7,7 @@ import path from 'node:path';
 import { BrowserWindow, Menu, MenuItem } from 'electron';
 
 import { WINDOW_CONFIG, CSP_HEADER_DEV, CSP_HEADER_PROD } from '../config/constants';
+import { isScreenshotMode } from '../services/screenshot-mode-bootstrap';
 
 /**
  * Create the main application window
@@ -74,8 +75,9 @@ export function createMainWindow(): BrowserWindow {
   // Load the app
   if (isDevMode && devServerUrl) {
     mainWindow.loadURL(devServerUrl);
-    // Open DevTools in development
-    mainWindow.webContents.openDevTools();
+    if (!isScreenshotMode()) {
+      mainWindow.webContents.openDevTools();
+    }
   } else {
     mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
   }

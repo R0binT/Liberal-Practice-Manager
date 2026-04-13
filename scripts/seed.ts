@@ -8,6 +8,7 @@ import { PaymentMethod, PaymentStatus } from '../apps/desktop/src/shared/types';
 import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
 
 function seedDatabase() {
+  const isScreenshotFakeData = process.env.SCREENSHOT_FAKE_DATA === '1';
   const dbPath = getDbPathForScripts();
   const dir = path.dirname(dbPath);
 
@@ -32,43 +33,45 @@ function seedDatabase() {
     // Tables might not exist yet
   }
 
-  // French first names
-  const firstNames = [
-    'Marie',
-    'Jean',
-    'Pierre',
-    'Sophie',
-    'Nicolas',
-    'Isabelle',
-    'Thomas',
-    'Julie',
-    'François',
-    'Camille',
-    'Antoine',
-    'Léa',
-    'Alexandre',
-    'Manon',
-    'Maxime',
-  ];
+  const firstNames = isScreenshotFakeData
+    ? ['Demo', 'Sample', 'Test', 'Mock', 'Alpha', 'Beta', 'Gamma', 'Delta']
+    : [
+        'Marie',
+        'Jean',
+        'Pierre',
+        'Sophie',
+        'Nicolas',
+        'Isabelle',
+        'Thomas',
+        'Julie',
+        'François',
+        'Camille',
+        'Antoine',
+        'Léa',
+        'Alexandre',
+        'Manon',
+        'Maxime',
+      ];
 
-  // French last names
-  const lastNames = [
-    'Martin',
-    'Bernard',
-    'Dubois',
-    'Thomas',
-    'Robert',
-    'Richard',
-    'Petit',
-    'Durand',
-    'Leroy',
-    'Moreau',
-    'Simon',
-    'Laurent',
-    'Lefebvre',
-    'Michel',
-    'Garcia',
-  ];
+  const lastNames = isScreenshotFakeData
+    ? ['Patient001', 'Patient002', 'Patient003', 'Patient004', 'ClientA', 'ClientB']
+    : [
+        'Martin',
+        'Bernard',
+        'Dubois',
+        'Thomas',
+        'Robert',
+        'Richard',
+        'Petit',
+        'Durand',
+        'Leroy',
+        'Moreau',
+        'Simon',
+        'Laurent',
+        'Lefebvre',
+        'Michel',
+        'Garcia',
+      ];
 
   const cities = [
     { name: 'Paris', postalCode: '75001', address: '10 rue de Rivoli' },
@@ -120,6 +123,9 @@ function seedDatabase() {
   }
 
   function randomEmail(firstName: string, lastName: string): string {
+    if (isScreenshotFakeData) {
+      return `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.test`;
+    }
     const domain = ['gmail.com', 'orange.fr', 'free.fr', 'outlook.fr'][
       Math.floor(Math.random() * 4)
     ];
@@ -127,6 +133,12 @@ function seedDatabase() {
   }
 
   function randomSSN(): string {
+    if (isScreenshotFakeData) {
+      const id = Math.floor(Math.random() * 10_000)
+        .toString()
+        .padStart(4, '0');
+      return `FAKE-SSN-${id}`;
+    }
     const sex = Math.random() > 0.5 ? 1 : 2;
     const year = (Math.floor(Math.random() * 100) % 100).toString().padStart(2, '0');
     const month = (Math.floor(Math.random() * 12) + 1).toString().padStart(2, '0');
@@ -162,7 +174,7 @@ function seedDatabase() {
       phone: randomPhone(),
       email: randomEmail(firstName, lastName),
       socialSecurityNumber: randomSSN(),
-      notes: Math.random() > 0.7 ? 'Patient régulier' : undefined,
+      notes: Math.random() > 0.7 ? (isScreenshotFakeData ? 'Synthetic demo profile' : 'Patient régulier') : undefined,
       createdAt: randomDate(sixMonthsAgo, now),
       updatedAt: randomDate(sixMonthsAgo, now),
     });
@@ -202,7 +214,7 @@ function seedDatabase() {
         date: appointmentDate,
         duration,
         price,
-        notes: Math.random() > 0.8 ? 'Séance productive' : undefined,
+        notes: Math.random() > 0.8 ? (isScreenshotFakeData ? 'Demo appointment note' : 'Séance productive') : undefined,
         paymentStatus,
         paymentMethod,
         paidAt,
@@ -211,19 +223,33 @@ function seedDatabase() {
     }
   });
 
-  const practitioner: Practitioner = {
-    id: 1,
-    name: 'Sandie FOUCAULT',
-    title: 'Psychologue Clinicienne',
-    address: '61 Bis avenue Jean Jaurès',
-    city: 'Nîmes',
-    postalCode: '30900',
-    phone: '06 99 99 09 19',
-    email: 'sandiefoucault.psy@gmail.com',
-    siret: '12345678901234',
-    adeli: '78 932549 5',
-    updatedAt: new Date().toISOString(),
-  };
+  const practitioner: Practitioner = isScreenshotFakeData
+    ? {
+        id: 1,
+        name: 'Demo Practitioner',
+        title: 'Therapist',
+        address: '100 Demo Street',
+        city: 'Demo City',
+        postalCode: '00000',
+        phone: '06 00 00 00 00',
+        email: 'demo.practitioner@example.test',
+        siret: '00000000000000',
+        adeli: '00 000000 0',
+        updatedAt: new Date().toISOString(),
+      }
+    : {
+        id: 1,
+        name: 'Sandie FOUCAULT',
+        title: 'Psychologue Clinicienne',
+        address: '61 Bis avenue Jean Jaurès',
+        city: 'Nîmes',
+        postalCode: '30900',
+        phone: '06 99 99 09 19',
+        email: 'sandiefoucault.psy@gmail.com',
+        siret: '12345678901234',
+        adeli: '78 932549 5',
+        updatedAt: new Date().toISOString(),
+      };
 
   const insPatient = db.prepare(
     `INSERT INTO patients (id, first_name, last_name, date_of_birth, address, city, postal_code, phone, email, social_security_number, doctolib_id, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`

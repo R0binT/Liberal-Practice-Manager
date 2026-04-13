@@ -114,6 +114,8 @@ Index: [docs/email/README.md](docs/email/README.md).
 | `GOOGLE_CLIENT_SECRET` | Gmail OAuth2 — client secret paired with `GOOGLE_CLIENT_ID` |
 | `MICROSOFT_CLIENT_ID` | Microsoft / Outlook OAuth2 — Entra **Application (client) ID** |
 | `MICROSOFT_CLIENT_SECRET` | Microsoft / Outlook OAuth2 — Entra client secret |
+| `PRACTICE_MANAGER_USER_DATA` | Optional. Absolute directory used as Electron **userData** (isolated profile). Used by `npm run screenshots` and can be set when running `npm run seed` / wipe scripts so they target that folder instead of the default roaming path. |
+| `PRACTICE_MANAGER_SCREENSHOT_MODE` | Set to `1` only with a **throwaway** `PRACTICE_MANAGER_USER_DATA` directory. Initializes security without an app password so Playwright can capture UI; never use on a real practice profile. |
 
 **Build note:** `vite.main.config.ts` inlines `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from `.env` at build time. Set `MICROSOFT_*` in `.env` (and in CI for releases); if Microsoft OAuth is empty in packaged builds, add those two variables to the same `define` block as the Google variables. For **packaged builds**, mirror secrets in your pipeline (for example GitHub Actions).
 
@@ -136,6 +138,8 @@ Details for each key and how to obtain it are in the provider documents linked a
 | `npm run check`        | Lint + format:check                                                      |
 | `npm run test`         | Run Jest unit tests locally                                              |
 | `npm run test:ci`      | Jest in CI mode with coverage (used by `check:all`)                      |
+| `npm run screenshots:install` | One-time: download Chromium for Playwright (used by `screenshots`) |
+| `npm run screenshots`  | Regenerate **real UI** PNGs for `docs/CLIENT-USER-GUIDE.md` (needs a display) |
 | `npm run check:all`    | Lint, format check, tests, and TypeScript `noEmit` (recommended before a PR) |
 | `npm run rebuild`      | Rebuild native modules (`better-sqlite3`, `keytar`) for Electron       |
 | `npm run build:shared` | Build `@practice-manager/shared` (also runs on `postinstall`)         |
