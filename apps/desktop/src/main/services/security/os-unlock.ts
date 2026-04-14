@@ -10,7 +10,12 @@ import { systemPreferences } from 'electron';
 import { requestWindowsUserVerification } from '../../utils/windows-user-verification';
 import { dbManager } from '../data';
 
-import { clearSessionLockDisabledPreference, getAuthStatus, getUnlockKeyFormat } from './auth';
+import {
+  clearSessionLockDisabledPreference,
+  getAuthStatus,
+  getUnlockKeyFormat,
+  restoreSessionLockDisabledForLegacyKeyOnly,
+} from './auth';
 import { getMasterKey, isUnlocked, setMasterKey } from './context';
 import { openMasterKeyFromOsUnlock, sealMasterKeyForOsUnlock } from './os-unlock-crypto';
 
@@ -102,6 +107,7 @@ export const disableOsUnlock = async (): Promise<void> => {
   const keytar = await loadKeytar();
   await keytar.deletePassword(KEYTAR_SERVICE, KEYTAR_ACCOUNT).catch(() => undefined);
   dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_OS_UNLOCK_BLOB]);
+  restoreSessionLockDisabledForLegacyKeyOnly();
 };
 
 export const unlockWithOsVerification = async (reason: string): Promise<void> => {

@@ -275,6 +275,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       await window.electronAPI.auth.disableOsUnlock();
       showSuccess(t('settings.osUnlock.disableSuccess'));
       await refreshOsUnlockUi();
+      await refreshUnlockKeyFormat();
+      window.dispatchEvent(new CustomEvent(SESSION_LOCK_POLICY_CHANGED));
     } catch (error) {
       console.error('disableOsUnlock:', error);
       showError(t('settings.osUnlock.disableError'));

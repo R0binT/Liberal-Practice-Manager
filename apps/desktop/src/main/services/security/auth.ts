@@ -45,6 +45,21 @@ export function clearSessionLockDisabledPreference(): void {
   dbManager.runRawUpdate('DELETE FROM meta WHERE key = ?', [META_SESSION_LOCK_DISABLED]);
 }
 
+/**
+ * Legacy master keys decrypt from OS secure storage without an app password.
+ * After system unlock (Windows Hello / Touch ID) is turned off, leaving session
+ * lock enabled would still show a lock screen that unlocks with no real check.
+ */
+export function restoreSessionLockDisabledForLegacyKeyOnly(): void {
+  if (!isEncryptionInitialized()) {
+    return;
+  }
+  if (getUnlockKeyFormat() !== 'legacy') {
+    return;
+  }
+  dbManager.setMetaValue(META_SESSION_LOCK_DISABLED, 'true');
+}
+
 function encodeCiphertextForStorage(value: Buffer): string {
   return value.toString('base64');
 }
