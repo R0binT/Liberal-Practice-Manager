@@ -104,6 +104,7 @@ const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
             const selected = patientOptions.find(option => option.value === value);
             onPatientSearchChange(selected?.label ?? '');
           }}
+          skipBuiltInOptionFilter
           compact
         />
       </Stack>

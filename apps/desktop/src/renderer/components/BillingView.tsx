@@ -829,7 +829,12 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     }
                     onSearch={query => setPatientSearchQuery(query)}
                     required
-                    emptyMessage={t('patients.noPatients')}
+                    skipBuiltInOptionFilter
+                    emptyMessage={
+                      patients.length === 0
+                        ? t('patients.noPatients')
+                        : t('patients.noPatientsFound', { query: patientSearchQuery.trim() || '…' })
+                    }
                   />
                   {selectedPatientId && (
                     <Box sx={layoutSx.formGroup}>

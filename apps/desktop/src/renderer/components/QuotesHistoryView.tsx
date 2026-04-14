@@ -340,6 +340,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                   const selected = patientFilterOptions.find(option => option.value === value);
                   setPatientSearch(selected?.label ?? '');
                 }}
+                skipBuiltInOptionFilter
                 compact
               />
             </Stack>

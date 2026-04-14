@@ -226,8 +226,12 @@ export const AuthenticatedLayout: React.FC = () => {
   }, [checkFirstTime]);
 
   useEffect(() => {
+    void loadPatients();
+  }, [loadPatients]);
+
+  useEffect(() => {
     const cleanup = window.electronAPI.onDbReady(() => {
-      loadPatients();
+      void loadPatients();
     });
     return cleanup;
   }, [loadPatients]);

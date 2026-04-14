@@ -20,6 +20,7 @@ export function registerPatientHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.PATIENTS_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
+      await dbManager.ensureInitialized();
       const q = raw as Partial<PatientListQuery>;
       const allowedSort: readonly PatientListSortBy[] = [
         'lastname-desc',
@@ -50,6 +51,7 @@ export function registerPatientHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.PATIENTS_GET_BY_ID, async (_event, id: number) => {
     try {
       ensureUnlocked();
+      await dbManager.ensureInitialized();
       logger.debug('Getting patient by ID', { id });
       auditService.log('read', 'patient', id, 'Retrieved patient');
       return dbManager.getPatientById(id);
@@ -62,6 +64,7 @@ export function registerPatientHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.PATIENTS_CREATE, async (_event, patient: CreatePatientInput) => {
     try {
       ensureUnlocked();
+      await dbManager.ensureInitialized();
       logger.info('Creating patient');
       const created = dbManager.createPatient(patient);
       auditService.log('create', 'patient', created.id);
@@ -77,6 +80,7 @@ export function registerPatientHandlers(): void {
     async (_event, id: number, patient: UpdatePatientInput) => {
       try {
         ensureUnlocked();
+        await dbManager.ensureInitialized();
         logger.info('Updating patient', { id });
         const updated = dbManager.updatePatient(id, patient);
         auditService.log('update', 'patient', id);
@@ -91,6 +95,7 @@ export function registerPatientHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.PATIENTS_DELETE, async (_event, id: number) => {
     try {
       ensureUnlocked();
+      await dbManager.ensureInitialized();
       logger.info('Deleting patient (GDPR-compliant)', { id });
       // GDPR-compliant deletion: anonymize patient data in invoices/quotes before deleting
       dbManager.anonymizePatientInInvoices(id);

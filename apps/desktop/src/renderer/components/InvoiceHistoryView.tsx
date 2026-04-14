@@ -414,6 +414,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
                   const selected = patientFilterOptions.find(option => option.value === value);
                   setPatientSearch(selected?.label ?? '');
                 }}
+                skipBuiltInOptionFilter
                 compact
               />
             </Stack>

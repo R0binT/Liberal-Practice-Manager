@@ -208,6 +208,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
                     const selected = patientSearchOptions.find(option => option.value === value);
                     setSearchQuery(selected?.label ?? '');
                   }}
+                  skipBuiltInOptionFilter
                   compact
                 />
               </Box>

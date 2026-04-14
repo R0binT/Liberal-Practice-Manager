@@ -38,6 +38,12 @@ interface SearchableSelectProps {
   searchPlaceholder?: string;
   emptyMessage?: string;
   compact?: boolean;
+  /**
+   * When true, disables MUI's built-in option filtering (matches input against labels only).
+   * Use when the parent already narrows `options` via `onSearch` / server or multi-field match
+   * (e.g. patient name + phone + email); otherwise Autocomplete can hide every option.
+   */
+  skipBuiltInOptionFilter?: boolean;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -55,6 +61,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   searchPlaceholder,
   emptyMessage,
   compact = false,
+  skipBuiltInOptionFilter = false,
 }) => {
   const { t } = useTranslation();
   const resolvedPlaceholder = searchPlaceholder ?? placeholder ?? t('common.searchAndSelect');
@@ -94,6 +101,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             onSearch(query);
           }
         }}
+        filterOptions={skipBuiltInOptionFilter ? opts => opts : undefined}
         disableClearable
         clearOnBlur={false}
         noOptionsText={resolvedEmptyMessage}

@@ -373,6 +373,7 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
                   const selected = patientFilterOptions.find(option => option.value === value);
                   setSearchQuery(selected?.label ?? '');
                 }}
+                skipBuiltInOptionFilter
                 compact
               />
             </Box>
