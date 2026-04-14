@@ -60,6 +60,8 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          # Inlined into the renderer bundle by Vite; must match import.meta.env name.
+          VITE_OFFLINE_DEV_LICENSE_KEY: ${{ secrets.VITE_OFFLINE_DEV_LICENSE_KEY }}
       
       - name: List build outputs
         run: |
