@@ -26,10 +26,10 @@ if (!container) {
 
 try {
   const root = createRoot(container);
-  // Disable StrictMode in production for better performance
-  // StrictMode causes double renders in development which is helpful for debugging
-  // but unnecessary in production builds
-  if (import.meta.env.DEV) {
+  // In dev, StrictMode intentionally double-invokes lifecycles/effects.
+  // Keep it opt-in to avoid noisy duplicate IPC calls while profiling UX performance.
+  const shouldUseStrictMode = import.meta.env.DEV && import.meta.env.VITE_ENABLE_STRICT_MODE === 'true';
+  if (shouldUseStrictMode) {
     root.render(
       <React.StrictMode>
         <MuiThemeProvider>

@@ -1,18 +1,35 @@
+import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
+import BackupOutlinedIcon from '@mui/icons-material/BackupOutlined';
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
+import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
+import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
+import type { SvgIconProps } from '@mui/material/SvgIcon';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+
+import { pathToView } from '@/routes/path-utils';
 
 import { ViewName } from '../../shared/types/common';
 
 import ProBadge from './shared/ProBadge';
 
 interface NavigationProps {
-  currentView: ViewName;
   onNavigate: (view: ViewName) => void;
   canAccessView: (view: ViewName) => boolean;
 }
@@ -22,8 +39,45 @@ interface NavGroup {
   views: ViewName[];
 }
 
-const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAccessView }) => {
+type NavIconComponent = React.ComponentType<SvgIconProps>;
+
+const getViewIcon = (view: ViewName): NavIconComponent => {
+  switch (view) {
+    case ViewName.PATIENTS:
+      return PeopleOutlineIcon;
+    case ViewName.APPOINTMENTS:
+      return CalendarMonthOutlinedIcon;
+    case ViewName.BILLING:
+      return ReceiptLongOutlinedIcon;
+    case ViewName.INVOICE_HISTORY:
+      return DescriptionOutlinedIcon;
+    case ViewName.MONTHLY_REVENUE:
+      return BarChartOutlinedIcon;
+    case ViewName.QUOTES:
+      return RequestQuoteOutlinedIcon;
+    case ViewName.QUOTES_HISTORY:
+      return FolderOpenOutlinedIcon;
+    case ViewName.PRACTITIONER:
+      return AccountCircleOutlinedIcon;
+    case ViewName.EMAIL_CONFIG:
+      return EmailOutlinedIcon;
+    case ViewName.SETTINGS:
+      return SettingsOutlinedIcon;
+    case ViewName.SECURITY:
+      return SecurityOutlinedIcon;
+    case ViewName.BACKUP_RESTORE:
+      return BackupOutlinedIcon;
+    case ViewName.GDPR:
+      return PrivacyTipOutlinedIcon;
+    default:
+      return SettingsOutlinedIcon;
+  }
+};
+
+const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) => {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const currentView = pathToView(pathname);
 
   const navGroups: NavGroup[] = useMemo(
     () => [
@@ -56,8 +110,6 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
     ],
     [t]
   );
-
-  const isGroupActive = (group: NavGroup): boolean => group.views.includes(currentView);
 
   const getViewLabel = (view: ViewName): string => {
     switch (view) {
@@ -111,13 +163,11 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
         minHeight: 0,
         overflowY: 'auto',
         overflowX: 'hidden',
-        py: 2,
-        pb: 3,
+        py: 1,
         px: 0,
       }}
     >
       {navGroups.map((group, groupIndex) => {
-        const isActive = isGroupActive(group);
         const groupId = `nav-group-${groupIndex}`;
 
         return (
@@ -127,17 +177,20 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
               component="div"
               disableSticky
               sx={{
-                mb: 0.5,
-                lineHeight: 1.25,
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
+                bgcolor: 'background.paper',
+                color: 'text.secondary',
+                fontSize: '0.6875rem',
+                fontWeight: 700,
+                lineHeight: 1.35,
                 letterSpacing: '0.08em',
-                bgcolor: isActive ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.2)',
-                color: isActive ? 'common.white' : 'rgba(255,255,255,0.85)',
+                textTransform: 'uppercase',
+                whiteSpace: 'normal',
+                overflowWrap: 'break-word',
+                wordBreak: 'break-word',
+                height: 'auto',
                 py: 1,
-                px: 2,
-                pt: 2,
+                pr: 2,
+                pl: 2,
               }}
             >
               {group.label}
@@ -147,6 +200,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
                 const hasAccess = canAccessView(view);
+                const Icon = getViewIcon(view);
                 return (
                   <ListItemButton
                     key={view}
@@ -169,55 +223,76 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onNavigate, canAcc
                     disabled={!hasAccess}
                     aria-label={viewLabel}
                     sx={{
-                      pl: 3,
-                      pr: 3,
-                      py: 1.5,
-                      borderRadius: 0.5,
-                      borderLeft: '3px solid',
-                      borderColor: isItemActive ? 'common.white' : 'transparent',
-                      boxShadow: isItemActive ? 'inset 0 0 0 1px rgba(255,255,255,0.08)' : 'none',
-                      color: hasAccess ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.45)',
-                      opacity: hasAccess ? 1 : 0.8,
-                      cursor: hasAccess ? 'pointer' : 'not-allowed',
-                      transition: 'background-color 0.2s, transform 0.2s',
-                      '&.Mui-selected': {
-                        bgcolor: 'rgba(255,255,255,0.15)',
-                        color: hasAccess ? 'common.white' : 'rgba(255,255,255,0.6)',
-                        fontWeight: 600,
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                        borderLeftColor: hasAccess ? 'common.white' : 'rgba(255,255,255,0.35)',
-                        '&:hover': {
-                          bgcolor: hasAccess ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)',
-                        },
+                      py: 1,
+                      opacity: hasAccess ? 1 : 0.55,
+                      color: hasAccess ? 'text.primary' : 'text.disabled',
+                      '& .MuiListItemIcon-root': {
+                        color: isItemActive
+                          ? 'primary.main'
+                          : hasAccess
+                            ? 'text.secondary'
+                            : 'text.disabled',
                       },
-                      '&:hover': {
-                        bgcolor: hasAccess ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)',
-                        boxShadow: hasAccess
-                          ? 'inset 2px 0 0 rgba(255,255,255,0.25)'
-                          : 'inset 2px 0 0 rgba(255,255,255,0.12)',
+                      '&.Mui-selected .MuiListItemIcon-root': {
+                        color: 'primary.main',
                       },
                     }}
                   >
-                    <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
-                      <ListItemText
-                        primary={viewLabel}
-                        primaryTypographyProps={{
-                          fontSize: '0.875rem',
-                        }}
-                      />
-                      {!hasAccess ? (
-                        <ProBadge
-                          size="compact"
-                          sx={{ ml: 0.75, mt: -0.35, pointerEvents: 'none', flexShrink: 0 }}
-                        />
-                      ) : null}
-                    </Box>
+                    <ListItemIcon>
+                      <Icon fontSize="small" aria-hidden />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={
+                        <Box
+                          component="span"
+                          sx={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: 0.75,
+                            columnGap: 0.75,
+                            rowGap: 0.25,
+                            minWidth: 0,
+                          }}
+                        >
+                          <Box
+                            component="span"
+                            sx={{
+                              minWidth: 0,
+                              flex: '1 1 auto',
+                              whiteSpace: 'normal',
+                              overflowWrap: 'break-word',
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {viewLabel}
+                          </Box>
+                          {!hasAccess ? (
+                            <ProBadge
+                              size="compact"
+                              sx={{ flexShrink: 0, pointerEvents: 'none' }}
+                            />
+                          ) : null}
+                        </Box>
+                      }
+                      primaryTypographyProps={{
+                        component: 'div',
+                        variant: 'body2',
+                        fontWeight: isItemActive ? 600 : 500,
+                        noWrap: false,
+                        sx: {
+                          whiteSpace: 'normal',
+                          overflowWrap: 'break-word',
+                          wordBreak: 'break-word',
+                        },
+                      }}
+                    />
                   </ListItemButton>
                 );
               })}
             </List>
             {groupIndex < navGroups.length - 1 ? (
-              <Divider sx={{ mx: 2, my: 2, borderColor: 'rgba(255,255,255,0.08)' }} />
+              <Divider sx={{ my: 1, mx: 2, borderColor: 'divider' }} />
             ) : null}
           </React.Fragment>
         );
