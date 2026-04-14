@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "productName": "Liberal Practice Manager",
-  "version": "2.1.3",
+  "version": "3.0.0",
   "description": "Desktop billing app for psychologists: patients, appointments, invoices and quotes with PDF generation",
   "main": ".vite/build/main.js",
   "scripts": {
