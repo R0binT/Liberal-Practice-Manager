@@ -174,7 +174,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               <Box
                 component="textarea"
                 id="email-body"
-                sx={[layoutSx.formControl, { minHeight: 120, resize: 'vertical' }]}
+                sx={[layoutSx.formControlMultiline, { minHeight: 120 }]}
                 value={body}
                 onChange={e => setBody(e.target.value)}
                 placeholder={t('email.bodyPlaceholder')}

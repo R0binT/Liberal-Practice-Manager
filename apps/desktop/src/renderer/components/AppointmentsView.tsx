@@ -1,64 +1,343 @@
+import ClearIcon from '@mui/icons-material/Clear';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import { useTheme } from '@mui/material/styles';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import React, { useState, useEffect } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import type { TFunction } from 'i18next';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
-import type { BillingSession, Patient } from '../../shared/types';
+import type { BillingSession, BillingSessionListPageResult, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CalendarView from './CalendarView';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
-import { ConfirmDialog, DatePicker, EmptyState } from './shared';
+import {
+  Badge,
+  ConfirmDialog,
+  DatePicker,
+  EmptyState,
+  SearchableSelect,
+  ToolbarFilterFieldHeading,
+} from './shared';
+
+const APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX = 36;
+const APPOINTMENTS_FOOTER_PAGE_SIZE_WIDTH_PX = 72;
+const MAX_PATIENT_SELECT_OPTIONS = 10;
+
+const formatDateKey = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+type AppointmentFilterToolbarProps = {
+  readonly t: TFunction;
+  readonly patientSearch: string;
+  readonly patientOptions: { value: string | number; label: string }[];
+  readonly onPatientSearchChange: (value: string) => void;
+  readonly filterDateStart: string;
+  readonly onFilterDateStartChange: (value: string) => void;
+  readonly filterDateEnd: string;
+  readonly onFilterDateEndChange: (value: string) => void;
+  readonly onReload: () => void;
+  /** Distinct `id` / `hintId` roots when both toolbars could exist in accessibility trees. */
+  readonly fieldIdPrefix: 'appointments-list' | 'appointments-calendar';
+};
+
+const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
+  t,
+  patientSearch,
+  patientOptions,
+  onPatientSearchChange,
+  filterDateStart,
+  onFilterDateStartChange,
+  filterDateEnd,
+  onFilterDateEndChange,
+  onReload,
+  fieldIdPrefix,
+}) => {
+  const patientHintId = `${fieldIdPrefix}-patient-hint`;
+  const dateFromHintId = `${fieldIdPrefix}-date-from-hint`;
+  const dateToHintId = `${fieldIdPrefix}-date-to-hint`;
+  return (
+    <Box sx={pageLayoutSx.appointmentsFilterToolbar}>
+      <Stack
+        spacing={{ xs: 0.5, md: 0.75 }}
+        sx={{
+          flex: { xs: '1 1 100%', md: '1 1 0' },
+          minWidth: { xs: '100%', md: 200 },
+          maxWidth: { xs: '100%', md: 320 },
+        }}
+      >
+        <ToolbarFilterFieldHeading
+          htmlFor={`${fieldIdPrefix}-patient-search`}
+          label={t('appointments.filterBarPatientHeading')}
+          hintId={patientHintId}
+          hintText={t('appointments.filterBarPatientHint')}
+          hintTriggerAria={t('appointments.filterBarHintTriggerAria')}
+        />
+        <SearchableSelect
+          id={`${fieldIdPrefix}-patient-search`}
+          label={t('appointments.filterBarPatientHeading')}
+          placeholder={t('appointments.searchPatientPlaceholder')}
+          searchPlaceholder={t('appointments.searchPatientPlaceholder')}
+          value={null}
+          inputValue={patientSearch}
+          options={patientOptions}
+          onInputValueChange={onPatientSearchChange}
+          onSearch={onPatientSearchChange}
+          onSelect={value => {
+            const selected = patientOptions.find(option => option.value === value);
+            onPatientSearchChange(selected?.label ?? '');
+          }}
+          compact
+        />
+      </Stack>
+      <Stack
+        spacing={{ xs: 0.5, md: 0.75 }}
+        sx={{
+          flex: { xs: '1 1 calc(50% - 8px)', sm: '0 0 188px' },
+          minWidth: { xs: 'min(100%, 168px)', sm: 176 },
+          maxWidth: { sm: 220 },
+        }}
+      >
+        <ToolbarFilterFieldHeading
+          htmlFor={`${fieldIdPrefix}-date-from`}
+          label={t('appointments.filterBarFromHeading')}
+          hintId={dateFromHintId}
+          hintText={t('appointments.filterBarAppointmentFromHint')}
+          hintTriggerAria={t('appointments.filterBarHintTriggerAria')}
+        />
+        <DatePicker
+          id={`${fieldIdPrefix}-date-from`}
+          name={`${fieldIdPrefix}-date-from`}
+          label={t('appointments.filterBarAppointmentFromLabel')}
+          ariaLabel={t('appointments.filterBarAppointmentFromLabel')}
+          placeholder={t('common.dateInputPlaceholder')}
+          value={filterDateStart}
+          onChange={e => onFilterDateStartChange(e.target.value)}
+          fullWidth
+          hiddenLabel
+          sx={{ width: '100%' }}
+          InputProps={{
+            inputProps: { 'aria-describedby': dateFromHintId },
+            endAdornment: filterDateStart ? (
+              <InputAdornment position="end">
+                <IconButton
+                  edge="end"
+                  size="small"
+                  aria-label={t('appointments.clearAppointmentFrom')}
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => onFilterDateStartChange('')}
+                >
+                  <ClearIcon sx={{ fontSize: 18 }} />
+                </IconButton>
+              </InputAdornment>
+            ) : undefined,
+          }}
+        />
+      </Stack>
+      <Stack
+        spacing={{ xs: 0.5, md: 0.75 }}
+        sx={{
+          flex: { xs: '1 1 calc(50% - 8px)', sm: '0 0 188px' },
+          minWidth: { xs: 'min(100%, 168px)', sm: 176 },
+          maxWidth: { sm: 220 },
+        }}
+      >
+        <ToolbarFilterFieldHeading
+          htmlFor={`${fieldIdPrefix}-date-to`}
+          label={t('appointments.filterBarToHeading')}
+          hintId={dateToHintId}
+          hintText={t('appointments.filterBarAppointmentToHint')}
+          hintTriggerAria={t('appointments.filterBarHintTriggerAria')}
+        />
+        <DatePicker
+          id={`${fieldIdPrefix}-date-to`}
+          name={`${fieldIdPrefix}-date-to`}
+          label={t('appointments.filterBarAppointmentToLabel')}
+          ariaLabel={t('appointments.filterBarAppointmentToLabel')}
+          placeholder={t('common.dateInputPlaceholder')}
+          value={filterDateEnd}
+          onChange={e => onFilterDateEndChange(e.target.value)}
+          fullWidth
+          hiddenLabel
+          sx={{ width: '100%' }}
+          InputProps={{
+            inputProps: { 'aria-describedby': dateToHintId },
+            endAdornment: filterDateEnd ? (
+              <InputAdornment position="end">
+                <IconButton
+                  edge="end"
+                  size="small"
+                  aria-label={t('appointments.clearAppointmentTo')}
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => onFilterDateEndChange('')}
+                >
+                  <ClearIcon sx={{ fontSize: 18 }} />
+                </IconButton>
+              </InputAdornment>
+            ) : undefined,
+          }}
+        />
+      </Stack>
+      <Button
+        type="button"
+        variant="outlined"
+        color="secondary"
+        size="small"
+        onClick={() => void onReload()}
+        sx={{
+          flex: { xs: '1 1 auto', sm: '0 0 auto' },
+          height: 40,
+          minWidth: 100,
+          ml: { xs: 0, md: 'auto' },
+          px: { xs: 1.25, md: 1.5 },
+        }}
+      >
+        {t('common.reload')}
+      </Button>
+    </Box>
+  );
+};
 
 const AppointmentsView: React.FC = () => {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const isMobileViewport = useMediaQuery(theme.breakpoints.down('md'));
   const { showSuccess, showError } = useNotificationContext();
-  const [appointments, setAppointments] = useState<(BillingSession & { patient: Patient })[]>([]);
+  const [appointmentsPage, setAppointmentsPage] = useState<BillingSessionListPageResult>({
+    sessions: [],
+    totalCount: 0,
+  });
+  const [calendarAppointments, setCalendarAppointments] = useState<
+    (BillingSession & { patient: Patient })[]
+  >([]);
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [filterPatientId, setFilterPatientId] = useState<number | null>(null);
-  const [filterDateStart, setFilterDateStart] = useState<string>('');
-  const [filterDateEnd, setFilterDateEnd] = useState<string>('');
+  const [patientSearch, setPatientSearch] = useState('');
+  const [filterDateStart, setFilterDateStart] = useState('');
+  const [filterDateEnd, setFilterDateEnd] = useState('');
   const [editingAppointment, setEditingAppointment] = useState<BillingSession | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('calendar');
   const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
   const [confirmDelete, setConfirmDelete] = useState<{
     isOpen: boolean;
     appointmentId: number;
   } | null>(null);
 
-  const loadAppointments = async () => {
+  const loadCalendarAppointments = async () => {
     try {
-      const allAppointments = await window.electronAPI.billing.getAll();
-      setAppointments(allAppointments);
+      const monthStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+      const monthEnd = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
+      const monthStartKey = formatDateKey(monthStart);
+      const monthEndKey = formatDateKey(monthEnd);
+      const effectiveDateFrom =
+        filterDateStart.trim().length > 0
+          ? ([monthStartKey, filterDateStart].sort().at(-1) ?? monthStartKey)
+          : monthStartKey;
+      const effectiveDateTo =
+        filterDateEnd.trim().length > 0
+          ? ([monthEndKey, filterDateEnd].sort()[0] ?? monthEndKey)
+          : monthEndKey;
+      if (effectiveDateFrom > effectiveDateTo) {
+        setCalendarAppointments([]);
+        return;
+      }
+      const calendarPageSize = 200;
+      let nextPage = 0;
+      let totalCount = 0;
+      const rows: (BillingSession & { patient: Patient })[] = [];
+      do {
+        const pageResult = await window.electronAPI.billing.listPage({
+          patientNameQuery: patientSearch,
+          dateFrom: effectiveDateFrom,
+          dateTo: effectiveDateTo,
+          page: nextPage,
+          pageSize: calendarPageSize,
+        });
+        totalCount = pageResult.totalCount;
+        rows.push(...pageResult.sessions);
+        nextPage += 1;
+      } while (rows.length < totalCount);
+      setCalendarAppointments(rows);
     } catch (error) {
       console.error('Error loading appointments:', error);
       showError(t('appointments.loadError'));
     }
   };
 
+  const loadAppointmentsPage = async () => {
+    try {
+      const page = await window.electronAPI.billing.listPage({
+        patientNameQuery: patientSearch,
+        dateFrom: filterDateStart,
+        dateTo: filterDateEnd,
+        page: currentPage,
+        pageSize,
+      });
+      setAppointmentsPage(page);
+    } catch (error) {
+      console.error('Error loading appointments page:', error);
+      showError(t('appointments.loadError'));
+    }
+  };
+
+  const refreshAppointmentsData = async (): Promise<void> => {
+    if (viewMode === 'calendar') {
+      await Promise.all([loadCalendarAppointments(), loadAppointmentsPage()]);
+      return;
+    }
+    await loadAppointmentsPage();
+  };
+
   const loadPatients = async () => {
     try {
-      const loadedPatients = await window.electronAPI.patients.getAll();
-      setPatients(loadedPatients);
+      const pageResult = await window.electronAPI.patients.listPage({
+        searchQuery: patientSearch,
+        sortBy: 'lastname-asc',
+        page: 0,
+        pageSize: MAX_PATIENT_SELECT_OPTIONS,
+      });
+      setPatients(pageResult.patients);
     } catch (error) {
       console.error('Error loading patients:', error);
     }
   };
 
   useEffect(() => {
-    loadAppointments();
-    loadPatients();
-  }, []);
+    void loadPatients();
+  }, [patientSearch]);
 
   useEffect(() => {
-    loadAppointments();
-  }, [filterPatientId, filterDateStart, filterDateEnd]);
+    if (viewMode !== 'calendar') {
+      return;
+    }
+    void loadCalendarAppointments();
+  }, [viewMode, calendarMonth, patientSearch, filterDateStart, filterDateEnd]);
+
+  useEffect(() => {
+    if (viewMode !== 'list') {
+      return;
+    }
+    void loadAppointmentsPage();
+  }, [viewMode, patientSearch, filterDateStart, filterDateEnd, currentPage, pageSize]);
 
   const handleDelete = (id: number) => {
     setConfirmDelete({ isOpen: true, appointmentId: id });
@@ -68,7 +347,7 @@ const AppointmentsView: React.FC = () => {
     if (!confirmDelete) return;
     try {
       await window.electronAPI.billing.delete(confirmDelete.appointmentId);
-      loadAppointments();
+      await refreshAppointmentsData();
       showSuccess(t('appointments.deleteSuccess'));
       setConfirmDelete(null);
     } catch (error) {
@@ -83,7 +362,7 @@ const AppointmentsView: React.FC = () => {
   };
 
   const handleAppointmentUpdated = async (_updatedAppointment: BillingSession) => {
-    await loadAppointments();
+    await refreshAppointmentsData();
     setEditingAppointment(null);
   };
 
@@ -92,7 +371,7 @@ const AppointmentsView: React.FC = () => {
   ) => {
     try {
       await window.electronAPI.billing.create(appointmentData);
-      await loadAppointments();
+      await refreshAppointmentsData();
       setShowCreateModal(false);
       showSuccess(t('appointments.createSuccess'));
     } catch (error) {
@@ -101,95 +380,97 @@ const AppointmentsView: React.FC = () => {
     }
   };
 
-  const filteredAppointments = appointments.filter(apt => {
-    if (filterPatientId && apt.patientId !== filterPatientId) return false;
-    if (filterDateStart && apt.date < filterDateStart) return false;
-    if (filterDateEnd && apt.date > filterDateEnd) return false;
-    return true;
-  });
+  const filteredAppointments = calendarAppointments;
 
-  const sortedAppointments = [...filteredAppointments].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  const patientFilterOptions = useMemo(
+    () =>
+      patients.map(patient => ({
+        value: patient.id ?? `${patient.firstName}-${patient.lastName}`,
+        label: `${patient.firstName} ${patient.lastName}`.trim(),
+      })),
+    [patients]
   );
 
+  const totalCount = appointmentsPage.totalCount;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const clampedPage = Math.min(currentPage, totalPages - 1);
+
+  useEffect(() => {
+    if (currentPage !== clampedPage) {
+      setCurrentPage(clampedPage);
+    }
+  }, [currentPage, clampedPage]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [patientSearch, filterDateStart, filterDateEnd]);
+  const visibleAppointments = appointmentsPage.sessions;
+
+  const hasActiveFilters =
+    patientSearch.trim().length > 0 ||
+    filterDateStart.trim().length > 0 ||
+    filterDateEnd.trim().length > 0;
+
+  const filterToolbarProps: Omit<AppointmentFilterToolbarProps, 'fieldIdPrefix'> = {
+    t,
+    patientSearch,
+    patientOptions: patientFilterOptions,
+    onPatientSearchChange: setPatientSearch,
+    filterDateStart,
+    onFilterDateStartChange: setFilterDateStart,
+    filterDateEnd,
+    onFilterDateEndChange: setFilterDateEnd,
+    onReload: () => {
+      if (viewMode === 'calendar') {
+        void loadCalendarAppointments();
+      } else {
+        void loadAppointmentsPage();
+      }
+    },
+  };
+
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('appointments.title')}
-        </Typography>
-        <Button
-          type="button"
-          variant="contained"
-          color="primary"
-          onClick={() => setShowCreateModal(true)}
+    <Box
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        minWidth: 0,
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        alignSelf: 'stretch',
+      }}
+    >
+      <FeaturePageLayout
+        actions={
+          <Button
+            type="button"
+            variant="contained"
+            color="primary"
+            onClick={() => setShowCreateModal(true)}
+          >
+            + {t('appointments.newAppointment')}
+          </Button>
+        }
+      >
+        <Box
+          sx={[
+            pageLayoutSx.appointmentsLayout,
+            ...(isMobileViewport && viewMode === 'calendar'
+              ? [
+                  {
+                    flex: '0 0 auto',
+                    minHeight: 'auto',
+                    overflowY: 'visible',
+                  },
+                ]
+              : []),
+          ]}
         >
-          + {t('appointments.newAppointment')}
-        </Button>
-      </Box>
-
-      <Box sx={pageLayoutSx.appointmentsLayout}>
-        <Box sx={pageLayoutSx.appointmentsFiltersSidebar}>
-          <Box sx={pageLayoutSx.filtersHeader}>
-            <Typography component="h3" sx={pageLayoutSx.filtersHeaderH3}>
-              {t('appointments.filters')}
-            </Typography>
-          </Box>
-          <Box sx={pageLayoutSx.filtersContent}>
-            <Box sx={[layoutSx.formGroup, { mb: 0 }]}>
-              <label htmlFor="filter-patient">{t('appointments.filterByPatient')}</label>
-              <Box
-                component="select"
-                id="filter-patient"
-                sx={layoutSx.formControl}
-                value={filterPatientId || ''}
-                onChange={e => setFilterPatientId(e.target.value ? parseInt(e.target.value) : null)}
-              >
-                <option value="">{t('appointments.allPatients')}</option>
-                {patients.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.firstName} {p.lastName}
-                  </option>
-                ))}
-              </Box>
-            </Box>
-            <DatePicker
-              id="filter-date-start"
-              name="filter-date-start"
-              label={t('appointments.dateStart')}
-              value={filterDateStart}
-              onChange={e => setFilterDateStart(e.target.value)}
-            />
-            <DatePicker
-              id="filter-date-end"
-              name="filter-date-end"
-              label={t('appointments.dateEnd')}
-              value={filterDateEnd}
-              onChange={e => setFilterDateEnd(e.target.value)}
-            />
-            {(filterPatientId || filterDateStart || filterDateEnd) && (
-              <Box sx={layoutSx.filtersFormActions}>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="secondary"
-                  size="small"
-                  onClick={() => {
-                    setFilterPatientId(null);
-                    setFilterDateStart('');
-                    setFilterDateEnd('');
-                  }}
-                >
-                  {t('appointments.reset')}
-                </Button>
-              </Box>
-            )}
-          </Box>
-        </Box>
-
-        <Box sx={pageLayoutSx.appointmentsContent}>
           <Box sx={pageLayoutSx.appointmentsViewControls}>
-            <Box sx={pageLayoutSx.viewModeSelector}>
+            <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.viewModeSelector]}>
               <Typography component="label" sx={pageLayoutSx.viewModeLabel}>
                 {t('appointments.view')}:
               </Typography>
@@ -216,133 +497,351 @@ const AppointmentsView: React.FC = () => {
             </Box>
           </Box>
 
-          {viewMode === 'list' ? (
-            <Box sx={layoutSx.listContainer}>
-              {sortedAppointments.length === 0 ? (
-                <EmptyState
-                  description={
-                    filterPatientId || filterDateStart || filterDateEnd
-                      ? t('appointments.noAppointmentsFiltered')
-                      : t('appointments.noAppointments')
-                  }
-                />
-              ) : (
-                sortedAppointments.map(appointment => {
-                  const date = new Date(appointment.date);
-                  const formattedDate = date.toLocaleDateString('fr-FR', {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  });
-                  const isPaid = appointment.paymentStatus === PaymentStatus.PAID;
-                  const isCancelled = appointment.cancelled === true;
-                  const paymentMethodLabels: Record<PaymentMethod, string> = {
-                    [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
-                    [PaymentMethod.CREDIT_CARD]: t('invoices.paymentMethods.credit_card'),
-                    [PaymentMethod.CHECK]: t('invoices.paymentMethods.check'),
-                    [PaymentMethod.BANK_TRANSFER]: t('invoices.paymentMethods.bank_transfer'),
-                    [PaymentMethod.OTHER]: t('invoices.paymentMethods.other'),
-                  };
+          <Box
+            sx={[
+              pageLayoutSx.appointmentsContent,
+              ...(isMobileViewport && viewMode === 'calendar'
+                ? [
+                    {
+                      flex: '0 0 auto',
+                      minHeight: 'auto',
+                      overflowY: 'visible',
+                    },
+                  ]
+                : []),
+            ]}
+          >
+            {viewMode === 'list' ? (
+              <FeatureListPageCard
+                scrollResetDeps={[
+                  patientSearch,
+                  filterDateStart,
+                  filterDateEnd,
+                  pageSize,
+                  clampedPage,
+                ]}
+                cardSx={{ flex: 1, minHeight: 0, mb: 0 }}
+                toolbar={
+                  <AppointmentFilterToolbar
+                    {...filterToolbarProps}
+                    fieldIdPrefix="appointments-list"
+                  />
+                }
+                footer={
+                  totalCount > 0 ? (
+                    <>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ lineHeight: 1.4, pr: { xs: 0, sm: 0.5 } }}
+                      >
+                        {t('appointments.paginationSummary', {
+                          total: totalCount,
+                          page: clampedPage + 1,
+                          pages: totalPages,
+                        })}
+                      </Typography>
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: 1,
+                        }}
+                      >
+                        <TextField
+                          id="appointments-page-size"
+                          select
+                          label={t('appointments.rowsPerPageShort')}
+                          size="small"
+                          variant="outlined"
+                          value={String(pageSize)}
+                          onChange={event => setPageSize(Number(event.target.value))}
+                          margin="none"
+                          SelectProps={{
+                            inputProps: {
+                              'aria-label': t('appointments.rowsPerPage'),
+                            },
+                          }}
+                          InputLabelProps={{
+                            shrink: true,
+                            title: t('appointments.rowsPerPage'),
+                            sx: { fontSize: '0.75rem' },
+                          }}
+                          sx={{
+                            width: APPOINTMENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                            minWidth: APPOINTMENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                            maxWidth: APPOINTMENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                            flexShrink: 0,
+                            '& .MuiOutlinedInput-root': {
+                              height: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                              minHeight: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                              bgcolor: 'background.paper',
+                              fontSize: '0.8125rem',
+                              boxSizing: 'border-box',
+                            },
+                            '& .MuiSelect-select': {
+                              py: 0,
+                              pl: 0.75,
+                              pr: '22px',
+                              minHeight: 'unset',
+                              display: 'flex',
+                              alignItems: 'center',
+                              boxSizing: 'border-box',
+                            },
+                            '& .MuiSelect-icon': {
+                              fontSize: '1.125rem',
+                              right: 4,
+                            },
+                          }}
+                        >
+                          <MenuItem value="25" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                            25
+                          </MenuItem>
+                          <MenuItem value="50" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                            50
+                          </MenuItem>
+                          <MenuItem value="100" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                            100
+                          </MenuItem>
+                        </TextField>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          color="secondary"
+                          size="small"
+                          onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                          disabled={clampedPage === 0}
+                          sx={{
+                            minWidth: 72,
+                            height: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                            minHeight: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                            px: 1,
+                            py: 0,
+                            fontSize: '0.8125rem',
+                            lineHeight: 1,
+                            boxSizing: 'border-box',
+                          }}
+                          aria-label={t('appointments.paginationPrev')}
+                        >
+                          {t('appointments.paginationPrev')}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          color="secondary"
+                          size="small"
+                          onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+                          disabled={clampedPage >= totalPages - 1}
+                          sx={{
+                            minWidth: 72,
+                            height: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                            minHeight: APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX,
+                            px: 1,
+                            py: 0,
+                            fontSize: '0.8125rem',
+                            lineHeight: 1,
+                            boxSizing: 'border-box',
+                          }}
+                          aria-label={t('appointments.paginationNext')}
+                        >
+                          {t('appointments.paginationNext')}
+                        </Button>
+                      </Box>
+                    </>
+                  ) : null
+                }
+              >
+                {totalCount === 0 ? (
+                  <EmptyState
+                    description={
+                      hasActiveFilters
+                        ? t('appointments.noAppointmentsFiltered')
+                        : t('appointments.noAppointments')
+                    }
+                  />
+                ) : (
+                  visibleAppointments.map(appointment => {
+                    const date = new Date(appointment.date);
+                    const formattedDate = date.toLocaleDateString('fr-FR', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+                    const patientLabel =
+                      `${appointment.patient?.firstName ?? ''} ${appointment.patient?.lastName ?? ''}`.trim();
+                    const isPaid = appointment.paymentStatus === PaymentStatus.PAID;
+                    const isCancelled = appointment.cancelled === true;
+                    const paymentMethodLabels: Record<PaymentMethod, string> = {
+                      [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
+                      [PaymentMethod.CREDIT_CARD]: t('invoices.paymentMethods.credit_card'),
+                      [PaymentMethod.CHECK]: t('invoices.paymentMethods.check'),
+                      [PaymentMethod.BANK_TRANSFER]: t('invoices.paymentMethods.bank_transfer'),
+                      [PaymentMethod.OTHER]: t('invoices.paymentMethods.other'),
+                    };
 
-                  return (
-                    <Box
-                      key={appointment.id}
-                      sx={[
-                        pageLayoutSx.appointmentItem,
-                        { cursor: 'pointer' },
-                        isCancelled && {
-                          borderLeft: '4px solid',
-                          borderLeftColor: '#dc3545',
-                          opacity: 0.7,
-                        },
-                      ]}
-                      onClick={() => appointment.id && handleEdit(appointment)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          appointment.id && handleEdit(appointment);
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Box
-                          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
-                        >
-                          <Typography component="strong" sx={pageLayoutSx.appointmentInfoStrong}>
-                            {formattedDate}
-                          </Typography>
-                          {isCancelled && (
-                            <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
-                              {t('appointments.cancelled')}
-                            </span>
-                          )}
-                          {!isCancelled && isPaid && (
-                            <Box
-                              component="span"
-                              sx={[layoutSx.paymentStatusBadge, layoutSx.paymentStatusBadgePaid]}
-                            >
-                              {t('invoices.paid')}
+                    return (
+                      <Box
+                        key={appointment.id}
+                        sx={[
+                          pageLayoutSx.invoiceItem,
+                          { cursor: 'pointer' },
+                          ...(isCancelled ? [{ opacity: 0.85 }] : []),
+                        ]}
+                        onClick={() => appointment.id && handleEdit(appointment)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            appointment.id && handleEdit(appointment);
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                      >
+                        <Box sx={pageLayoutSx.invoiceHeader}>
+                          <Box sx={pageLayoutSx.invoiceInfo}>
+                            <Box sx={layoutSx.uiCluster}>
+                              <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
+                                {patientLabel || '—'}
+                              </Typography>
+                              {isCancelled && (
+                                <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
+                              )}
+                              {!isCancelled && isPaid && (
+                                <Badge variant="paid">{t('invoices.paid')}</Badge>
+                              )}
+                              {!isCancelled && isPaid && appointment.paymentMethod && (
+                                <Badge variant="payment-method">
+                                  {paymentMethodLabels[appointment.paymentMethod]}
+                                </Badge>
+                              )}
                             </Box>
-                          )}
-                          {!isCancelled && isPaid && appointment.paymentMethod && (
-                            <Box component="span" sx={layoutSx.paymentMethodBadge}>
-                              {paymentMethodLabels[appointment.paymentMethod]}
+                            <Typography component="p" sx={pageLayoutSx.invoiceDate}>
+                              {formattedDate}
+                            </Typography>
+                            {appointment.notes ? (
+                              <Typography component="p" sx={pageLayoutSx.invoicePeriod}>
+                                {appointment.notes}
+                              </Typography>
+                            ) : null}
+                          </Box>
+                          <Box sx={pageLayoutSx.invoiceAmountColumn}>
+                            <Box sx={pageLayoutSx.invoiceAmount}>
+                              <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
+                                {appointment.price.toFixed(2)} €
+                              </Typography>
+                              <Typography component="p" sx={pageLayoutSx.invoiceSessions}>
+                                {appointment.duration} {t('invoices.min')}
+                              </Typography>
                             </Box>
-                          )}
-                        </Box>
-                        <Box sx={{ my: 1, fontSize: '1.1rem', fontWeight: 600, color: '#2c3e50' }}>
-                          {appointment.patient?.firstName || ''}{' '}
-                          {appointment.patient?.lastName || ''}
-                        </Box>
-                        <Box sx={pageLayoutSx.appointmentDetails}>
-                          <span>
-                            {t('common.duration')}: {appointment.duration} {t('invoices.min')}
-                          </span>
-                          <span>•</span>
-                          <span>
-                            {t('common.price')}: {appointment.price.toFixed(2)} €
-                          </span>
-                          {appointment.notes && <span>• {appointment.notes}</span>}
+                            <Box sx={pageLayoutSx.invoiceActions}>
+                              <Button
+                                type="button"
+                                variant="outlined"
+                                color="primary"
+                                size="small"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  appointment.id && handleEdit(appointment);
+                                }}
+                              >
+                                {t('common.edit')}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  appointment.id && handleDelete(appointment.id);
+                                }}
+                              >
+                                {t('common.delete')}
+                              </Button>
+                            </Box>
+                          </Box>
                         </Box>
                       </Box>
-                      <Box sx={pageLayoutSx.appointmentActions} onClick={e => e.stopPropagation()}>
-                        <Button
-                          type="button"
-                          variant="contained"
-                          color="primary"
-                          size="small"
-                          onClick={() => appointment.id && handleEdit(appointment)}
-                        >
-                          {t('common.edit')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="contained"
-                          color="error"
-                          size="small"
-                          onClick={() => appointment.id && handleDelete(appointment.id)}
-                        >
-                          {t('common.delete')}
-                        </Button>
-                      </Box>
-                    </Box>
-                  );
-                })
-              )}
-            </Box>
-          ) : (
-            <CalendarView
-              appointments={filteredAppointments}
-              currentMonth={calendarMonth}
-              onMonthChange={setCalendarMonth}
-              onAppointmentClick={handleEdit}
-            />
-          )}
+                    );
+                  })
+                )}
+              </FeatureListPageCard>
+            ) : (
+              <Box
+                sx={{
+                  flex: isMobileViewport ? '0 0 auto' : 1,
+                  minHeight: isMobileViewport ? 'auto' : 0,
+                  minWidth: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: isMobileViewport ? 'visible' : 'hidden',
+                }}
+              >
+                <Box
+                  sx={[
+                    pageLayoutSx.contentSurface,
+                    {
+                      p: 0,
+                      flexShrink: 0,
+                      borderBottom: 'none',
+                      boxShadow: 'none',
+                      borderBottomLeftRadius: 0,
+                      borderBottomRightRadius: 0,
+                    },
+                  ]}
+                >
+                  <Box
+                    sx={{
+                      px: 'var(--card-padding, 1.5rem)',
+                      pt: { xs: 1.5, md: 3 },
+                      pb: { xs: 1.25, md: 2 },
+                    }}
+                  >
+                    <AppointmentFilterToolbar
+                      {...filterToolbarProps}
+                      fieldIdPrefix="appointments-calendar"
+                    />
+                  </Box>
+                </Box>
+                <Box
+                  sx={{
+                    flex: isMobileViewport ? '0 0 auto' : 1,
+                    minHeight: isMobileViewport ? 'auto' : 0,
+                    minWidth: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflowX: isMobileViewport ? 'visible' : 'hidden',
+                    overflowY: isMobileViewport ? 'visible' : 'auto',
+                  }}
+                >
+                  <CalendarView
+                    appointments={filteredAppointments}
+                    currentMonth={calendarMonth}
+                    onMonthChange={setCalendarMonth}
+                    onAppointmentClick={handleEdit}
+                    rootSx={[
+                      pageLayoutSx.calendarViewAppointments,
+                      {
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderTop: 'none',
+                        borderTopLeftRadius: 0,
+                        borderTopRightRadius: 0,
+                        borderBottomLeftRadius: 'var(--radius-xl)',
+                        borderBottomRightRadius: 'var(--radius-xl)',
+                      },
+                    ]}
+                    fillViewport={!isMobileViewport}
+                  />
+                </Box>
+              </Box>
+            )}
+          </Box>
         </Box>
-      </Box>
+      </FeaturePageLayout>
 
       {showCreateModal && (
         <CreateAppointmentModal

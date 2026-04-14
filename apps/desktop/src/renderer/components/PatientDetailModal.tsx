@@ -9,7 +9,7 @@ import { pageLayoutSx } from '@/lib/layout-sx';
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { EmptyState, Modal } from './shared';
+import { Badge, EmptyState, Modal } from './shared';
 
 interface PatientDetailModalProps {
   patientId: number | null;
@@ -69,7 +69,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
       title={title}
       maxWidth="700px"
       footer={
-        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           {patient?.id && onOpenFullProfile && (
             <Button
               type="button"
@@ -83,7 +83,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
           <Button type="button" variant="outlined" color="secondary" onClick={onClose}>
             {t('common.close')}
           </Button>
-        </div>
+        </Box>
       }
     >
       {loading ? (
@@ -155,7 +155,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                         pageLayoutSx.appointmentItem,
                         isCancelled && {
                           borderLeft: '4px solid',
-                          borderLeftColor: '#dc3545',
+                          borderLeftColor: 'error.main',
                           opacity: 0.7,
                         },
                       ]}
@@ -168,9 +168,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                             {formattedDate}
                           </Typography>
                           {isCancelled && (
-                            <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
-                              {t('appointments.cancelled')}
-                            </span>
+                            <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                           )}
                         </Box>
                         <Box component="div" sx={pageLayoutSx.appointmentDetails}>

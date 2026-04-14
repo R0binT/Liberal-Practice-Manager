@@ -1,9 +1,12 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
@@ -256,6 +259,19 @@ const EmailConfigView: React.FC = () => {
   const supportsCalendarSync =
     emailConnected && (emailProvider === 'gmail' || emailProvider === 'microsoft');
   const templateTabs: ReadonlyArray<'invoice' | 'quote'> = ['invoice', 'quote'];
+  const actionRowSx = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 };
+  const providerFieldsGridSx = {
+    display: 'grid',
+    gridTemplateColumns: {
+      xs: '1fr',
+      md:
+        selectedProvider === 'icloud' || selectedProvider === 'yahoo' || selectedProvider === 'aol'
+          ? 'repeat(2, minmax(0, 1fr))'
+          : 'minmax(0, 340px) auto',
+    },
+    gap: 1.5,
+    alignItems: 'end',
+  };
 
   const handleTemplateTabsKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
     const currentIndex = templateTabs.indexOf(activeTemplateTab);
@@ -273,206 +289,176 @@ const EmailConfigView: React.FC = () => {
   };
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <div>
-          <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-            {t('emailConfig.title')}
-          </Typography>
-          <p
-            style={{
-              color: 'var(--color-text-secondary)',
-              marginTop: '0.5rem',
-              fontSize: '0.95rem',
-            }}
-          >
-            {t('emailConfig.description')}
-          </p>
-        </div>
-      </Box>
-
+    <FeaturePageLayout>
       {/* Email provider connection section */}
-      <Box sx={{ ...layoutSx.formCard, ...pageLayoutSx.formPageBg }}>
-        <Box sx={pageLayoutSx.formSectionPage}>
-          <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
-            {t('email.configTitle')}
-          </Typography>
-          <p
-            style={{
-              color: 'var(--color-text-secondary)',
-              fontSize: '0.9rem',
-              marginBottom: '1rem',
-            }}
-          >
-            {t('email.configDescription')}
-          </p>
+      <Box sx={{ ...layoutSx.formCard, ...pageLayoutSx.contentSurface }}>
+        <Box sx={{ display: 'grid', gap: 2 }}>
+          <Box sx={[pageLayoutSx.contentSurface, { p: 2.25, boxShadow: 'none' }]}>
+            <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
+              {t('email.configTitle')}
+            </Typography>
+            <Typography component="p" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {t('email.configDescription')}
+            </Typography>
 
-          {emailConnected ? (
-            <>
-              <div className="email-config-status email-config-status--active">
-                ✓ {t('email.configActive', { email: emailAddress, provider: emailProvider })}
-              </div>
-              {emailProvider === 'gmail' && (
-                <div className="email-signature-info-box">
-                  <span className="email-signature-info-icon" aria-hidden="true">
-                    ⚠️
-                  </span>
-                  <div className="email-signature-info-content">
-                    <p style={{ margin: 0 }}>{t('email.signatureInfo')}</p>
-                    <label className="email-signature-info-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={useGmailSignature}
-                        onChange={e => handleUseGmailSignatureChange(e.target.checked)}
-                      />
-                      <span>{t('email.useGmailSignature')}</span>
-                    </label>
-                  </div>
+            {emailConnected ? (
+              <>
+                <div className="email-config-status email-config-status--active">
+                  ✓ {t('email.configActive', { email: emailAddress, provider: emailProvider })}
                 </div>
-              )}
+                {emailProvider === 'gmail' && (
+                  <div className="email-signature-info-box">
+                    <span className="email-signature-info-icon" aria-hidden="true">
+                      ⚠️
+                    </span>
+                    <div className="email-signature-info-content">
+                      <Typography component="p" variant="body2" sx={{ m: 0, mb: 1 }}>
+                        {t('email.signatureInfo')}
+                      </Typography>
+                      <FormControlLabel
+                        className="email-signature-info-checkbox"
+                        control={
+                          <Checkbox
+                            checked={useGmailSignature}
+                            onChange={e => handleUseGmailSignatureChange(e.target.checked)}
+                          />
+                        }
+                        label={t('email.useGmailSignature')}
+                      />
+                    </div>
+                  </div>
+                )}
 
-              {!useGmailSignature && emailProvider === 'gmail' && (
-                <Box sx={{ ...layoutSx.formGroup, mt: 2 }}>
-                  <label htmlFor="email-custom-signature">
-                    {t('emailConfig.customSignatureLabel')}
-                  </label>
-                  <Box
-                    component="textarea"
-                    id="email-custom-signature"
-                    sx={layoutSx.formControl}
-                    value={customSignature}
-                    onChange={e => setCustomSignatureState(e.target.value)}
-                    placeholder={t('emailConfig.customSignaturePlaceholder')}
-                    rows={4}
-                  />
+                {!useGmailSignature && emailProvider === 'gmail' && (
+                  <Box sx={{ ...layoutSx.formGroup, mt: 2 }}>
+                    <label htmlFor="email-custom-signature">
+                      {t('emailConfig.customSignatureLabel')}
+                    </label>
+                    <Box
+                      component="textarea"
+                      id="email-custom-signature"
+                      sx={layoutSx.formControlMultiline}
+                      value={customSignature}
+                      onChange={e => setCustomSignatureState(e.target.value)}
+                      placeholder={t('emailConfig.customSignaturePlaceholder')}
+                      rows={4}
+                    />
+                    <Button
+                      type="button"
+                      variant="contained"
+                      color="primary"
+                      size="small"
+                      className="mt-2"
+                      onClick={handleSaveCustomSignature}
+                      disabled={isSavingCustomSignature}
+                    >
+                      {isSavingCustomSignature
+                        ? t('common.loading')
+                        : '💾 ' + t('emailConfig.saveCustomSignature')}
+                    </Button>
+                  </Box>
+                )}
+
+                <Box sx={actionRowSx}>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleTestEmail}
+                    disabled={isTestingEmail}
+                  >
+                    {isTestingEmail ? t('email.testing') : t('email.testConnection')}
+                  </Button>
                   <Button
                     type="button"
                     variant="contained"
-                    color="primary"
-                    size="small"
-                    className="mt-2"
-                    onClick={handleSaveCustomSignature}
-                    disabled={isSavingCustomSignature}
+                    color="error"
+                    onClick={handleDisconnectProvider}
                   >
-                    {isSavingCustomSignature
-                      ? t('common.loading')
-                      : '💾 ' + t('emailConfig.saveCustomSignature')}
+                    {t('email.disconnect')}
                   </Button>
                 </Box>
-              )}
-
-              <Box sx={{ ...layoutSx.formActions, gap: 1.5 }}>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="secondary"
-                  onClick={handleTestEmail}
-                  disabled={isTestingEmail}
-                >
-                  {isTestingEmail ? t('email.testing') : t('email.testConnection')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="contained"
-                  color="error"
-                  onClick={handleDisconnectProvider}
-                >
-                  {t('email.disconnect')}
-                </Button>
-              </Box>
-            </>
-          ) : (
-            <>
-              {isProviderOAuth && !oauthConfigured && (
-                <div
-                  className="email-config-status email-config-status--warning"
-                  style={{ marginBottom: '1rem' }}
-                >
-                  {t('email.oauthNotConfigured')}
-                </div>
-              )}
-              <Box
-                sx={{
-                  ...layoutSx.formActions,
-                  justifyContent: 'flex-start',
-                  alignItems: 'flex-end',
-                  gap: 2,
-                }}
-              >
-                <Box sx={{ ...layoutSx.formGroup, mb: 0, minWidth: 260 }}>
-                  <label htmlFor="email-provider">{t('email.selectProvider')}</label>
-                  <Box
-                    component="select"
-                    id="email-provider"
-                    sx={layoutSx.formControl}
-                    value={selectedProvider}
-                    onChange={e => setSelectedProvider(e.target.value as EmailProvider)}
-                  >
-                    <option value="gmail">Gmail</option>
-                    <option value="microsoft">Microsoft (Outlook)</option>
-                    <option value="icloud">iCloud</option>
-                    <option value="yahoo">Yahoo</option>
-                    <option value="aol">AOL</option>
+              </>
+            ) : (
+              <>
+                {isProviderOAuth && !oauthConfigured && (
+                  <Box className="email-config-status email-config-status--warning" sx={{ mb: 2 }}>
+                    {t('email.oauthNotConfigured')}
+                  </Box>
+                )}
+                <Box sx={providerFieldsGridSx}>
+                  <Box sx={{ ...layoutSx.formGroup, mb: 0 }}>
+                    <label htmlFor="email-provider">{t('email.selectProvider')}</label>
+                    <Box
+                      component="select"
+                      id="email-provider"
+                      sx={layoutSx.formControl}
+                      value={selectedProvider}
+                      onChange={e => setSelectedProvider(e.target.value as EmailProvider)}
+                    >
+                      <option value="gmail">Gmail</option>
+                      <option value="microsoft">Microsoft (Outlook)</option>
+                      <option value="icloud">iCloud</option>
+                      <option value="yahoo">Yahoo</option>
+                      <option value="aol">AOL</option>
+                    </Box>
+                  </Box>
+                  {(selectedProvider === 'icloud' ||
+                    selectedProvider === 'yahoo' ||
+                    selectedProvider === 'aol') && (
+                    <>
+                      <Box sx={{ ...layoutSx.formGroup, mb: 0 }}>
+                        <label htmlFor="provider-email">{t('email.providerEmail')}</label>
+                        <Box
+                          component="input"
+                          type="email"
+                          id="provider-email"
+                          sx={layoutSx.formControl}
+                          value={appPasswordEmail}
+                          onChange={e => setAppPasswordEmail(e.target.value)}
+                          placeholder={t('email.providerEmailPlaceholder')}
+                        />
+                      </Box>
+                      <Box sx={{ ...layoutSx.formGroup, mb: 0 }}>
+                        <label htmlFor="provider-app-password">
+                          {t('email.providerAppPassword')}
+                        </label>
+                        <Box
+                          component="input"
+                          type="password"
+                          id="provider-app-password"
+                          sx={layoutSx.formControl}
+                          value={appPasswordValue}
+                          onChange={e => setAppPasswordValue(e.target.value)}
+                          placeholder={t('email.providerAppPasswordPlaceholder')}
+                        />
+                      </Box>
+                    </>
+                  )}
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Button
+                      type="button"
+                      variant="contained"
+                      color="primary"
+                      onClick={handleConnectProvider}
+                      disabled={isConnectingEmail}
+                      sx={{ minHeight: 40 }}
+                    >
+                      {isConnectingEmail ? t('email.connecting') : t('email.connectProvider')}
+                    </Button>
                   </Box>
                 </Box>
-                {(selectedProvider === 'icloud' ||
-                  selectedProvider === 'yahoo' ||
-                  selectedProvider === 'aol') && (
-                  <>
-                    <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
-                      <label htmlFor="provider-email">{t('email.providerEmail')}</label>
-                      <Box
-                        component="input"
-                        type="email"
-                        id="provider-email"
-                        sx={layoutSx.formControl}
-                        value={appPasswordEmail}
-                        onChange={e => setAppPasswordEmail(e.target.value)}
-                        placeholder={t('email.providerEmailPlaceholder')}
-                      />
-                    </Box>
-                    <Box sx={{ ...layoutSx.formGroup, mb: 2 }}>
-                      <label htmlFor="provider-app-password">
-                        {t('email.providerAppPassword')}
-                      </label>
-                      <Box
-                        component="input"
-                        type="password"
-                        id="provider-app-password"
-                        sx={layoutSx.formControl}
-                        value={appPasswordValue}
-                        onChange={e => setAppPasswordValue(e.target.value)}
-                        placeholder={t('email.providerAppPasswordPlaceholder')}
-                      />
-                    </Box>
-                  </>
-                )}
-                <Button
-                  type="button"
-                  variant="contained"
-                  color="primary"
-                  onClick={handleConnectProvider}
-                  disabled={isConnectingEmail}
-                >
-                  {isConnectingEmail ? t('email.connecting') : t('email.connectProvider')}
-                </Button>
-              </Box>
-            </>
-          )}
+              </>
+            )}
+          </Box>
 
-          <Box sx={{ ...layoutSx.formGroup, mt: 3 }}>
+          <Box sx={[pageLayoutSx.contentSurface, { p: 2.25, boxShadow: 'none' }]}>
             <Typography component="h4" sx={{ fontSize: '1rem', mb: 1 }}>
               {t('emailConfig.calendarSyncTitle')}
             </Typography>
-            <p
-              style={{
-                color: 'var(--color-text-secondary)',
-                fontSize: '0.9rem',
-                marginBottom: '0.75rem',
-              }}
-            >
+            <Typography component="p" variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               {t('emailConfig.calendarSyncDescription')}
-            </p>
+            </Typography>
             {!emailConnected && (
               <div className="email-config-status email-config-status--warning">
                 {t('emailConfig.calendarSyncConnectHint')}
@@ -490,14 +476,17 @@ const EmailConfigView: React.FC = () => {
                     {t('emailConfig.calendarSyncReconnectHint')}
                   </div>
                 )}
-                <label className="email-signature-info-checkbox" style={{ marginTop: '0.75rem' }}>
-                  <input
-                    type="checkbox"
-                    checked={calendarSyncEnabled}
-                    onChange={e => setCalendarSyncEnabled(e.target.checked)}
-                  />
-                  <span>{t('emailConfig.calendarSyncEnabled')}</span>
-                </label>
+                <FormControlLabel
+                  className="email-signature-info-checkbox"
+                  sx={{ mt: 1.5 }}
+                  control={
+                    <Checkbox
+                      checked={calendarSyncEnabled}
+                      onChange={e => setCalendarSyncEnabled(e.target.checked)}
+                    />
+                  }
+                  label={t('emailConfig.calendarSyncEnabled')}
+                />
                 <Box sx={{ ...layoutSx.formGroup, mt: 1 }}>
                   <label htmlFor="calendar-default-id">{t('emailConfig.calendarDefaultId')}</label>
                   <Box
@@ -509,7 +498,7 @@ const EmailConfigView: React.FC = () => {
                     placeholder={t('emailConfig.calendarDefaultIdPlaceholder')}
                   />
                 </Box>
-                <Box sx={{ ...layoutSx.formActions, gap: 1.5, mt: 1.5 }}>
+                <Box sx={[actionRowSx, { mt: 1.5 }]}>
                   <Button
                     type="button"
                     variant="outlined"
@@ -543,7 +532,7 @@ const EmailConfigView: React.FC = () => {
       <Box
         sx={{
           ...layoutSx.formCard,
-          ...pageLayoutSx.formPageBg,
+          ...pageLayoutSx.contentSurface,
           ...pageLayoutSx.emailConfigTemplatesLayout,
           mt: 4,
         }}
@@ -552,15 +541,9 @@ const EmailConfigView: React.FC = () => {
           <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
             {t('emailConfig.templatesTitle')}
           </Typography>
-          <p
-            style={{
-              color: 'var(--color-text-secondary)',
-              fontSize: '0.9rem',
-              marginBottom: '1rem',
-            }}
-          >
+          <Typography component="p" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {t('emailConfig.templatesDescription')}
-          </p>
+          </Typography>
           <div
             className="email-config-tabs"
             role="tablist"
@@ -623,7 +606,7 @@ const EmailConfigView: React.FC = () => {
                 <Box
                   component="textarea"
                   id="invoice-body"
-                  sx={layoutSx.formControl}
+                  sx={layoutSx.formControlMultiline}
                   value={invoiceBody}
                   onChange={e => setInvoiceBody(e.target.value)}
                   placeholder={t('email.defaultInvoiceBody', {
@@ -668,7 +651,7 @@ const EmailConfigView: React.FC = () => {
                 <Box
                   component="textarea"
                   id="quote-body"
-                  sx={layoutSx.formControl}
+                  sx={layoutSx.formControlMultiline}
                   value={quoteBody}
                   onChange={e => setQuoteBody(e.target.value)}
                   placeholder={t('email.defaultQuoteBody', {
@@ -697,19 +680,16 @@ const EmailConfigView: React.FC = () => {
           </Box>
         </Box>
 
-        <Box component="aside" sx={pageLayoutSx.emailConfigVariablesSection}>
+        <Box
+          component="aside"
+          sx={[pageLayoutSx.contentSurface, pageLayoutSx.emailConfigVariablesSection]}
+        >
           <Typography component="h3" sx={pageLayoutSx.formSectionTitlePage}>
             {t('emailConfig.variablesReference')}
           </Typography>
-          <p
-            style={{
-              color: 'var(--color-text-secondary)',
-              fontSize: '0.9rem',
-              marginBottom: '1rem',
-            }}
-          >
+          <Typography component="p" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {t('emailConfig.variablesReferenceDesc')}
-          </p>
+          </Typography>
           <ul className="email-config-variables-list">
             <li>
               <code>{'{{name}}'}</code>
@@ -734,7 +714,7 @@ const EmailConfigView: React.FC = () => {
           </ul>
         </Box>
       </Box>
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

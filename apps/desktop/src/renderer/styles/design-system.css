@@ -50,10 +50,10 @@
   --color-text-light: #95a5a6;
   --color-text-inverse: #ffffff;
 
-  /* Colors - Background */
-  --color-bg-primary: #ffffff;
-  --color-bg-secondary: #f5f5f5;
-  --color-bg-tertiary: #fafafa;
+  /* Colors - Background (light: soft neutrals — avoid pure white for less glare) */
+  --color-bg-primary: #eceff4;
+  --color-bg-secondary: #e4e7ed;
+  --color-bg-tertiary: #e8ebf1;
   --color-bg-header: #2c3e50;
   --color-bg-overlay: rgba(0, 0, 0, 0.5);
 
@@ -149,10 +149,15 @@
   /* Component Specific - Forms */
   --input-padding-y: 0.75rem;
   --input-padding-x: 0.875rem;
-  --input-border-width: 2px;
+  --input-border-width: 1px;
   --input-border-radius: var(--radius-md);
   --input-font-size: var(--font-size-md);
   --input-focus-ring: 0 0 0 3px rgba(52, 152, 219, 0.1);
+
+  /* Form controls: distinct from page “paper” so fields stay visible in soft light theme */
+  --color-input-surface: #dce0e9;
+  --color-input-border: rgba(38, 44, 55, 0.26);
+  --color-input-border-hover: rgba(38, 44, 55, 0.38);
 
   /* Component Specific - Cards */
   --card-padding: var(--spacing-xl);
@@ -169,7 +174,7 @@
   --modal-max-width: 900px;
 
   /* Layout */
-  --sidebar-width: 260px;
+  --sidebar-width: 256px;
 
   /* Focus (keyboard / skip-link targets) */
   --focus-ring-color: rgba(52, 152, 219, 0.45);

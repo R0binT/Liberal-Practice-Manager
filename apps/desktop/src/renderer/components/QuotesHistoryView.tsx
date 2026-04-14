@@ -1,17 +1,35 @@
+import ClearIcon from '@mui/icons-material/Clear';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
-import type { Quote } from '../../shared/types';
+import type { Quote, QuoteListPageResult } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 
 import EmailComposeModal from './EmailComposeModal';
-import { ConfirmDialog, EmptyState } from './shared';
+import {
+  ConfirmDialog,
+  DatePicker,
+  EmptyState,
+  SearchableSelect,
+  ToolbarFilterFieldHeading,
+} from './shared';
+
+const QUOTE_FOOTER_CONTROL_HEIGHT_PX = 36;
+const QUOTE_FOOTER_PAGE_SIZE_WIDTH_PX = 72;
+const MAX_PATIENT_SELECT_OPTIONS = 10;
 
 interface QuotesHistoryViewProps {
   onViewPatient?: (patientId: number) => void;
@@ -20,7 +38,16 @@ interface QuotesHistoryViewProps {
 const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
-  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [quotesPage, setQuotesPage] = useState<QuoteListPageResult>({
+    quotes: [],
+    totalCount: 0,
+    patientNames: [],
+  });
+  const [patientSearch, setPatientSearch] = useState('');
+  const [createdFrom, setCreatedFrom] = useState('');
+  const [createdTo, setCreatedTo] = useState('');
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
   const [viewingQuote, setViewingQuote] = useState<Quote | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; quoteId: number } | null>(
     null
@@ -75,8 +102,14 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
 
   const loadQuoteHistory = async () => {
     try {
-      const loadedQuotes = await window.electronAPI.quotes.getAll();
-      setQuotes(loadedQuotes);
+      const page = await window.electronAPI.quotes.listPage({
+        patientNameQuery: patientSearch,
+        createdFrom,
+        createdTo,
+        page: currentPage,
+        pageSize,
+      });
+      setQuotesPage(page);
     } catch (error) {
       console.error('Error loading quote history:', error);
       showError(t('quotes.loadError'));
@@ -84,8 +117,33 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   };
 
   useEffect(() => {
-    loadQuoteHistory();
-  }, []);
+    void loadQuoteHistory();
+  }, [patientSearch, createdFrom, createdTo, currentPage, pageSize]);
+
+  const totalCount = quotesPage.totalCount;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const clampedPage = Math.min(currentPage, totalPages - 1);
+
+  useEffect(() => {
+    if (currentPage !== clampedPage) {
+      setCurrentPage(clampedPage);
+    }
+  }, [currentPage, clampedPage]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [patientSearch, createdFrom, createdTo]);
+
+  const visibleQuotes = quotesPage.quotes;
+
+  const hasActiveFilters =
+    patientSearch.trim().length > 0 || createdFrom.trim().length > 0 || createdTo.trim().length > 0;
+
+  const patientFilterOptions = useMemo(() => {
+    return quotesPage.patientNames
+      .slice(0, MAX_PATIENT_SELECT_OPTIONS)
+      .map(name => ({ value: name.toLowerCase(), label: name }));
+  }, [quotesPage.patientNames]);
 
   const handleResave = async (quoteId: number) => {
     try {
@@ -163,92 +221,358 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
     window.electronAPI.shell.showItemInFolder(filePath);
   };
 
-  return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('quotes.historyTitle')}
-        </Typography>
-      </Box>
-      <Box sx={[layoutSx.listContainer, layoutSx.listContainerPageBg]}>
-        {quotes.length === 0 ? (
-          <EmptyState description={t('quotes.noQuotes')} />
-        ) : (
-          quotes.map(quote => {
-            const date = new Date(quote.createdAt);
-            const formattedDate = date.toLocaleDateString('fr-FR', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            });
+  const listBody =
+    totalCount === 0 ? (
+      <EmptyState
+        description={hasActiveFilters ? t('quotes.noQuotesFiltered') : t('quotes.noQuotes')}
+      />
+    ) : (
+      visibleQuotes.map(quote => {
+        const date = new Date(quote.createdAt);
+        const formattedDate = date.toLocaleDateString('fr-FR', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
 
-            const recipientName = quote.patientName || quote.manualRecipient?.name || '';
+        const recipientName = quote.patientName || quote.manualRecipient?.name || '';
 
-            return (
-              <Box
-                key={quote.id}
-                sx={[pageLayoutSx.invoiceItem, { cursor: 'pointer' }]}
-                onClick={() => quote.id && handleViewDetails(quote)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    quote.id && handleViewDetails(quote);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <Box sx={pageLayoutSx.invoiceHeader}>
-                  <Box sx={pageLayoutSx.invoiceInfo}>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                      <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
-                        {recipientName}
-                      </Typography>
-                    </Box>
-                    {quote.quoteIdentifier && (
-                      <Typography
-                        component="p"
-                        sx={[pageLayoutSx.invoiceIdentifier, { textTransform: 'uppercase' }]}
-                      >
-                        {quote.quoteIdentifier.toUpperCase()}
-                      </Typography>
-                    )}
-                    <Typography component="p" sx={pageLayoutSx.invoiceDate}>
-                      {formattedDate}
-                    </Typography>
-                    {quote.quoteValidityDays && (
-                      <Typography component="p" sx={pageLayoutSx.invoicePeriod}>
-                        {t('quotes.validity')}: {quote.quoteValidityDays} {t('quotes.days')}
-                      </Typography>
-                    )}
-                  </Box>
-                  <Box sx={pageLayoutSx.invoiceAmount}>
-                    <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
-                      {quote.totalAmount.toFixed(2)} €
-                    </Typography>
-                    <Typography component="p" sx={pageLayoutSx.invoiceSessions}>
-                      {quote.sessions.length} {t('invoices.appointments')}
-                    </Typography>
-                  </Box>
+        return (
+          <Box
+            key={quote.id}
+            sx={[pageLayoutSx.invoiceItem, { cursor: 'pointer' }]}
+            onClick={() => quote.id && handleViewDetails(quote)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                quote.id && handleViewDetails(quote);
+              }
+            }}
+            role="button"
+            tabIndex={0}
+          >
+            <Box sx={pageLayoutSx.invoiceHeader}>
+              <Box sx={pageLayoutSx.invoiceInfo}>
+                <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
+                  {recipientName}
+                </Typography>
+                {quote.quoteIdentifier && (
+                  <Typography
+                    component="p"
+                    sx={[pageLayoutSx.invoiceIdentifier, { textTransform: 'uppercase' }]}
+                  >
+                    {quote.quoteIdentifier.toUpperCase()}
+                  </Typography>
+                )}
+                <Typography component="p" sx={pageLayoutSx.invoiceDate}>
+                  {formattedDate}
+                </Typography>
+                {quote.quoteValidityDays && (
+                  <Typography component="p" sx={pageLayoutSx.invoicePeriod}>
+                    {t('quotes.validity')}: {quote.quoteValidityDays} {t('quotes.days')}
+                  </Typography>
+                )}
+              </Box>
+              <Box sx={pageLayoutSx.invoiceAmountColumn}>
+                <Box sx={pageLayoutSx.invoiceAmount}>
+                  <Typography component="strong" sx={pageLayoutSx.invoiceAmountStrong}>
+                    {quote.totalAmount.toFixed(2)} €
+                  </Typography>
+                  <Typography component="p" sx={pageLayoutSx.invoiceSessions}>
+                    {quote.sessions.length} {t('invoices.appointments')}
+                  </Typography>
                 </Box>
-                <Box sx={pageLayoutSx.invoiceActions} onClick={e => e.stopPropagation()}>
+                <Box sx={pageLayoutSx.invoiceActions}>
                   <Button
                     type="button"
-                    variant="contained"
+                    variant="outlined"
                     color="primary"
                     size="small"
-                    onClick={() => quote.id && handleViewDetails(quote)}
+                    onClick={e => {
+                      e.stopPropagation();
+                      handleViewDetails(quote);
+                    }}
                   >
-                    {t('invoices.viewDetails')}
+                    {t('quotes.viewDetails')}
                   </Button>
                 </Box>
               </Box>
-            );
-          })
-        )}
-      </Box>
+            </Box>
+          </Box>
+        );
+      })
+    );
+
+  return (
+    <FeaturePageLayout>
+      <FeatureListPageCard
+        scrollResetDeps={[patientSearch, createdFrom, createdTo, pageSize, clampedPage]}
+        toolbar={
+          <Box sx={pageLayoutSx.filterControlsToolbar}>
+            <Stack
+              spacing={0.75}
+              sx={{
+                flex: { xs: '1 1 100%', md: '1 1 0' },
+                minWidth: { xs: '100%', md: 200 },
+                maxWidth: { xs: '100%', md: 320 },
+              }}
+            >
+              <ToolbarFilterFieldHeading
+                htmlFor="quotes-history-patient-search"
+                label={t('quotes.filterBarPatientHeading')}
+                hintId="quotes-history-patient-hint"
+                hintText={t('quotes.filterBarPatientHint')}
+                hintTriggerAria={t('quotes.filterBarHintTriggerAria')}
+              />
+              <SearchableSelect
+                id="quotes-history-patient-search"
+                label={t('quotes.filterBarPatientHeading')}
+                placeholder={t('quotes.searchPatientPlaceholder')}
+                searchPlaceholder={t('quotes.searchPatientPlaceholder')}
+                value={null}
+                inputValue={patientSearch}
+                options={patientFilterOptions}
+                onInputValueChange={setPatientSearch}
+                onSearch={setPatientSearch}
+                onSelect={value => {
+                  const selected = patientFilterOptions.find(option => option.value === value);
+                  setPatientSearch(selected?.label ?? '');
+                }}
+                compact
+              />
+            </Stack>
+            <Stack
+              spacing={0.75}
+              sx={{
+                flex: { xs: '1 1 calc(50% - 8px)', sm: '0 0 188px' },
+                minWidth: { xs: 'min(100%, 168px)', sm: 176 },
+                maxWidth: { sm: 220 },
+              }}
+            >
+              <ToolbarFilterFieldHeading
+                htmlFor="quotes-history-created-from"
+                label={t('quotes.filterBarFromHeading')}
+                hintId="quotes-history-created-from-hint"
+                hintText={t('quotes.filterBarCreatedFromHint')}
+                hintTriggerAria={t('quotes.filterBarHintTriggerAria')}
+              />
+              <DatePicker
+                id="quotes-history-created-from"
+                name="quotes-history-created-from"
+                label={t('quotes.filterBarCreatedFromLabel')}
+                ariaLabel={t('quotes.filterBarCreatedFromLabel')}
+                placeholder={t('common.dateInputPlaceholder')}
+                value={createdFrom}
+                onChange={e => setCreatedFrom(e.target.value)}
+                fullWidth
+                hiddenLabel
+                sx={{ width: '100%' }}
+                InputProps={{
+                  inputProps: { 'aria-describedby': 'quotes-history-created-from-hint' },
+                  endAdornment: createdFrom ? (
+                    <InputAdornment position="end">
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        aria-label={t('quotes.clearCreatedFrom')}
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => setCreatedFrom('')}
+                      >
+                        <ClearIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : undefined,
+                }}
+              />
+            </Stack>
+            <Stack
+              spacing={0.75}
+              sx={{
+                flex: { xs: '1 1 calc(50% - 8px)', sm: '0 0 188px' },
+                minWidth: { xs: 'min(100%, 168px)', sm: 176 },
+                maxWidth: { sm: 220 },
+              }}
+            >
+              <ToolbarFilterFieldHeading
+                htmlFor="quotes-history-created-to"
+                label={t('quotes.filterBarToHeading')}
+                hintId="quotes-history-created-to-hint"
+                hintText={t('quotes.filterBarCreatedToHint')}
+                hintTriggerAria={t('quotes.filterBarHintTriggerAria')}
+              />
+              <DatePicker
+                id="quotes-history-created-to"
+                name="quotes-history-created-to"
+                label={t('quotes.filterBarCreatedToLabel')}
+                ariaLabel={t('quotes.filterBarCreatedToLabel')}
+                placeholder={t('common.dateInputPlaceholder')}
+                value={createdTo}
+                onChange={e => setCreatedTo(e.target.value)}
+                fullWidth
+                hiddenLabel
+                sx={{ width: '100%' }}
+                InputProps={{
+                  inputProps: { 'aria-describedby': 'quotes-history-created-to-hint' },
+                  endAdornment: createdTo ? (
+                    <InputAdornment position="end">
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        aria-label={t('quotes.clearCreatedTo')}
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => setCreatedTo('')}
+                      >
+                        <ClearIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : undefined,
+                }}
+              />
+            </Stack>
+            <Button
+              type="button"
+              variant="outlined"
+              color="secondary"
+              size="small"
+              onClick={() => void loadQuoteHistory()}
+              sx={{
+                flex: { xs: '1 1 auto', sm: '0 0 auto' },
+                height: 40,
+                minWidth: 100,
+                ml: { xs: 0, md: 'auto' },
+              }}
+            >
+              {t('common.reload')}
+            </Button>
+          </Box>
+        }
+        footer={
+          <>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ lineHeight: 1.4, pr: { xs: 0, sm: 0.5 } }}
+            >
+              {t('quotes.paginationSummary', {
+                total: totalCount,
+                page: clampedPage + 1,
+                pages: totalPages,
+              })}
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <TextField
+                id="quotes-page-size"
+                select
+                label={t('quotes.rowsPerPageShort')}
+                size="small"
+                variant="outlined"
+                value={String(pageSize)}
+                onChange={event => setPageSize(Number(event.target.value))}
+                margin="none"
+                SelectProps={{
+                  inputProps: {
+                    'aria-label': t('quotes.rowsPerPage'),
+                  },
+                }}
+                InputLabelProps={{
+                  shrink: true,
+                  title: t('quotes.rowsPerPage'),
+                  sx: { fontSize: '0.75rem' },
+                }}
+                sx={{
+                  width: QUOTE_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  minWidth: QUOTE_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  maxWidth: QUOTE_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  flexShrink: 0,
+                  '& .MuiOutlinedInput-root': {
+                    height: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                    minHeight: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                    bgcolor: 'background.paper',
+                    fontSize: '0.8125rem',
+                    boxSizing: 'border-box',
+                  },
+                  '& .MuiSelect-select': {
+                    py: 0,
+                    pl: 0.75,
+                    pr: '22px',
+                    minHeight: 'unset',
+                    display: 'flex',
+                    alignItems: 'center',
+                    boxSizing: 'border-box',
+                  },
+                  '& .MuiSelect-icon': {
+                    fontSize: '1.125rem',
+                    right: 4,
+                  },
+                }}
+              >
+                <MenuItem value="25" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  25
+                </MenuItem>
+                <MenuItem value="50" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  50
+                </MenuItem>
+                <MenuItem value="100" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  100
+                </MenuItem>
+              </TextField>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                size="small"
+                onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                disabled={clampedPage === 0}
+                sx={{
+                  minWidth: 72,
+                  height: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                  minHeight: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                  px: 1,
+                  py: 0,
+                  fontSize: '0.8125rem',
+                  lineHeight: 1,
+                  boxSizing: 'border-box',
+                }}
+                aria-label={t('quotes.paginationPrev')}
+              >
+                {t('quotes.paginationPrev')}
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                size="small"
+                onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+                disabled={clampedPage >= totalPages - 1}
+                sx={{
+                  minWidth: 72,
+                  height: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                  minHeight: QUOTE_FOOTER_CONTROL_HEIGHT_PX,
+                  px: 1,
+                  py: 0,
+                  fontSize: '0.8125rem',
+                  lineHeight: 1,
+                  boxSizing: 'border-box',
+                }}
+                aria-label={t('quotes.paginationNext')}
+              >
+                {t('quotes.paginationNext')}
+              </Button>
+            </Box>
+          </>
+        }
+      >
+        {listBody}
+      </FeatureListPageCard>
 
       {viewingQuote && (
         <Box data-modal-backdrop sx={layoutSx.modalBackdrop} onClick={() => setViewingQuote(null)}>
@@ -306,29 +630,31 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                 </Box>
                 <Box sx={pageLayoutSx.invoiceDetailInfo}>
                   {viewingQuote.patientName ? (
-                    <p style={{ margin: 0 }}>
+                    <Typography component="p" variant="body2" sx={{ m: 0 }}>
                       <strong>{t('invoices.name')}:</strong> {viewingQuote.patientName}
-                    </p>
+                    </Typography>
                   ) : viewingQuote.manualRecipient?.name ? (
                     <>
-                      <p style={{ margin: 0 }}>
+                      <Typography component="p" variant="body2" sx={{ m: 0 }}>
                         <strong>{t('invoices.name')}:</strong> {viewingQuote.manualRecipient.name}
-                      </p>
+                      </Typography>
                       {viewingQuote.manualRecipient.address && (
-                        <p style={{ margin: 0 }}>{viewingQuote.manualRecipient.address}</p>
+                        <Typography component="p" variant="body2" sx={{ m: 0 }}>
+                          {viewingQuote.manualRecipient.address}
+                        </Typography>
                       )}
                       {viewingQuote.manualRecipient.postalCode &&
                         viewingQuote.manualRecipient.city && (
-                          <p style={{ margin: 0 }}>
+                          <Typography component="p" variant="body2" sx={{ m: 0 }}>
                             {viewingQuote.manualRecipient.postalCode}{' '}
                             {viewingQuote.manualRecipient.city}
-                          </p>
+                          </Typography>
                         )}
                     </>
                   ) : (
-                    <p style={{ margin: 0 }}>
+                    <Typography component="p" variant="body2" sx={{ m: 0 }}>
                       <strong>{t('invoices.name')}:</strong> -
-                    </p>
+                    </Typography>
                   )}
                 </Box>
               </Box>
@@ -340,12 +666,12 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                 </Typography>
                 <Box sx={pageLayoutSx.invoiceDetailInfo}>
                   {viewingQuote.quoteIdentifier && (
-                    <p style={{ margin: 0 }}>
+                    <Typography component="p" variant="body2" sx={{ m: 0 }}>
                       <strong>{t('quotes.identifier')}:</strong>{' '}
                       {viewingQuote.quoteIdentifier.toUpperCase()}
-                    </p>
+                    </Typography>
                   )}
-                  <p>
+                  <Typography component="p" variant="body2">
                     <strong>{t('invoices.creationDate')}:</strong>{' '}
                     {new Date(viewingQuote.createdAt).toLocaleDateString('fr-FR', {
                       day: 'numeric',
@@ -354,12 +680,12 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
-                  </p>
+                  </Typography>
                   {viewingQuote.quoteValidityDays && (
-                    <p>
+                    <Typography component="p" variant="body2">
                       <strong>{t('quotes.validity')}:</strong> {viewingQuote.quoteValidityDays}{' '}
                       {t('quotes.days')}
-                    </p>
+                    </Typography>
                   )}
                 </Box>
               </Box>
@@ -433,14 +759,14 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                   {t('invoices.total')}
                 </Typography>
                 <Box sx={pageLayoutSx.invoiceDetailInfo}>
-                  <p>
+                  <Typography component="p" variant="body2">
                     <strong>{t('invoices.totalAmount')}:</strong>{' '}
                     {viewingQuote.totalAmount.toFixed(2)} €
-                  </p>
-                  <p>
+                  </Typography>
+                  <Typography component="p" variant="body2">
                     <strong>{t('invoices.totalDuration')}:</strong> {viewingQuote.totalDuration}{' '}
                     {t('invoices.min')}
-                  </p>
+                  </Typography>
                 </Box>
               </Box>
 
@@ -450,9 +776,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     {t('quotes.paymentConditions')}
                   </Typography>
                   <Box sx={pageLayoutSx.invoiceDetailInfo}>
-                    <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
+                    <Typography component="p" variant="body2" sx={{ m: 0, whiteSpace: 'pre-wrap' }}>
                       {viewingQuote.paymentConditions}
-                    </p>
+                    </Typography>
                   </Box>
                 </Box>
               )}
@@ -463,9 +789,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
                     {t('invoices.file')}
                   </Typography>
                   <Box sx={pageLayoutSx.invoiceDetailInfo}>
-                    <p>
+                    <Typography component="p" variant="body2">
                       <strong>{t('invoices.file')}:</strong> {viewingQuote.savedPath}
-                    </p>
+                    </Typography>
                     <Button
                       type="button"
                       variant="outlined"
@@ -543,7 +869,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
           patientId={emailModalDefaults.patientId}
         />
       )}
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

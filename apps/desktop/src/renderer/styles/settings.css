@@ -116,6 +116,9 @@
   --color-border-medium: #444444;
   --color-primary: #00a3c4;
   --color-primary-hover: #0088a3;
+  --color-input-surface: #252525;
+  --color-input-border: #4a4a4a;
+  --color-input-border-hover: #5c5c5c;
 }
 
 .dark-mode body {

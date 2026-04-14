@@ -23,12 +23,12 @@
 .datetime-picker-input {
   width: 100%;
   padding: var(--input-padding-y) var(--input-padding-x);
-  border: var(--input-border-width) solid var(--color-border-light);
+  border: var(--input-border-width) solid var(--color-input-border);
   border-radius: var(--input-border-radius);
   font-size: var(--input-font-size);
   font-family: var(--font-family-base);
   color: var(--color-text-primary);
-  background-color: var(--color-bg-primary);
+  background-color: var(--color-input-surface);
   transition:
     border-color var(--transition-base),
     box-shadow var(--transition-base);
@@ -36,7 +36,7 @@
 }
 
 .datetime-picker-input:hover {
-  border-color: var(--color-border-medium);
+  border-color: var(--color-input-border-hover);
 }
 
 .datetime-picker-input:focus {

@@ -13,9 +13,9 @@
 }
 
 .email-config-status--warning {
-  background: var(--color-warning-bg, #fff3e0);
-  color: var(--color-warning, #e65100);
-  border: 1px solid var(--color-warning, #e65100);
+  background: rgba(237, 108, 2, 0.08);
+  color: rgba(141, 80, 8, 0.9);
+  border: 1px solid rgba(237, 108, 2, 0.35);
 }
 
 /* Email signature info box - orange bordered notice */

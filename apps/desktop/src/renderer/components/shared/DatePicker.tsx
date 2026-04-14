@@ -1,4 +1,5 @@
 import TextField from '@mui/material/TextField';
+import type { TextFieldProps } from '@mui/material/TextField';
 import type { Locale } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
 import React from 'react';
@@ -14,28 +15,61 @@ try {
 
 interface DatePickerTextFieldProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
-  'color'
+  'color' | 'size'
 > {
   label?: string;
   error?: string;
   required?: boolean;
+  InputProps?: TextFieldProps['InputProps'];
+  sx?: TextFieldProps['sx'];
+  fullWidth?: boolean;
+  /** Hide MUI notch label (use an external `<label>` + `aria-label`). */
+  hiddenLabel?: boolean;
+  /** Required when `hiddenLabel` is true (and no visible `label`). */
+  inputAriaLabel?: string;
 }
 
 const DatePickerTextField = React.forwardRef<HTMLInputElement, DatePickerTextFieldProps>(
-  ({ label, error, required, ...props }, ref) => (
-    <TextField
-      inputRef={ref}
-      {...props}
-      fullWidth
-      size="small"
-      variant="outlined"
-      margin="none"
-      label={label}
-      error={Boolean(error)}
-      helperText={error}
-      required={required}
-    />
-  )
+  (
+    {
+      label,
+      error,
+      required,
+      InputProps,
+      sx,
+      fullWidth = true,
+      hiddenLabel = false,
+      inputAriaLabel,
+      ...props
+    },
+    ref
+  ) => {
+    const aria = hiddenLabel ? (inputAriaLabel ?? label ?? 'Date') : undefined;
+    const mergedInputProps: TextFieldProps['InputProps'] = {
+      ...InputProps,
+      inputProps: {
+        ...InputProps?.inputProps,
+        ...(aria != null ? { 'aria-label': aria } : {}),
+      },
+    };
+    return (
+      <TextField
+        inputRef={ref}
+        {...props}
+        sx={sx}
+        InputProps={mergedInputProps}
+        fullWidth={fullWidth}
+        size="small"
+        variant="outlined"
+        margin="none"
+        label={hiddenLabel ? undefined : label}
+        hiddenLabel={hiddenLabel}
+        error={Boolean(error)}
+        helperText={error}
+        required={required}
+      />
+    );
+  }
 );
 DatePickerTextField.displayName = 'DatePickerTextField';
 
@@ -48,6 +82,12 @@ interface DatePickerProps {
   required?: boolean;
   error?: string;
   placeholder?: string;
+  InputProps?: TextFieldProps['InputProps'];
+  sx?: TextFieldProps['sx'];
+  fullWidth?: boolean;
+  hiddenLabel?: boolean;
+  /** Accessibility name when `hiddenLabel` is used without a visible MUI label. */
+  ariaLabel?: string;
 }
 
 export const DatePickerComponent: React.FC<DatePickerProps> = ({
@@ -59,6 +99,11 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
   required = false,
   error,
   placeholder,
+  InputProps,
+  sx,
+  fullWidth = true,
+  hiddenLabel = false,
+  ariaLabel,
 }) => {
   const { t } = useTranslation();
   const dateValue = value ? new Date(`${value}T00:00:00`) : null;
@@ -94,7 +139,17 @@ export const DatePickerComponent: React.FC<DatePickerProps> = ({
         yearDropdownItemNumber={100}
         scrollableYearDropdown
         customInput={
-          <DatePickerTextField id={id} label={label} error={error} required={required} />
+          <DatePickerTextField
+            id={id}
+            label={label}
+            error={error}
+            required={required}
+            InputProps={InputProps}
+            sx={sx}
+            fullWidth={fullWidth}
+            hiddenLabel={hiddenLabel}
+            inputAriaLabel={ariaLabel ?? label}
+          />
         }
       />
     </div>

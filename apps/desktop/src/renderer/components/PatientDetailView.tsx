@@ -4,13 +4,14 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
-import { ConfirmDialog, EmptyState } from './shared';
+import { Badge, ConfirmDialog, EmptyState } from './shared';
 
 interface PatientDetailViewProps {
   patientId: number | null;
@@ -136,32 +137,28 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
 
   if (!patient) {
     return (
-      <Box sx={layoutSx.viewShell}>
-        <Box sx={layoutSx.viewHeader}>
-          <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-            {t('patients.detailsTitle')}
-          </Typography>
+      <FeaturePageLayout
+        actions={
           <Button type="button" variant="outlined" color="secondary" onClick={onBack}>
             ← {t('patients.back')}
           </Button>
-        </Box>
+        }
+      >
         <EmptyState description={t('patients.loading')} />
-      </Box>
+      </FeaturePageLayout>
     );
   }
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {patient.firstName} {patient.lastName}
-        </Typography>
+    <FeaturePageLayout
+      actions={
         <Button type="button" variant="outlined" color="secondary" onClick={onBack}>
           ← {t('patients.back')}
         </Button>
-      </Box>
+      }
+    >
       <div id="patient-detail-content">
-        <Box sx={pageLayoutSx.patientDetailInfo}>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.patientDetailInfo]}>
           <Typography component="h3" sx={pageLayoutSx.patientDetailInfoH3}>
             {patient.firstName} {patient.lastName}
           </Typography>
@@ -200,7 +197,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
               <strong>{t('patients.notes')}:</strong> {patient.notes}
             </p>
           )}
-          <div style={{ marginTop: '1rem' }}>
+          <Box sx={{ mt: 2 }}>
             <Button
               type="button"
               variant="contained"
@@ -210,9 +207,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             >
               {t('common.edit')}
             </Button>
-          </div>
+          </Box>
         </Box>
-        <Box sx={pageLayoutSx.patientAppointmentsSection}>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.patientAppointmentsSection]}>
           <Box sx={pageLayoutSx.sectionHeader}>
             <Typography component="h3" sx={pageLayoutSx.sectionHeaderH3}>
               {t('patients.appointments')}
@@ -247,20 +244,18 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                       pageLayoutSx.appointmentItem,
                       isCancelled && {
                         borderLeft: '4px solid',
-                        borderLeftColor: '#dc3545',
-                        opacity: 0.7,
+                        borderLeftColor: 'error.main',
+                        opacity: 0.85,
                       },
                     ]}
                   >
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                      <Box sx={layoutSx.uiCluster}>
                         <Typography component="strong" sx={pageLayoutSx.appointmentInfoStrong}>
                           {formattedDate}
                         </Typography>
                         {isCancelled && (
-                          <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
-                            {t('appointments.cancelled')}
-                          </span>
+                          <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                         )}
                       </Box>
                       <Box sx={pageLayoutSx.appointmentDetails}>
@@ -294,19 +289,11 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           defaultPatientName={`${patient.firstName} ${patient.lastName}`}
         />
         {/* GDPR Data Subject Rights */}
-        <div
-          style={{
-            marginTop: '2rem',
-            paddingTop: '1.5rem',
-            borderTop: '1px solid var(--border-color)',
-          }}
-        >
-          <h3
-            style={{ fontSize: '0.95rem', marginBottom: '0.75rem', color: 'var(--text-secondary)' }}
-          >
+        <Box sx={layoutSx.uiSectionDividerTop}>
+          <Typography component="h3" sx={layoutSx.uiMutedHeading}>
             {t('gdpr.patientRights.title')}
-          </h3>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          </Typography>
+          <Box sx={{ ...layoutSx.uiCluster, gap: 1.5 }}>
             <Button
               type="button"
               variant="outlined"
@@ -325,8 +312,8 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
             >
               {t('gdpr.patientRights.eraseData')}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         <ConfirmDialog
           isOpen={confirmDelete !== null}
@@ -349,7 +336,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
           onCancel={() => setShowGdprErasureConfirm(false)}
         />
       </div>
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

@@ -61,7 +61,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
         fullWidth
         variant="outlined"
         margin="none"
-        size="medium"
+        size="small"
         SelectProps={{
           native: true,
           inputProps: {

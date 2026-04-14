@@ -1,4 +1,6 @@
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -45,129 +47,136 @@ const PatientMergeModal: React.FC<PatientMergeModalProps> = ({
         </>
       }
     >
-      <div style={{ marginBottom: '1rem' }}>
-        <p>{t('import.mergePatient.message')}</p>
-      </div>
+      <Box sx={{ mb: 2 }}>
+        <Typography component="p" variant="body2">
+          {t('import.mergePatient.message')}
+        </Typography>
+      </Box>
 
-      <div
-        style={{
+      <Box
+        sx={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '1rem',
-          marginBottom: '1rem',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+          gap: 2,
+          mb: 2,
         }}
       >
-        <div>
-          <h4 style={{ marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: 'bold' }}>
+        <Box>
+          <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
             {t('import.mergePatient.importedPatient')}
-          </h4>
-          <div
-            style={{
-              padding: '0.75rem',
-              backgroundColor: 'var(--bg-secondary)',
-              borderRadius: 'var(--radius-sm)',
+          </Typography>
+          <Box
+            sx={{
+              p: 1.5,
+              bgcolor: 'action.hover',
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'divider',
             }}
           >
-            <div style={{ marginBottom: '0.5rem' }}>
+            <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
               <strong>{t('common.name')}:</strong> {importedPatient.firstName}{' '}
               {importedPatient.lastName}
-            </div>
+            </Typography>
             {importedPatient.email && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.email')}:</strong> {formatField(importedPatient.email)}
-              </div>
+              </Typography>
             )}
             {importedPatient.phone && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.phone')}:</strong> {formatField(importedPatient.phone)}
-              </div>
+              </Typography>
             )}
             {importedPatient.dateOfBirth && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.dateOfBirth')}:</strong>{' '}
                 {formatField(importedPatient.dateOfBirth)}
-              </div>
+              </Typography>
             )}
             {importedPatient.address && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.address')}:</strong> {formatField(importedPatient.address)}
-              </div>
+              </Typography>
             )}
             {importedPatient.city && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.city')}:</strong> {formatField(importedPatient.city)}
-              </div>
+              </Typography>
             )}
             {importedPatient.postalCode && (
-              <div>
+              <Typography variant="body2" component="div">
                 <strong>{t('patients.postalCode')}:</strong>{' '}
                 {formatField(importedPatient.postalCode)}
-              </div>
+              </Typography>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div>
-          <h4 style={{ marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: 'bold' }}>
+        <Box>
+          <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
             {t('import.mergePatient.existingPatient')}
-          </h4>
-          <div
-            style={{
-              padding: '0.75rem',
-              backgroundColor: 'var(--bg-secondary)',
-              borderRadius: 'var(--radius-sm)',
+          </Typography>
+          <Box
+            sx={{
+              p: 1.5,
+              bgcolor: 'action.hover',
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'divider',
             }}
           >
-            <div style={{ marginBottom: '0.5rem' }}>
+            <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
               <strong>{t('common.name')}:</strong> {existingPatient.firstName}{' '}
               {existingPatient.lastName}
-            </div>
+            </Typography>
             {existingPatient.email && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.email')}:</strong> {formatField(existingPatient.email)}
-              </div>
+              </Typography>
             )}
             {existingPatient.phone && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.phone')}:</strong> {formatField(existingPatient.phone)}
-              </div>
+              </Typography>
             )}
             {existingPatient.dateOfBirth && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.dateOfBirth')}:</strong>{' '}
                 {formatField(existingPatient.dateOfBirth)}
-              </div>
+              </Typography>
             )}
             {existingPatient.address && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.address')}:</strong> {formatField(existingPatient.address)}
-              </div>
+              </Typography>
             )}
             {existingPatient.city && (
-              <div style={{ marginBottom: '0.5rem' }}>
+              <Typography variant="body2" component="div" sx={{ mb: 0.5 }}>
                 <strong>{t('patients.city')}:</strong> {formatField(existingPatient.city)}
-              </div>
+              </Typography>
             )}
             {existingPatient.postalCode && (
-              <div>
+              <Typography variant="body2" component="div">
                 <strong>{t('patients.postalCode')}:</strong>{' '}
                 {formatField(existingPatient.postalCode)}
-              </div>
+              </Typography>
             )}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
-      <div
-        style={{
-          padding: '0.75rem',
-          backgroundColor: 'var(--info-bg)',
-          borderRadius: 'var(--radius-sm)',
-          fontSize: '0.9rem',
+      <Box
+        sx={{
+          p: 1.5,
+          bgcolor: 'var(--info-bg)',
+          borderRadius: 1,
+          border: '1px solid',
+          borderColor: 'divider',
         }}
       >
-        {t('import.mergePatient.confirmation')}
-      </div>
+        <Typography variant="body2">{t('import.mergePatient.confirmation')}</Typography>
+      </Box>
     </Modal>
   );
 };

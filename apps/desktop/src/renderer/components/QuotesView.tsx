@@ -1,9 +1,16 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormLabel from '@mui/material/FormLabel';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import {
   COMMERCIAL_ACCESS_CHANGED_EVENT,
   readCommercialAccessSnapshot,
@@ -27,6 +34,7 @@ interface QuotesViewProps {
   patients: Patient[];
   onRefreshPatients: () => void;
 }
+const MAX_PATIENT_SELECT_OPTIONS = 10;
 
 // Extended session type for quotes with quantity
 interface QuoteSession extends BillingSession {
@@ -324,25 +332,27 @@ const QuotesView: React.FC<QuotesViewProps> = ({
 
   const filteredPatients = React.useMemo(() => {
     if (!patientSearchQuery.trim()) {
-      return patients;
+      return patients.slice(0, MAX_PATIENT_SELECT_OPTIONS);
     }
 
     const query = patientSearchQuery.toLowerCase().trim();
-    return patients.filter(patient => {
-      const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-      const phone = patient.phone?.toLowerCase() || '';
-      const email = patient.email?.toLowerCase() || '';
-      const city = patient.city?.toLowerCase() || '';
-      const address = patient.address?.toLowerCase() || '';
+    return patients
+      .filter(patient => {
+        const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+        const phone = patient.phone?.toLowerCase() || '';
+        const email = patient.email?.toLowerCase() || '';
+        const city = patient.city?.toLowerCase() || '';
+        const address = patient.address?.toLowerCase() || '';
 
-      return (
-        fullName.includes(query) ||
-        phone.includes(query) ||
-        email.includes(query) ||
-        city.includes(query) ||
-        address.includes(query)
-      );
-    });
+        return (
+          fullName.includes(query) ||
+          phone.includes(query) ||
+          email.includes(query) ||
+          city.includes(query) ||
+          address.includes(query)
+        );
+      })
+      .slice(0, MAX_PATIENT_SELECT_OPTIONS);
   }, [patients, patientSearchQuery]);
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId);
@@ -353,62 +363,45 @@ const QuotesView: React.FC<QuotesViewProps> = ({
   );
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('quotes.title')}
-        </Typography>
-      </Box>
+    <FeaturePageLayout>
       <Box sx={pageLayoutSx.billingContainer}>
-        <Box sx={pageLayoutSx.billingSelectionSidebar}>
-          <h3>{t('quotes.recipient')}</h3>
-          <Box component="form" sx={layoutSx.formCard}>
-            <Box sx={layoutSx.formGroup}>
-              <label>{t('quotes.recipientMode')}</label>
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="recipientMode"
-                    value="patient"
-                    checked={recipientMode === 'patient'}
-                    onChange={_e => {
-                      setRecipientMode('patient');
-                      setManualRecipient({ name: '', address: '', postalCode: '', city: '' });
-                    }}
-                  />
-                  {t('quotes.fromPatient')}
-                </label>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="recipientMode"
-                    value="manual"
-                    checked={recipientMode === 'manual'}
-                    onChange={_e => {
-                      setRecipientMode('manual');
-                      setSelectedPatientId(null);
-                      setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
-                    }}
-                  />
-                  {t('quotes.manualEntry')}
-                </label>
-              </div>
-            </Box>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.billingSelectionSidebar]}>
+          <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
+            {t('quotes.recipient')}
+          </Typography>
+          <Box component="form" sx={{ width: '100%', maxWidth: '100%' }}>
+            <FormControl component="fieldset" variant="standard" sx={layoutSx.formGroup}>
+              <FormLabel component="legend" sx={{ mb: 1, fontWeight: 500, color: 'text.primary' }}>
+                {t('quotes.recipientMode')}
+              </FormLabel>
+              <RadioGroup
+                row
+                name="quote-recipientMode"
+                value={recipientMode}
+                onChange={(_e, value) => {
+                  if (value === 'patient') {
+                    setRecipientMode('patient');
+                    setManualRecipient({ name: '', address: '', postalCode: '', city: '' });
+                    return;
+                  }
+                  setRecipientMode('manual');
+                  setSelectedPatientId(null);
+                  setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
+                }}
+                sx={{ gap: 2, mt: 1 }}
+              >
+                <FormControlLabel
+                  value="patient"
+                  control={<Radio size="small" />}
+                  label={t('quotes.fromPatient')}
+                />
+                <FormControlLabel
+                  value="manual"
+                  control={<Radio size="small" />}
+                  label={t('quotes.manualEntry')}
+                />
+              </RadioGroup>
+            </FormControl>
 
             {recipientMode === 'patient' ? (
               <>
@@ -433,15 +426,13 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                 />
                 {selectedPatientId && (
                   <Box sx={layoutSx.formGroup}>
-                    <label>{t('quotes.displayFieldsLabel')}</label>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '0.75rem 1.5rem',
-                        marginTop: '0.25rem',
-                      }}
+                    <Typography
+                      component="label"
+                      sx={{ mb: 1, display: 'block', fontWeight: 500, color: 'text.primary' }}
                     >
+                      {t('quotes.displayFieldsLabel')}
+                    </Typography>
+                    <Box sx={layoutSx.uiFormChoiceWrap}>
                       {(
                         [
                           ['name', 'quotes.displayName'],
@@ -453,29 +444,25 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                           ['dateOfBirth', 'quotes.displayDateOfBirth'],
                         ] as [keyof RecipientDisplayFields, string][]
                       ).map(([field, labelKey]) => (
-                        <label
+                        <FormControlLabel
                           key={field}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={recipientDisplayFields[field] ?? false}
-                            onChange={e =>
-                              setRecipientDisplayFields(prev => ({
-                                ...prev,
-                                [field]: e.target.checked,
-                              }))
-                            }
-                          />
-                          {t(labelKey)}
-                        </label>
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={recipientDisplayFields[field] ?? false}
+                              onChange={e =>
+                                setRecipientDisplayFields(prev => ({
+                                  ...prev,
+                                  [field]: e.target.checked,
+                                }))
+                              }
+                            />
+                          }
+                          label={t(labelKey)}
+                          sx={{ m: 0 }}
+                        />
                       ))}
-                    </div>
+                    </Box>
                   </Box>
                 )}
               </>
@@ -483,17 +470,20 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               <>
                 <Box sx={layoutSx.formGroup}>
                   <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
-                  <textarea
+                  <Box
+                    component="textarea"
                     id="manual-name"
                     rows={3}
                     value={manualRecipient.name || ''}
                     onChange={e => setManualRecipient({ ...manualRecipient, name: e.target.value })}
                     placeholder={t('quotes.recipientNamePlaceholder')}
+                    sx={layoutSx.formControlMultiline}
                   />
                 </Box>
                 <Box sx={layoutSx.formGroup}>
                   <label htmlFor="manual-address">{t('patients.address')}</label>
-                  <input
+                  <Box
+                    component="input"
                     type="text"
                     id="manual-address"
                     value={manualRecipient.address || ''}
@@ -501,12 +491,14 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                       setManualRecipient({ ...manualRecipient, address: e.target.value })
                     }
                     placeholder={t('patients.address')}
+                    sx={layoutSx.formControl}
                   />
                 </Box>
                 <Box sx={layoutSx.formRow}>
                   <Box sx={layoutSx.formGroup}>
                     <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
-                    <input
+                    <Box
+                      component="input"
                       type="text"
                       id="manual-postalCode"
                       value={manualRecipient.postalCode}
@@ -514,11 +506,13 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                         setManualRecipient({ ...manualRecipient, postalCode: e.target.value })
                       }
                       placeholder={t('patients.postalCode')}
+                      sx={layoutSx.formControl}
                     />
                   </Box>
                   <Box sx={layoutSx.formGroup}>
                     <label htmlFor="manual-city">{t('patients.city')}</label>
-                    <input
+                    <Box
+                      component="input"
                       type="text"
                       id="manual-city"
                       value={manualRecipient.city}
@@ -526,6 +520,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                         setManualRecipient({ ...manualRecipient, city: e.target.value })
                       }
                       placeholder={t('patients.city')}
+                      sx={layoutSx.formControl}
                     />
                   </Box>
                 </Box>
@@ -541,42 +536,49 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               rows={3}
             />
 
-            <div style={{ marginTop: '2rem' }}>
-              <h3>{t('quotes.quoteInfo')}</h3>
+            <Box sx={{ mt: '2rem' }}>
+              <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
+                {t('quotes.quoteInfo')}
+              </Typography>
               <Box sx={layoutSx.formGroup}>
                 <label htmlFor="quote-validity">{t('quotes.validityDays')} *</label>
-                <input
+                <Box
+                  component="input"
                   type="number"
                   id="quote-validity"
                   value={quoteValidityDays}
-                  onChange={e => setQuoteValidityDays(parseInt(e.target.value) || 30)}
-                  min="1"
+                  onChange={e => setQuoteValidityDays(parseInt(e.target.value, 10) || 30)}
+                  min={1}
                   required
+                  sx={layoutSx.formControl}
                 />
-                <small
-                  style={{
-                    color: 'var(--color-text-secondary)',
-                    display: 'block',
-                    marginTop: '0.25rem',
-                  }}
+                <Typography
+                  component="p"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 0.5, m: 0 }}
                 >
                   {t('quotes.validityDaysHint')}
-                </small>
+                </Typography>
               </Box>
               <Box sx={layoutSx.formGroup}>
                 <label htmlFor="quote-payment">{t('quotes.paymentConditions')}</label>
-                <textarea
+                <Box
+                  component="textarea"
                   id="quote-payment"
                   value={paymentConditions}
                   onChange={e => setPaymentConditions(e.target.value)}
                   placeholder={t('quotes.paymentConditionsPlaceholder')}
                   rows={3}
+                  sx={layoutSx.formControlMultiline}
                 />
               </Box>
-            </div>
+            </Box>
 
-            <div style={{ marginTop: '2rem' }}>
-              <h3>{t('quotes.sessions')}</h3>
+            <Box sx={{ mt: '2rem' }}>
+              <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
+                {t('quotes.sessions')}
+              </Typography>
               <Button
                 type="button"
                 variant="contained"
@@ -596,54 +598,67 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                       <Box sx={layoutSx.formRow}>
                         <Box sx={layoutSx.formGroup}>
                           <label>{t('quotes.quantity')}</label>
-                          <input
+                          <Box
+                            component="input"
                             type="number"
                             value={session.quantity || 1}
                             onChange={e =>
                               handleUpdateSession(index, {
-                                quantity: parseInt(e.target.value) || 1,
+                                quantity: parseInt(e.target.value, 10) || 1,
                               })
                             }
-                            min="1"
+                            min={1}
+                            sx={layoutSx.formControl}
                           />
                         </Box>
                         <Box sx={layoutSx.formGroup}>
                           <label>
                             {t('common.duration')} ({t('invoices.min')})
                           </label>
-                          <input
+                          <Box
+                            component="input"
                             type="number"
                             value={session.duration}
                             onChange={e =>
                               handleUpdateSession(index, {
-                                duration: parseInt(e.target.value) || 0,
+                                duration: parseInt(e.target.value, 10) || 0,
                               })
                             }
-                            min="0"
+                            min={0}
+                            sx={layoutSx.formControl}
                           />
                         </Box>
                       </Box>
                       <Box sx={layoutSx.formRow}>
                         <Box sx={layoutSx.formGroup}>
                           <label>{t('common.price')} (€)</label>
-                          <input
+                          <Box
+                            component="input"
                             type="number"
-                            step="0.01"
+                            inputMode="decimal"
+                            step={0.01}
                             value={session.price}
                             onChange={e =>
-                              handleUpdateSession(index, { price: parseFloat(e.target.value) || 0 })
+                              handleUpdateSession(index, {
+                                price: parseFloat(e.target.value) || 0,
+                              })
                             }
-                            min="0"
+                            min={0}
+                            sx={layoutSx.formControl}
                           />
                         </Box>
                         <Box sx={layoutSx.formGroup}>
                           <label>{t('quotes.total')} (€)</label>
-                          <input
+                          <Box
+                            component="input"
                             type="number"
-                            step="0.01"
+                            inputMode="decimal"
+                            step={0.01}
                             value={((session.quantity || 1) * session.price).toFixed(2)}
                             disabled
-                            style={{ backgroundColor: '#f5f5f5' }}
+                            readOnly
+                            aria-readonly
+                            sx={layoutSx.formControlDisabled}
                           />
                         </Box>
                       </Box>
@@ -672,12 +687,14 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   </Box>
                 </>
               )}
-            </div>
+            </Box>
           </Box>
         </Box>
 
-        <Box sx={pageLayoutSx.billingGenerateSection}>
-          <h3>{t('quotes.generateQuote')}</h3>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.billingGenerateSection]}>
+          <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
+            {t('quotes.generateQuote')}
+          </Typography>
           <Box sx={pageLayoutSx.invoicePreview}>
             {sessions.length === 0 ? (
               <EmptyState variant="inline" description={t('quotes.addSessionsFirst')} />
@@ -859,9 +876,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
               </Box>
             )}
           </Box>
-          <div
-            style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
-          >
+          <Box sx={layoutSx.uiSectionDividerTop}>
             {!canAccessIntegrations && (
               <Box sx={{ mb: 1 }}>
                 <ProBadge size="default" sx={{ mb: 0.75 }} />
@@ -870,26 +885,34 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                 </Typography>
               </Box>
             )}
-            <label
-              style={{
-                display: 'flex',
+            <FormControlLabel
+              sx={{
+                mb: 2,
                 alignItems: 'center',
-                gap: '0.5rem',
-                marginBottom: '1rem',
-                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
-                fontSize: '0.9rem',
+                '& .MuiFormControlLabel-label': {
+                  display: 'flex',
+                  alignItems: 'center',
+                },
                 opacity: canAccessIntegrations ? 1 : 0.65,
+                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
               }}
-            >
-              <input
-                type="checkbox"
-                checked={sendByEmail}
-                onChange={e => setSendByEmail(e.target.checked)}
-                disabled={!canAccessIntegrations}
-              />
-              {t('email.sendAfterSave')}
-              {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.5 }} /> : null}
-            </label>
+              control={
+                <Checkbox
+                  size="small"
+                  checked={sendByEmail}
+                  onChange={e => setSendByEmail(e.target.checked)}
+                  disabled={!canAccessIntegrations}
+                />
+              }
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Typography component="span" variant="body2" color="text.primary">
+                    {t('email.sendAfterSave')}
+                  </Typography>
+                  {!canAccessIntegrations ? <ProBadge size="compact" /> : null}
+                </Box>
+              }
+            />
             <Button
               type="button"
               variant="contained"
@@ -899,7 +922,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
             >
               {t('quotes.generatePDF')}
             </Button>
-          </div>
+          </Box>
         </Box>
       </Box>
 
@@ -918,7 +941,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
           patientId={emailModalDefaults.patientId}
         />
       )}
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

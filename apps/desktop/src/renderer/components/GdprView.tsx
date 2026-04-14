@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type {
@@ -210,14 +211,8 @@ const GdprView: React.FC = () => {
     };
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('gdpr.title')}
-        </Typography>
-      </Box>
-
-      <Box sx={pageLayoutSx.gdprContainer}>
+    <FeaturePageLayout>
+      <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.gdprContainer, { p: 2.5 }]}>
         <Box sx={pageLayoutSx.gdprTabs} role="tablist" aria-label={t('gdpr.title')}>
           {tabs.map(tab => (
             <Box
@@ -587,7 +582,7 @@ const GdprView: React.FC = () => {
                 {field.textarea ? (
                   <Box
                     component="textarea"
-                    sx={layoutSx.formControl}
+                    sx={layoutSx.formControlMultiline}
                     value={(dpia as Record<string, string>)[field.key] || ''}
                     onChange={e => setDpia(prev => ({ ...prev, [field.key]: e.target.value }))}
                     rows={3}
@@ -656,7 +651,7 @@ const GdprView: React.FC = () => {
           </Box>
         )}
       </Box>
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

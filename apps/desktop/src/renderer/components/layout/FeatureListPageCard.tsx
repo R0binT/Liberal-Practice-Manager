@@ -97,11 +97,7 @@ export const FeatureListPageCard: React.FC<FeatureListPageCardProps> = ({
 
   return (
     <Box sx={rootSx}>
-      <Box
-        ref={listScrollRef}
-        onScroll={handleListScroll}
-        sx={scrollSx}
-      >
+      <Box ref={listScrollRef} onScroll={handleListScroll} sx={scrollSx}>
         {hasToolbar ? (
           <Box
             component="header"

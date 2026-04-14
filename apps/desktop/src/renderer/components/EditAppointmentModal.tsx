@@ -1,6 +1,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -167,12 +170,21 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             ...layoutSx.formGroup,
             mb: 1,
             p: '0.75rem 1rem',
-            bgcolor: 'var(--color-surface-alt, #f5f5f5)',
+            bgcolor: 'action.hover',
             borderRadius: 'var(--radius-md, 6px)',
           }}
         >
-          <label className="mb-1 block text-xs text-muted">{t('common.patient')}</label>
-          <div style={{ fontWeight: 600, fontSize: '1rem' }}>{patientName}</div>
+          <Typography
+            component="label"
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', mb: 0.5 }}
+          >
+            {t('common.patient')}
+          </Typography>
+          <Typography component="div" sx={{ fontWeight: 600, fontSize: '1rem' }}>
+            {patientName}
+          </Typography>
         </Box>
       )}
       <Box
@@ -235,23 +247,18 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             alignItems: 'center',
           }}
         >
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              cursor: 'pointer',
-              marginBottom: 0,
-            }}
-          >
-            <input
-              type="checkbox"
-              name="cancelled"
-              checked={formData.cancelled}
-              onChange={handleChange}
-            />
-            <span>{t('appointments.cancelled')}</span>
-          </label>
+          <FormControlLabel
+            control={
+              <Checkbox
+                name="cancelled"
+                checked={formData.cancelled}
+                onChange={(_event, checked) => {
+                  setFormData(prev => ({ ...prev, cancelled: checked }));
+                }}
+              />
+            }
+            label={t('appointments.cancelled')}
+          />
         </Box>
 
         <Box sx={pageLayoutSx.formSectionPage}>

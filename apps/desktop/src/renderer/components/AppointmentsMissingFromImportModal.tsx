@@ -1,4 +1,6 @@
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -113,81 +115,83 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
         </>
       }
     >
-      <p style={{ marginBottom: '1rem' }}>{t('settings.import.missingAppointments.message')}</p>
-      <p style={{ marginBottom: '0.75rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+      <Typography component="p" variant="body2" sx={{ mb: 2 }}>
+        {t('settings.import.missingAppointments.message')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {t('settings.import.missingAppointments.validateHint')}
-      </p>
-      <ul
-        style={{
+      </Typography>
+      <Box
+        component="ul"
+        sx={{
           listStyle: 'none',
-          padding: 0,
-          margin: 0,
-          maxHeight: '320px',
+          p: 0,
+          m: 0,
+          maxHeight: 320,
           overflowY: 'auto',
-          border: '1px solid var(--border-color)',
-          borderRadius: 'var(--radius-sm)',
-          backgroundColor: 'var(--bg-secondary)',
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 1,
+          bgcolor: 'action.hover',
         }}
       >
         {appointments.map(apt => {
           const choice = choices[apt.id] ?? 'keep';
           const isKeep = choice === 'keep';
           return (
-            <li
+            <Box
+              component="li"
               key={apt.id}
-              style={{
-                padding: '0.6rem 0.75rem',
-                borderBottom: '1px solid var(--border-color)',
-                borderLeft: `4px solid ${isKeep ? 'var(--color-success, #22c55e)' : 'var(--color-danger, #ef4444)'}`,
+              sx={{
+                py: 0.75,
+                px: 1.5,
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                borderLeft: '4px solid',
+                borderLeftColor: isKeep ? 'success.main' : 'error.main',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
-                gap: '0.5rem',
+                gap: 1,
               }}
             >
-              <span
-                style={{
-                  flex: '1',
+              <Box
+                sx={{
+                  flex: 1,
                   minWidth: 0,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
+                  gap: 1,
                   flexWrap: 'wrap',
                 }}
               >
-                <span>
-                  <span style={{ fontWeight: 500 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Typography component="span" sx={{ fontWeight: 500 }}>
                     {apt.patient.firstName} {apt.patient.lastName}
-                  </span>
-                  <span
-                    style={{
-                      color: 'var(--text-secondary)',
-                      fontSize: '0.9rem',
-                      marginLeft: '0.5rem',
-                    }}
-                  >
+                  </Typography>
+                  <Typography component="span" variant="body2" color="text.secondary">
                     {formatDate(apt.date)} · {apt.duration} min · {apt.price} €
-                  </span>
-                </span>
-                <span
-                  style={{
+                  </Typography>
+                </Box>
+                <Box
+                  component="span"
+                  sx={{
                     fontSize: '0.75rem',
                     fontWeight: 600,
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: isKeep
-                      ? 'var(--color-success, #22c55e)'
-                      : 'var(--color-danger, #ef4444)',
-                    color: 'white',
+                    py: 0.25,
+                    px: 0.75,
+                    borderRadius: 1,
+                    bgcolor: isKeep ? 'success.main' : 'error.main',
+                    color: 'common.white',
                   }}
                 >
                   {isKeep
                     ? t('settings.import.missingAppointments.choiceKeep')
                     : t('settings.import.missingAppointments.choiceDelete')}
-                </span>
-              </span>
-              <span style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
                 <Button
                   type="button"
                   variant={choice === 'keep' ? 'contained' : 'outlined'}
@@ -208,11 +212,11 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
                 >
                   {t('settings.import.missingAppointments.delete')}
                 </Button>
-              </span>
-            </li>
+              </Box>
+            </Box>
           );
         })}
-      </ul>
+      </Box>
     </Modal>
   );
 };

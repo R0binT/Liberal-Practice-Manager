@@ -1,19 +1,21 @@
 import type { Theme } from '@mui/material/styles';
 import type { SystemStyleObject } from '@mui/system';
 
+import { LIGHT_INPUT_SURFACE } from '@/theme/mui-theme';
+
 const sidebarWidth = 'var(--sidebar-width)';
 
 /** Centralized MUI `sx` props mirroring legacy Tailwind layout tokens (CSS variables preserved). */
 export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   viewShell: {
     display: 'flex',
-    height: '100%',
+    flex: 1,
     minHeight: 0,
     width: '100%',
     minWidth: 0,
     flexDirection: 'column',
     overflowX: 'hidden',
-    overflowY: 'auto',
+    overflowY: 'hidden',
   },
   viewHeader: {
     mb: 3,
@@ -34,6 +36,57 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     color: 'text.primary',
     '@media (max-width: 768px)': { fontSize: 'var(--font-size-2xl)' },
   },
+  /** Top row under AppBar: optional intro (left) + actions (right). Used by `FeaturePageLayout`. */
+  featurePageHeader: {
+    display: 'flex',
+    flexShrink: 0,
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 2,
+    mb: 3,
+    minWidth: 0,
+    width: '100%',
+    '@media (max-width: 768px)': {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
+  },
+  featurePageHeaderIntro: {
+    flex: 1,
+    minWidth: 0,
+    maxWidth: { md: 'min(100%, 42rem)' },
+  },
+  featurePageHeaderActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flexShrink: 0,
+    minWidth: 0,
+    maxWidth: '100%',
+  },
+  /** Main column below the feature header (flex child, full width). */
+  featurePageBody: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    overflowX: 'hidden',
+    overflowY: 'auto',
+    scrollBehavior: 'smooth',
+  },
+  /** Default typography for `FeaturePageLayout` intro slot. */
+  featurePageIntroText: {
+    m: 0,
+    color: 'text.secondary',
+    fontSize: '0.95rem',
+    lineHeight: 1.5,
+  },
+  /** Scrollable column for list rows; pair with `pageLayoutSx.contentSurface` for chrome. */
   listContainer: {
     display: 'flex',
     minHeight: 0,
@@ -42,13 +95,6 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     flexDirection: 'column',
     overflow: 'hidden',
     overflowY: 'auto',
-    borderRadius: 'var(--radius-xl)',
-    bgcolor: 'background.paper',
-    boxShadow: 'var(--shadow-md)',
-  },
-  listContainerPageBg: {
-    bgcolor: 'var(--color-bg-secondary)',
-    boxShadow: 'none',
   },
   patientItem: {
     display: 'flex',
@@ -83,12 +129,11 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     gap: 1,
     '@media (max-width: 768px)': { width: '100%', justifyContent: 'flex-start' },
   },
+  /** Page form padding only; outer chrome comes from `pageLayoutSx.contentSurface`. */
   formCard: {
     width: '100%',
     maxWidth: '100%',
-    borderRadius: 'var(--card-border-radius)',
     p: 'var(--card-padding)',
-    boxShadow: 'var(--card-shadow)',
   },
   formRow: {
     display: 'grid',
@@ -96,17 +141,15 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     gap: 2,
   },
   formSection: {
-    mb: 2,
-    borderRadius: 'var(--radius-xl)',
-    borderLeft: '4px solid',
-    borderColor: 'primary.main',
-    bgcolor: 'var(--color-gray-50)',
-    p: 2,
+    mb: 3,
+    '&:last-of-type': { mb: 0 },
   },
   formSectionTitle: {
+    m: 0,
+    mb: 2,
     fontSize: '1.1rem',
     fontWeight: 600,
-    color: 'primary.main',
+    color: 'text.primary',
   },
   authShell: {
     display: 'flex',
@@ -221,33 +264,37 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     fontSize: '0.875rem',
     color: 'error.main',
   },
-  settingsContainer: { maxWidth: 800, mx: 'auto', width: '100%' },
+  settingsContainer: {
+    maxWidth: '100%',
+    mx: 0,
+    width: '100%',
+    display: 'grid',
+    gap: 2,
+  },
   settingsSection: {
-    mb: 3,
-    borderRadius: 'var(--radius-lg)',
-    border: '1px solid',
-    borderColor: 'divider',
-    bgcolor: 'background.paper',
-    p: 3,
+    p: 'var(--card-padding, 1.5rem)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
   },
   settingsSectionTitle: {
-    mb: 2,
-    borderBottom: '2px solid',
-    borderColor: 'primary.main',
-    pb: 2,
-    fontSize: '1.2rem',
+    m: 0,
+    fontSize: '1.1rem',
     fontWeight: 600,
-    color: 'primary.main',
+    color: 'text.primary',
   },
   settingsItem: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 2,
-    borderBottom: '1px solid',
+    gap: 1.5,
+    border: '1px solid',
     borderColor: 'divider',
-    py: 2,
-    '&:last-of-type': { borderBottom: 'none' },
+    borderRadius: 'var(--radius-md)',
+    px: 2,
+    py: 1.5,
+    bgcolor: 'transparent',
+    flexWrap: 'wrap',
   },
   settingsItemContent: { minWidth: 0, flex: 1 },
   settingsLabel: { mb: 0.5, display: 'block', fontWeight: 500, color: 'text.primary' },
@@ -257,7 +304,11 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     lineHeight: 1.5,
     color: 'text.secondary',
   },
-  settingsItemControl: { minWidth: 200, flexShrink: 0 },
+  settingsItemControl: {
+    minWidth: { xs: '100%', sm: 220 },
+    maxWidth: '100%',
+    flexShrink: 0,
+  },
   modalInlineForm: {
     display: 'flex',
     width: '100%',
@@ -279,22 +330,90 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   /** Native `<input>` / `<select>` styling (replaces FORM_CONTROL class). */
   formControl: {
     width: '100%',
+    minHeight: 40,
     boxSizing: 'border-box',
     borderRadius: 'var(--input-border-radius)',
     borderWidth: 'var(--input-border-width)',
     borderStyle: 'solid',
-    borderColor: 'divider',
-    bgcolor: 'background.paper',
+    borderColor: (theme: Theme) =>
+      theme.palette.mode === 'light' ? 'rgba(38, 44, 55, 0.26)' : theme.palette.divider,
+    bgcolor: (theme: Theme) =>
+      theme.palette.mode === 'light' ? LIGHT_INPUT_SURFACE : theme.palette.background.paper,
+    px: 'var(--input-padding-x)',
+    py: 1,
+    fontFamily: 'inherit',
+    fontSize: 'var(--input-font-size)',
+    color: 'text.primary',
+    transition: 'border-color 0.2s, box-shadow 0.2s, background-color 0.2s',
+    '&:hover': {
+      borderColor: (theme: Theme) =>
+        theme.palette.mode === 'light' ? 'rgba(38, 44, 55, 0.38)' : undefined,
+    },
+    '&:focus': {
+      borderColor: 'primary.main',
+      boxShadow: 'var(--input-focus-ring)',
+      outline: 'none',
+    },
+    '@media (max-width: 900px)': {
+      minHeight: 32,
+      py: 0.5,
+      fontSize: '0.8125rem',
+    },
+  },
+  /** Native `<textarea>` — same field chrome as `formControl` with vertical resize. */
+  formControlMultiline: {
+    width: '100%',
+    boxSizing: 'border-box',
+    borderRadius: 'var(--input-border-radius)',
+    borderWidth: 'var(--input-border-width)',
+    borderStyle: 'solid',
+    borderColor: (theme: Theme) =>
+      theme.palette.mode === 'light' ? 'rgba(38, 44, 55, 0.26)' : theme.palette.divider,
+    bgcolor: (theme: Theme) =>
+      theme.palette.mode === 'light' ? LIGHT_INPUT_SURFACE : theme.palette.background.paper,
     px: 'var(--input-padding-x)',
     py: 'var(--input-padding-y)',
     fontFamily: 'inherit',
     fontSize: 'var(--input-font-size)',
     color: 'text.primary',
-    transition: 'border-color 0.2s, box-shadow 0.2s',
+    minHeight: '5.25rem',
+    resize: 'vertical' as const,
+    transition: 'border-color 0.2s, box-shadow 0.2s, background-color 0.2s',
+    '&:hover': {
+      borderColor: (theme: Theme) =>
+        theme.palette.mode === 'light' ? 'rgba(38, 44, 55, 0.38)' : undefined,
+    },
     '&:focus': {
       borderColor: 'primary.main',
       boxShadow: 'var(--input-focus-ring)',
       outline: 'none',
+    },
+  },
+  /** Read-only / disabled numeric display (totals). */
+  formControlDisabled: {
+    width: '100%',
+    minHeight: 40,
+    boxSizing: 'border-box',
+    borderRadius: 'var(--input-border-radius)',
+    borderWidth: 'var(--input-border-width)',
+    borderStyle: 'solid',
+    borderColor: (theme: Theme) =>
+      theme.palette.mode === 'light' ? 'rgba(38, 44, 55, 0.2)' : theme.palette.divider,
+    bgcolor: (theme: Theme) =>
+      theme.palette.mode === 'light'
+        ? 'rgba(220, 224, 233, 0.55)'
+        : theme.palette.action.disabledBackground,
+    px: 'var(--input-padding-x)',
+    py: 1,
+    fontFamily: 'inherit',
+    fontSize: 'var(--input-font-size)',
+    color: 'text.secondary',
+    cursor: 'not-allowed',
+    opacity: 0.95,
+    '@media (max-width: 900px)': {
+      minHeight: 32,
+      py: 0.5,
+      fontSize: '0.8125rem',
     },
   },
   formActions: {
@@ -419,31 +538,70 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     bgcolor: 'background.paper',
     boxShadow: 'var(--modal-shadow)',
   },
-  paymentStatusBadge: {
-    display: 'inline-block',
-    borderRadius: '12px',
-    px: 1.5,
-    py: 0.5,
-    fontSize: '0.8rem',
+  /** Horizontal cluster (badges, meta). */
+  uiCluster: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 1,
+  },
+  uiClusterMd: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 2,
+  },
+  /** Checkbox / small control groups (e.g. PDF display fields). */
+  uiFormChoiceWrap: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 1.5,
+    rowGap: 0.75,
+    mt: 0.5,
+  },
+  /** Separator block under main content (e.g. actions footer). */
+  uiSectionDividerTop: {
+    mt: 3,
+    pt: 3,
+    borderTop: '1px solid',
+    borderColor: 'divider',
+  },
+  /** Small section title (secondary emphasis). */
+  uiMutedHeading: {
+    m: 0,
+    mb: 1.5,
+    fontSize: '0.95rem',
     fontWeight: 600,
+    color: 'text.secondary',
   },
-  paymentStatusBadgePaid: {
-    bgcolor: 'var(--color-success-light)',
-    color: 'var(--color-success-dark)',
+  /** Radio / binary choice row under a field label. */
+  uiFormChoiceRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 2,
+    rowGap: 1,
+    mt: 1,
   },
-  paymentStatusBadgeUnpaid: {
-    bgcolor: 'var(--color-danger-light)',
-    color: 'var(--color-danger-dark)',
+  /** Checkbox groups (e.g. display field toggles). */
+  uiCheckboxGrid: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.75rem 1.5rem',
+    mt: 0.5,
   },
-  paymentMethodBadge: {
-    display: 'inline-block',
-    borderRadius: '12px',
-    bgcolor: '#e7f3ff',
-    px: 1.5,
-    py: 0.5,
-    fontSize: '0.8rem',
-    fontWeight: 500,
-    color: '#004085',
+  uiChoiceLabel: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 1,
+    cursor: 'pointer',
+  },
+  uiChoiceLabelDense: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.5,
+    cursor: 'pointer',
   },
   appRoot: {
     display: 'flex',

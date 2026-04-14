@@ -6,15 +6,24 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx } from '@/lib/layout-sx';
+import { pageLayoutSx } from '@/lib/page-layout-sx';
 
-import type { Patient } from '../../shared/types';
+import type { PatientListPageResult, PatientListSortBy } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
-import { ConfirmDialog, EmptyState } from './shared';
+import { ConfirmDialog, EmptyState, SearchableSelect } from './shared';
+
+/** Shared height for footer select (with notched label) and Prev/Next buttons. */
+const PATIENTS_FOOTER_CONTROL_HEIGHT_PX = 36;
+/** Match Prev/Next `minWidth`; fits "100" + chevron in the select. */
+const PATIENTS_FOOTER_PAGE_SIZE_WIDTH_PX = 72;
+const MAX_PATIENT_SELECT_OPTIONS = 10;
 
 interface PatientsViewProps {
-  patients: Patient[];
+  patients?: readonly unknown[];
   onRefresh: () => void;
   onNewPatient: () => void;
   onViewPatient: (id: number) => void;
@@ -22,7 +31,7 @@ interface PatientsViewProps {
 }
 
 const PatientsView: React.FC<PatientsViewProps> = ({
-  patients,
+  patients: _patients,
   onRefresh,
   onNewPatient,
   onViewPatient,
@@ -31,96 +40,46 @@ const PatientsView: React.FC<PatientsViewProps> = ({
   const { t } = useTranslation();
   const { showError } = useNotificationContext();
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<
-    'lastname-desc' | 'lastname-asc' | 'firstname-desc' | 'firstname-asc' | 'date-desc' | 'date-asc'
-  >('lastname-desc');
+  const [sortBy, setSortBy] = useState<PatientListSortBy>('lastname-desc');
   const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; patientId: number } | null>(
     null
   );
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
+  const [patientsPage, setPatientsPage] = useState<PatientListPageResult>({
+    patients: [],
+    totalCount: 0,
+  });
 
-  const filteredAndSortedPatients = React.useMemo(() => {
-    let filtered = patients;
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase().trim();
-      filtered = patients.filter(patient => {
-        const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-        const phone = patient.phone?.toLowerCase() || '';
-        const email = patient.email?.toLowerCase() || '';
-        const city = patient.city?.toLowerCase() || '';
-        const address = patient.address?.toLowerCase() || '';
-
-        return (
-          fullName.includes(query) ||
-          phone.includes(query) ||
-          email.includes(query) ||
-          city.includes(query) ||
-          address.includes(query)
-        );
+  const loadPatientsPage = React.useCallback(async () => {
+    try {
+      const page = await window.electronAPI.patients.listPage({
+        searchQuery,
+        sortBy,
+        page: currentPage,
+        pageSize,
       });
+      setPatientsPage(page);
+    } catch (error) {
+      console.error('Error loading patients:', error);
+      showError(t('patients.loadError'));
     }
+  }, [currentPage, pageSize, searchQuery, showError, sortBy, t]);
 
-    return [...filtered].sort((a, b) => {
-      switch (sortBy) {
-        case 'lastname-asc': {
-          const aLastName = (a.lastName || '').toLowerCase();
-          const bLastName = (b.lastName || '').toLowerCase();
-          if (aLastName !== bLastName) {
-            return aLastName.localeCompare(bLastName);
-          }
-          const aFirstName = (a.firstName || '').toLowerCase();
-          const bFirstName = (b.firstName || '').toLowerCase();
-          return aFirstName.localeCompare(bFirstName);
-        }
-        case 'lastname-desc': {
-          const aLastName = (a.lastName || '').toLowerCase();
-          const bLastName = (b.lastName || '').toLowerCase();
-          if (aLastName !== bLastName) {
-            return bLastName.localeCompare(aLastName);
-          }
-          const aFirstName = (a.firstName || '').toLowerCase();
-          const bFirstName = (b.firstName || '').toLowerCase();
-          return bFirstName.localeCompare(aFirstName);
-        }
-        case 'firstname-asc': {
-          const aFirstName = (a.firstName || '').toLowerCase();
-          const bFirstName = (b.firstName || '').toLowerCase();
-          if (aFirstName !== bFirstName) {
-            return aFirstName.localeCompare(bFirstName);
-          }
-          const aLastName = (a.lastName || '').toLowerCase();
-          const bLastName = (b.lastName || '').toLowerCase();
-          return aLastName.localeCompare(bLastName);
-        }
-        case 'firstname-desc': {
-          const aFirstName = (a.firstName || '').toLowerCase();
-          const bFirstName = (b.firstName || '').toLowerCase();
-          if (aFirstName !== bFirstName) {
-            return bFirstName.localeCompare(aFirstName);
-          }
-          const aLastName = (a.lastName || '').toLowerCase();
-          const bLastName = (b.lastName || '').toLowerCase();
-          return bLastName.localeCompare(aLastName);
-        }
-        case 'date-asc': {
-          const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return aDate - bDate;
-        }
-        case 'date-desc': {
-          const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return bDate - aDate;
-        }
-        default:
-          return 0;
-      }
-    });
-  }, [patients, searchQuery, sortBy]);
+  useEffect(() => {
+    void loadPatientsPage();
+  }, [loadPatientsPage]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAndSortedPatients.length / pageSize));
+  const patientSearchOptions = React.useMemo(
+    () =>
+      patientsPage.patients.slice(0, MAX_PATIENT_SELECT_OPTIONS).map(patient => ({
+        value: patient.id ?? `${patient.firstName}-${patient.lastName}`,
+        label: `${patient.firstName} ${patient.lastName}`.trim(),
+      })),
+    [patientsPage.patients]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(patientsPage.totalCount / pageSize));
   const clampedPage = Math.min(currentPage, totalPages - 1);
 
   useEffect(() => {
@@ -133,10 +92,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     }
   }, [currentPage, clampedPage]);
 
-  const paginatedPatients = React.useMemo(() => {
-    const startIndex = clampedPage * pageSize;
-    return filteredAndSortedPatients.slice(startIndex, startIndex + pageSize);
-  }, [clampedPage, filteredAndSortedPatients, pageSize]);
+  const paginatedPatients = patientsPage.patients;
 
   const handleDelete = (id: number) => {
     setConfirmDelete({ isOpen: true, patientId: id });
@@ -146,7 +102,8 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     if (!confirmDelete) return;
     try {
       await window.electronAPI.patients.delete(confirmDelete.patientId);
-      onRefresh();
+      await onRefresh();
+      await loadPatientsPage();
       setConfirmDelete(null);
     } catch (error) {
       console.error('Error deleting patient:', error);
@@ -155,176 +112,267 @@ const PatientsView: React.FC<PatientsViewProps> = ({
     }
   };
 
+  const listBody =
+    patientsPage.totalCount === 0 && searchQuery.trim().length === 0 ? (
+      <EmptyState description={t('patients.noPatients')} />
+    ) : patientsPage.totalCount === 0 ? (
+      <EmptyState description={t('patients.noPatientsFound', { query: searchQuery })} />
+    ) : (
+      paginatedPatients.map(patient => (
+        <Box
+          key={patient.id}
+          sx={layoutSx.patientItem}
+          onClick={() => patient.id && onViewPatient(patient.id)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              patient.id && onViewPatient(patient.id);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+        >
+          <Box sx={{ minWidth: 0, flex: 1, maxWidth: { xs: '100%', md: 'auto' } }}>
+            <Typography component="h3" sx={layoutSx.patientInfoH3}>
+              {patient.firstName} {patient.lastName}
+            </Typography>
+            <Typography component="p" sx={layoutSx.patientInfoP}>
+              {patient.phone ? `Tél: ${patient.phone}` : ''}
+              {patient.email ? ` | Email: ${patient.email}` : ''}
+              {patient.city ? ` | ${patient.city}` : ''}
+            </Typography>
+          </Box>
+          <Box sx={layoutSx.patientActions} onClick={e => e.stopPropagation()}>
+            <Button
+              type="button"
+              variant="contained"
+              color="primary"
+              size="small"
+              onClick={() => patient.id && onViewPatient(patient.id)}
+            >
+              {t('patients.manage')}
+            </Button>
+            <Button
+              type="button"
+              variant="contained"
+              color="primary"
+              size="small"
+              onClick={() => patient.id && onEditPatient(patient.id)}
+            >
+              {t('common.edit')}
+            </Button>
+            <Button
+              type="button"
+              variant="contained"
+              color="error"
+              size="small"
+              onClick={() => patient.id && handleDelete(patient.id)}
+            >
+              {t('common.delete')}
+            </Button>
+          </Box>
+        </Box>
+      ))
+    );
+
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('patients.listTitle')}
-        </Typography>
+    <FeaturePageLayout
+      actions={
         <Button type="button" variant="contained" color="primary" onClick={onNewPatient}>
           + {t('patients.newPatient')}
         </Button>
-      </Box>
-
-      <Box sx={{ ...layoutSx.formCard, mb: 4, width: '100%', maxWidth: '100%' }}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' },
-            gap: 2,
-          }}
-        >
-          <TextField
-            id="patient-search"
-            label={t('patients.search')}
-            placeholder={t('patients.searchPlaceholder')}
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            fullWidth
-            size="small"
-            variant="outlined"
-            margin="none"
-          />
-          <TextField
-            id="patient-sort"
-            label={t('patients.sortBy')}
-            select
-            value={sortBy}
-            onChange={e => setSortBy(e.target.value as typeof sortBy)}
-            fullWidth
-            size="small"
-            variant="outlined"
-            margin="none"
-          >
-            <MenuItem value="lastname-desc">{t('patients.sortLastNameDesc')}</MenuItem>
-            <MenuItem value="lastname-asc">{t('patients.sortLastNameAsc')}</MenuItem>
-            <MenuItem value="firstname-desc">{t('patients.sortFirstNameDesc')}</MenuItem>
-            <MenuItem value="firstname-asc">{t('patients.sortFirstNameAsc')}</MenuItem>
-            <MenuItem value="date-desc">{t('patients.sortDateDesc')}</MenuItem>
-            <MenuItem value="date-asc">{t('patients.sortDateAsc')}</MenuItem>
-          </TextField>
-        </Box>
-        {searchQuery ? (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {filteredAndSortedPatients.length} {t('patients.found')}
-          </Typography>
-        ) : null}
-      </Box>
-
-      <Box sx={layoutSx.listContainer}>
-        {patients.length === 0 ? (
-          <EmptyState description={t('patients.noPatients')} />
-        ) : filteredAndSortedPatients.length === 0 ? (
-          <EmptyState description={t('patients.noPatientsFound', { query: searchQuery })} />
-        ) : (
+      }
+    >
+      <FeatureListPageCard
+        scrollResetDeps={[searchQuery, sortBy, pageSize]}
+        toolbar={
           <>
-            {paginatedPatients.map(patient => (
+            <Box sx={pageLayoutSx.filterControlsToolbar}>
               <Box
-                key={patient.id}
-                sx={layoutSx.patientItem}
-                onClick={() => patient.id && onViewPatient(patient.id)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    patient.id && onViewPatient(patient.id);
-                  }
+                sx={{
+                  flex: { xs: '1 1 100%', sm: '2 1 240px' },
+                  minWidth: { xs: '100%', sm: 240 },
                 }}
-                role="button"
-                tabIndex={0}
               >
-                <Box sx={{ minWidth: 0, flex: 1, maxWidth: { xs: '100%', md: 'auto' } }}>
-                  <Typography component="h3" sx={layoutSx.patientInfoH3}>
-                    {patient.firstName} {patient.lastName}
-                  </Typography>
-                  <Typography component="p" sx={layoutSx.patientInfoP}>
-                    {patient.phone ? `Tél: ${patient.phone}` : ''}
-                    {patient.email ? ` | Email: ${patient.email}` : ''}
-                    {patient.city ? ` | ${patient.city}` : ''}
-                  </Typography>
-                </Box>
-                <Box sx={layoutSx.patientActions} onClick={e => e.stopPropagation()}>
-                  <Button
-                    type="button"
-                    variant="contained"
-                    color="primary"
-                    size="small"
-                    onClick={() => patient.id && onViewPatient(patient.id)}
-                  >
-                    {t('patients.manage')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="contained"
-                    color="primary"
-                    size="small"
-                    onClick={() => patient.id && onEditPatient(patient.id)}
-                  >
-                    {t('common.edit')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="contained"
-                    color="error"
-                    size="small"
-                    onClick={() => patient.id && handleDelete(patient.id)}
-                  >
-                    {t('common.delete')}
-                  </Button>
-                </Box>
+                <SearchableSelect
+                  id="patient-search"
+                  label={t('patients.search')}
+                  placeholder={t('patients.searchPlaceholder')}
+                  searchPlaceholder={t('patients.searchPlaceholder')}
+                  value={null}
+                  inputValue={searchQuery}
+                  options={patientSearchOptions}
+                  onInputValueChange={setSearchQuery}
+                  onSearch={setSearchQuery}
+                  onSelect={value => {
+                    const selected = patientSearchOptions.find(option => option.value === value);
+                    setSearchQuery(selected?.label ?? '');
+                  }}
+                  compact
+                />
               </Box>
-            ))}
+              <TextField
+                id="patient-sort"
+                label={t('patients.sortBy')}
+                select
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value as typeof sortBy)}
+                fullWidth
+                size="small"
+                variant="outlined"
+                margin="none"
+                sx={{
+                  flex: { xs: '1 1 100%', sm: '1 1 200px' },
+                  minWidth: { xs: '100%', sm: 200 },
+                  '& .MuiOutlinedInput-root': {
+                    minHeight: { xs: 34, md: 40 },
+                  },
+                  '& .MuiSelect-select': {
+                    py: { xs: 0.75, md: 1 },
+                    fontSize: { xs: '0.8125rem', md: '0.875rem' },
+                  },
+                }}
+              >
+                <MenuItem value="lastname-desc">{t('patients.sortLastNameDesc')}</MenuItem>
+                <MenuItem value="lastname-asc">{t('patients.sortLastNameAsc')}</MenuItem>
+                <MenuItem value="firstname-desc">{t('patients.sortFirstNameDesc')}</MenuItem>
+                <MenuItem value="firstname-asc">{t('patients.sortFirstNameAsc')}</MenuItem>
+                <MenuItem value="date-desc">{t('patients.sortDateDesc')}</MenuItem>
+                <MenuItem value="date-asc">{t('patients.sortDateAsc')}</MenuItem>
+              </TextField>
+            </Box>
+            {searchQuery ? (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                {patientsPage.totalCount} {t('patients.found')}
+              </Typography>
+            ) : null}
+          </>
+        }
+        footer={
+          <>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ lineHeight: 1.4, pr: { xs: 0, sm: 0.5 } }}
+            >
+              {t('patients.paginationSummary', {
+                total: patientsPage.totalCount,
+                page: clampedPage + 1,
+                pages: totalPages,
+              })}
+            </Typography>
             <Box
               sx={{
-                mt: 2,
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 1.5,
+                gap: 1,
               }}
             >
-              <Typography variant="body2" color="text.secondary">
-                {filteredAndSortedPatients.length} patients - page {clampedPage + 1} / {totalPages}
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TextField
-                  id="patient-page-size"
-                  select
-                  label="Rows"
-                  size="small"
-                  value={String(pageSize)}
-                  onChange={event => setPageSize(Number(event.target.value))}
-                  sx={{ minWidth: 100 }}
-                >
-                  <MenuItem value="25">25</MenuItem>
-                  <MenuItem value="50">50</MenuItem>
-                  <MenuItem value="100">100</MenuItem>
-                </TextField>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="secondary"
-                  size="small"
-                  onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
-                  disabled={clampedPage === 0}
-                >
-                  Prev
-                </Button>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="secondary"
-                  size="small"
-                  onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
-                  disabled={clampedPage >= totalPages - 1}
-                >
-                  Next
-                </Button>
-              </Box>
+              <TextField
+                id="patient-page-size"
+                select
+                label={t('patients.rowsPerPageShort')}
+                size="small"
+                variant="outlined"
+                value={String(pageSize)}
+                onChange={event => setPageSize(Number(event.target.value))}
+                margin="none"
+                SelectProps={{
+                  inputProps: {
+                    'aria-label': t('patients.rowsPerPage'),
+                  },
+                }}
+                InputLabelProps={{
+                  shrink: true,
+                  title: t('patients.rowsPerPage'),
+                  sx: { fontSize: '0.75rem' },
+                }}
+                sx={{
+                  width: PATIENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  minWidth: PATIENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  maxWidth: PATIENTS_FOOTER_PAGE_SIZE_WIDTH_PX,
+                  flexShrink: 0,
+                  '& .MuiOutlinedInput-root': {
+                    height: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                    minHeight: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                    bgcolor: 'background.paper',
+                    fontSize: '0.8125rem',
+                    boxSizing: 'border-box',
+                  },
+                  '& .MuiSelect-select': {
+                    py: 0,
+                    pl: 0.75,
+                    pr: '22px',
+                    minHeight: 'unset',
+                    display: 'flex',
+                    alignItems: 'center',
+                    boxSizing: 'border-box',
+                  },
+                  '& .MuiSelect-icon': {
+                    fontSize: '1.125rem',
+                    right: 4,
+                  },
+                }}
+              >
+                <MenuItem value="25" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  25
+                </MenuItem>
+                <MenuItem value="50" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  50
+                </MenuItem>
+                <MenuItem value="100" sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+                  100
+                </MenuItem>
+              </TextField>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                size="small"
+                onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                disabled={clampedPage === 0}
+                sx={{
+                  minWidth: 72,
+                  height: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                  minHeight: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                  px: 1,
+                  py: 0,
+                  fontSize: '0.8125rem',
+                  lineHeight: 1,
+                  boxSizing: 'border-box',
+                }}
+                aria-label={t('patients.paginationPrev')}
+              >
+                {t('patients.paginationPrev')}
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                color="secondary"
+                size="small"
+                onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+                disabled={clampedPage >= totalPages - 1}
+                sx={{
+                  minWidth: 72,
+                  height: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                  minHeight: PATIENTS_FOOTER_CONTROL_HEIGHT_PX,
+                  px: 1,
+                  py: 0,
+                  fontSize: '0.8125rem',
+                  lineHeight: 1,
+                  boxSizing: 'border-box',
+                }}
+                aria-label={t('patients.paginationNext')}
+              >
+                {t('patients.paginationNext')}
+              </Button>
             </Box>
           </>
-        )}
-      </Box>
+        }
+      >
+        {listBody}
+      </FeatureListPageCard>
 
       <ConfirmDialog
         isOpen={confirmDelete !== null}
@@ -336,7 +384,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
         onConfirm={confirmDeletePatient}
         onCancel={() => setConfirmDelete(null)}
       />
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

@@ -1,8 +1,12 @@
+import ClearIcon from '@mui/icons-material/Clear';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { LIGHT_INPUT_SURFACE } from '@/theme/mui-theme';
 
 interface SearchableSelectOption {
   value: string | number;
@@ -17,10 +21,13 @@ interface SearchableSelectProps {
   options: SearchableSelectOption[];
   onSelect: (value: string | number | null) => void;
   onSearch?: (query: string) => void;
+  inputValue?: string;
+  onInputValueChange?: (query: string) => void;
   required?: boolean;
   error?: string;
   searchPlaceholder?: string;
   emptyMessage?: string;
+  compact?: boolean;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -31,43 +38,133 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   options,
   onSelect,
   onSearch,
+  inputValue,
+  onInputValueChange,
   required = false,
   error,
   searchPlaceholder,
   emptyMessage,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const resolvedPlaceholder = searchPlaceholder ?? placeholder ?? t('common.searchAndSelect');
   const resolvedEmptyMessage = emptyMessage ?? t('common.noResults');
+  const clearInputAriaLabel = t('common.clear');
 
   const selectedOption = options.find(opt => opt.value === value) ?? null;
+  const canClear = Boolean((inputValue ?? '').trim() || selectedOption);
+  const handleClear = (): void => {
+    onSelect(null);
+    if (onInputValueChange) {
+      onInputValueChange('');
+    }
+    if (onSearch) {
+      onSearch('');
+    }
+  };
 
   return (
-    <Box sx={{ mb: 2 }}>
+    <Box sx={compact ? undefined : { mb: 2 }}>
       <Autocomplete
         id={id}
         options={options}
         getOptionLabel={o => o.label}
         value={selectedOption}
+        inputValue={inputValue}
         onChange={(_, opt) => onSelect(opt?.value ?? null)}
         isOptionEqualToValue={(a, b) => a.value === b.value}
         onInputChange={(_, query, reason) => {
-          if (onSearch && reason === 'input') {
+          if (onInputValueChange) {
+            onInputValueChange(query);
+          }
+          if (onSearch && (reason === 'input' || reason === 'clear')) {
             onSearch(query);
           }
         }}
+        disableClearable
+        clearOnBlur={false}
         noOptionsText={resolvedEmptyMessage}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              boxShadow: 'var(--shadow-md)',
+            },
+          },
+          listbox: {
+            sx: {
+              p: 0.5,
+              '& .MuiAutocomplete-option': {
+                borderRadius: 0.75,
+                minHeight: 34,
+              },
+            },
+          },
+        }}
+        sx={{
+          '& .MuiInputBase-root': {
+            bgcolor: theme =>
+              theme.palette.mode === 'light' ? LIGHT_INPUT_SURFACE : theme.palette.background.paper,
+          },
+          '& .searchable-select-clear': {
+            opacity: 0,
+            pointerEvents: 'none',
+            transition: 'opacity 140ms ease',
+          },
+          '&:hover .searchable-select-clear, &:focus-within .searchable-select-clear': {
+            opacity: canClear ? 1 : 0,
+            pointerEvents: canClear ? 'auto' : 'none',
+          },
+        }}
         renderInput={params => (
           <TextField
             {...params}
             label={label}
+            size="small"
+            margin="none"
             required={required}
             error={Boolean(error)}
             helperText={error}
             placeholder={resolvedPlaceholder}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                minHeight: { xs: 34, md: 40 },
+                borderRadius: 'var(--radius-md)',
+              },
+              '& .MuiInputBase-input': {
+                py: { xs: 0.75, md: 1 },
+                fontSize: { xs: '0.8125rem', md: '0.875rem' },
+              },
+              '& .MuiAutocomplete-endAdornment': {
+                top: '50%',
+                transform: 'translateY(-50%)',
+              },
+            }}
             inputProps={{
               ...params.inputProps,
               'aria-describedby': error ? `${id}-error` : undefined,
+            }}
+            InputProps={{
+              ...params.InputProps,
+              endAdornment: (
+                <>
+                  <IconButton
+                    type="button"
+                    size="small"
+                    className="searchable-select-clear"
+                    aria-label={clearInputAriaLabel}
+                    onClick={handleClear}
+                    edge="end"
+                    sx={{ mr: 0.25 }}
+                  >
+                    <ClearIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                  {params.InputProps.endAdornment}
+                </>
+              ),
             }}
           />
         )}

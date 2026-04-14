@@ -18,7 +18,7 @@ import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates
 
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { ConfirmDialog } from './shared';
+import { Badge, ConfirmDialog } from './shared';
 
 interface InvoiceDetailModalProps {
   invoice: Invoice | null;
@@ -143,26 +143,18 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         <Box sx={layoutSx.modalHeader}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+          <Box sx={layoutSx.uiClusterMd}>
             <Typography
               component="h2"
               sx={{ m: 0, fontSize: 'var(--font-size-2xl)', fontWeight: 600 }}
             >
               {t('invoices.detailsTitle')}
             </Typography>
-            <Box
-              component="span"
-              sx={[
-                layoutSx.paymentStatusBadge,
-                isPaid ? layoutSx.paymentStatusBadgePaid : layoutSx.paymentStatusBadgeUnpaid,
-              ]}
-            >
+            <Badge variant={isPaid ? 'paid' : 'unpaid'}>
               {isPaid ? t('invoices.paid') : t('invoices.pending')}
-            </Box>
+            </Badge>
             {isPaid && invoice.paymentMethod && (
-              <Box component="span" sx={layoutSx.paymentMethodBadge}>
-                {paymentMethodLabels[invoice.paymentMethod]}
-              </Box>
+              <Badge variant="payment-method">{paymentMethodLabels[invoice.paymentMethod]}</Badge>
             )}
           </Box>
           <Button
@@ -203,27 +195,29 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </Box>
             <Box sx={pageLayoutSx.invoiceDetailInfo}>
               {invoice.patientName ? (
-                <p style={{ margin: 0 }}>
+                <Typography component="p" variant="body2" sx={{ m: 0 }}>
                   <strong>{t('invoices.name')}:</strong> {invoice.patientName}
-                </p>
+                </Typography>
               ) : invoice.manualRecipient?.name ? (
                 <>
-                  <p style={{ margin: 0 }}>
+                  <Typography component="p" variant="body2" sx={{ m: 0 }}>
                     <strong>{t('invoices.name')}:</strong> {invoice.manualRecipient.name}
-                  </p>
+                  </Typography>
                   {invoice.manualRecipient.address && (
-                    <p style={{ margin: 0 }}>{invoice.manualRecipient.address}</p>
+                    <Typography component="p" variant="body2" sx={{ m: 0 }}>
+                      {invoice.manualRecipient.address}
+                    </Typography>
                   )}
                   {invoice.manualRecipient.postalCode && invoice.manualRecipient.city && (
-                    <p style={{ margin: 0 }}>
+                    <Typography component="p" variant="body2" sx={{ m: 0 }}>
                       {invoice.manualRecipient.postalCode} {invoice.manualRecipient.city}
-                    </p>
+                    </Typography>
                   )}
                 </>
               ) : (
-                <p style={{ margin: 0 }}>
+                <Typography component="p" variant="body2" sx={{ m: 0 }}>
                   <strong>{t('invoices.name')}:</strong> -
-                </p>
+                </Typography>
               )}
             </Box>
           </Box>
@@ -232,9 +226,9 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           <Box sx={pageLayoutSx.invoiceDetailSection}>
             {invoice.invoiceIdentifier && (
               <Box sx={[pageLayoutSx.invoiceDetailInfo, { mb: 2 }]}>
-                <p style={{ margin: 0 }}>
+                <Typography component="p" variant="body2" sx={{ m: 0 }}>
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
-                </p>
+                </Typography>
               </Box>
             )}
             <Typography component="h3" sx={pageLayoutSx.invoiceDetailSectionTitle}>
@@ -242,43 +236,43 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </Typography>
             <Box sx={pageLayoutSx.invoiceDetailInfo}>
               {invoice.invoiceIdentifier && (
-                <p>
+                <Typography component="p" variant="body2">
                   <strong>{t('invoices.invoiceIdentifier')}:</strong> {invoice.invoiceIdentifier}
-                </p>
+                </Typography>
               )}
-              <p>
+              <Typography component="p" variant="body2">
                 <strong>{t('invoices.creationDate')}:</strong> {formattedDate}
-              </p>
+              </Typography>
               {periodText && (
-                <p>
+                <Typography component="p" variant="body2">
                   <strong>{t('invoices.period')}:</strong> {periodText}
-                </p>
+                </Typography>
               )}
-              <p>
+              <Typography component="p" variant="body2">
                 <strong>{t('invoices.appointmentCount')}:</strong> {invoice.sessions.length}
-              </p>
-              <p>
+              </Typography>
+              <Typography component="p" variant="body2">
                 <strong>{t('invoices.totalDuration')}:</strong> {invoice.totalDuration}{' '}
                 {t('invoices.minutes')}
-              </p>
-              <p>
+              </Typography>
+              <Typography component="p" variant="body2">
                 <strong>{t('invoices.totalAmount')}:</strong> {invoice.totalAmount.toFixed(2)} €
-              </p>
+              </Typography>
               {isPaid && invoice.paidAt && (
-                <p>
+                <Typography component="p" variant="body2">
                   <strong>{t('invoices.paymentDate')}:</strong>{' '}
                   {new Date(invoice.paidAt).toLocaleDateString('fr-FR', {
                     day: '2-digit',
                     month: '2-digit',
                     year: 'numeric',
                   })}
-                </p>
+                </Typography>
               )}
               {invoice.savedPath && (
                 <>
-                  <p>
+                  <Typography component="p" variant="body2">
                     <strong>{t('invoices.file')}:</strong> {invoice.savedPath}
-                  </p>
+                  </Typography>
                   <Button
                     type="button"
                     variant="outlined"

@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import {
   activateLicense,
   canAccessFeature,
@@ -15,7 +16,7 @@ import {
   verifyLicense,
   writeCommercialAccessSnapshot,
 } from '@/lib/commercial-access';
-import { layoutSx } from '@/lib/layout-sx';
+import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import {
   CommercialFeatureKey,
@@ -42,7 +43,6 @@ import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportM
 import PatientMergeModal from './PatientMergeModal';
 import { ConfirmDialog, FormSelect } from './shared';
 import ProBadge from './shared/ProBadge';
-import '../styles/settings.css';
 
 type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
 
@@ -759,24 +759,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {showSecuritySections
-            ? t('settings.securityPageTitle', { defaultValue: 'Security' })
-            : showBackupSections
-              ? t('settings.backupRestorePageTitle', {
-                  defaultValue: 'Sauvegarde et Restauration',
-                })
-              : t('settings.title')}
-        </Typography>
-      </Box>
-
+    <FeaturePageLayout>
       <Box sx={layoutSx.settingsContainer}>
         {showGeneralSections && (
           <>
             {/* Appearance Section */}
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('settings.appearance.title')}
               </Typography>
@@ -807,7 +795,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               </Box>
             </Box>
 
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('commercialAccess.title')}
               </Typography>
@@ -839,7 +827,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
                     {t('commercialAccess.futureNote', { key: getCommercialAccessStorageKey() })}
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
+                  <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 0.5 }]}>
                     <Button
                       type="button"
                       variant={
@@ -865,7 +853,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   </Box>
                 </>
               ) : null}
-              <Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
+              <Box sx={{ mt: 1, display: 'grid', gap: 1.5 }}>
                 <TextField
                   id="commercial-license-email"
                   label="Billing email"
@@ -888,7 +876,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   onChange={event => setLicenseKeyInput(event.target.value)}
                   size="small"
                 />
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <Box sx={pageLayoutSx.filterControlsToolbar}>
                   <Button
                     type="button"
                     variant="contained"
@@ -910,32 +898,24 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
             </Box>
 
             {/* Language Section */}
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('settings.language.title')}
               </Typography>
-              <Box sx={layoutSx.settingsItem}>
-                <Box sx={layoutSx.settingsItemContent}>
-                  <Typography
-                    component="label"
-                    htmlFor="language-select"
-                    sx={layoutSx.settingsLabel}
-                  >
-                    {t('settings.language.select')}
-                  </Typography>
-                </Box>
-                <Box sx={layoutSx.settingsItemControl}>
-                  <FormSelect
-                    id="language-select"
-                    name="language"
-                    value={language}
-                    onChange={e => handleLanguageChange(e.target.value)}
-                    options={[
-                      { value: 'fr', label: t('settings.language.french') },
-                      { value: 'en', label: t('settings.language.english') },
-                    ]}
-                  />
-                </Box>
+              <Box sx={{ width: '100%', maxWidth: 320 }}>
+                <Typography component="label" htmlFor="language-select" sx={layoutSx.settingsLabel}>
+                  {t('settings.language.select')}
+                </Typography>
+                <FormSelect
+                  id="language-select"
+                  name="language"
+                  value={language}
+                  onChange={e => handleLanguageChange(e.target.value)}
+                  options={[
+                    { value: 'fr', label: t('settings.language.french') },
+                    { value: 'en', label: t('settings.language.english') },
+                  ]}
+                />
               </Box>
             </Box>
           </>
@@ -943,7 +923,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
         {showSecuritySections && (
           <>
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('settings.appPassword.title')}
               </Typography>
@@ -976,7 +956,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                       ? t('settings.appPassword.optionalMigrateDescription')
                       : t('settings.appPassword.migrateDescription')}
                   </Typography>
-                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                  <Box sx={{ maxWidth: '30rem', mt: 1.5 }}>
                     <Box sx={layoutSx.formGroup}>
                       <TextField
                         id="settings-migrate-app-password"
@@ -989,6 +969,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         fullWidth
                         variant="outlined"
                         margin="none"
+                        size="small"
                       />
                     </Box>
                     <Box sx={layoutSx.formGroup}>
@@ -1003,6 +984,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         fullWidth
                         variant="outlined"
                         margin="none"
+                        size="small"
                       />
                     </Box>
                     {appPasswordFormError ? (
@@ -1010,16 +992,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         {appPasswordFormError}
                       </Typography>
                     ) : null}
-                    <Button
-                      type="button"
-                      variant="contained"
-                      color="primary"
-                      style={{ marginTop: '0.75rem' }}
-                      onClick={() => void handleMigrateAppPassword()}
-                    >
-                      {t('settings.appPassword.migrateSubmit')}
-                    </Button>
-                  </div>
+                    <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
+                      <Button
+                        type="button"
+                        variant="contained"
+                        color="primary"
+                        onClick={() => void handleMigrateAppPassword()}
+                      >
+                        {t('settings.appPassword.migrateSubmit')}
+                      </Button>
+                    </Box>
+                  </Box>
                 </>
               ) : unlockKeyFormat === 'password' ? (
                 <>
@@ -1032,7 +1015,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   <Typography component="p" sx={layoutSx.settingsDescription}>
                     {t('settings.appPassword.changeDescription')}
                   </Typography>
-                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                  <Box sx={{ maxWidth: '30rem', mt: 1.5 }}>
                     <Box sx={layoutSx.formGroup}>
                       <TextField
                         id="settings-change-app-password"
@@ -1045,6 +1028,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         fullWidth
                         variant="outlined"
                         margin="none"
+                        size="small"
                       />
                     </Box>
                     <Box sx={layoutSx.formGroup}>
@@ -1059,6 +1043,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         fullWidth
                         variant="outlined"
                         margin="none"
+                        size="small"
                       />
                     </Box>
                     {appPasswordFormError ? (
@@ -1066,16 +1051,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                         {appPasswordFormError}
                       </Typography>
                     ) : null}
-                    <Button
-                      type="button"
-                      variant="contained"
-                      color="primary"
-                      style={{ marginTop: '0.75rem' }}
-                      onClick={() => void handleChangeAppPassword()}
-                    >
-                      {t('settings.appPassword.changeSubmit')}
-                    </Button>
-                  </div>
+                    <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
+                      <Button
+                        type="button"
+                        variant="contained"
+                        color="primary"
+                        onClick={() => void handleChangeAppPassword()}
+                      >
+                        {t('settings.appPassword.changeSubmit')}
+                      </Button>
+                    </Box>
+                  </Box>
                 </>
               ) : (
                 <Typography component="p" sx={layoutSx.settingsDescription}>
@@ -1084,7 +1070,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               )}
             </Box>
 
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('settings.sessionLock.title')}
               </Typography>
@@ -1097,29 +1083,25 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   <Typography component="p" sx={layoutSx.settingsDescription}>
                     {t('settings.sessionLock.description')}
                   </Typography>
-                  <Box sx={layoutSx.settingsItem}>
-                    <Box sx={layoutSx.settingsItemContent}>
-                      <Typography
-                        component="label"
-                        htmlFor="session-idle-lock-select"
-                        sx={layoutSx.settingsLabel}
-                      >
-                        {t('settings.sessionLock.idleLabel')}
-                      </Typography>
-                      <Typography component="p" sx={layoutSx.settingsDescription}>
-                        {t('settings.sessionLock.idleHint')}
-                      </Typography>
-                    </Box>
-                    <Box sx={layoutSx.settingsItemControl}>
-                      <FormSelect
-                        id="session-idle-lock-select"
-                        name="session-idle-lock-minutes"
-                        value={String(idleLockMinutes)}
-                        onChange={event => handleIdleLockChange(event.target.value)}
-                        options={idleLockSelectOptions}
-                        aria-label={t('settings.sessionLock.idleSelectAria')}
-                      />
-                    </Box>
+                  <Box sx={{ width: '100%', maxWidth: 340 }}>
+                    <Typography
+                      component="label"
+                      htmlFor="session-idle-lock-select"
+                      sx={layoutSx.settingsLabel}
+                    >
+                      {t('settings.sessionLock.idleLabel')}
+                    </Typography>
+                    <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 1 }}>
+                      {t('settings.sessionLock.idleHint')}
+                    </Typography>
+                    <FormSelect
+                      id="session-idle-lock-select"
+                      name="session-idle-lock-minutes"
+                      value={String(idleLockMinutes)}
+                      onChange={event => handleIdleLockChange(event.target.value)}
+                      options={idleLockSelectOptions}
+                      aria-label={t('settings.sessionLock.idleSelectAria')}
+                    />
                   </Box>
                 </>
               )}
@@ -1127,7 +1109,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
             {!isAppPasswordLoading &&
             (unlockKeyFormat === 'legacy' || unlockKeyFormat === 'password') ? (
-              <Box sx={layoutSx.settingsSection}>
+              <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
                 <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                   {t('settings.osUnlock.title')}
                 </Typography>
@@ -1143,36 +1125,36 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                     {t('settings.osUnlock.notSupported')}
                   </Typography>
                 ) : (
-                  <div style={{ maxWidth: '28rem', marginTop: '0.75rem' }}>
+                  <Box sx={{ maxWidth: '30rem', mt: 1.5 }}>
                     <Typography component="p" sx={layoutSx.settingsLabel}>
                       {osUnlockUi.enabled
                         ? t('settings.osUnlock.enabledBadge')
                         : t('settings.osUnlock.disabledBadge')}
                     </Typography>
-                    {osUnlockUi.enabled ? (
-                      <Button
-                        type="button"
-                        variant="contained"
-                        color="error"
-                        style={{ marginTop: '0.75rem' }}
-                        disabled={isOsUnlockActionPending}
-                        onClick={() => void handleDisableOsUnlock()}
-                      >
-                        {t('settings.osUnlock.disable')}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="contained"
-                        color="primary"
-                        style={{ marginTop: '0.75rem' }}
-                        disabled={isOsUnlockActionPending}
-                        onClick={() => void handleEnableOsUnlock()}
-                      >
-                        {t('settings.osUnlock.enable')}
-                      </Button>
-                    )}
-                  </div>
+                    <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
+                      {osUnlockUi.enabled ? (
+                        <Button
+                          type="button"
+                          variant="contained"
+                          color="error"
+                          disabled={isOsUnlockActionPending}
+                          onClick={() => void handleDisableOsUnlock()}
+                        >
+                          {t('settings.osUnlock.disable')}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="contained"
+                          color="primary"
+                          disabled={isOsUnlockActionPending}
+                          onClick={() => void handleEnableOsUnlock()}
+                        >
+                          {t('settings.osUnlock.enable')}
+                        </Button>
+                      )}
+                    </Box>
+                  </Box>
                 )}
               </Box>
             ) : null}
@@ -1182,7 +1164,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
         {showBackupSections && (
           <>
             {isBackendSyncAvailable ? (
-              <Box sx={layoutSx.settingsSection}>
+              <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
                 <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                   {t('settings.sync.title')}
                 </Typography>
@@ -1255,13 +1237,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   </Box>
                 )}
                 {lastSyncResult?.success && (lastSyncResult.remainingPending ?? 0) > 0 && (
-                  <small
-                    style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}
+                  <Typography
+                    component="span"
+                    variant="caption"
+                    color="error"
+                    sx={{ display: 'block', mt: 1 }}
                   >
                     ⚠️ {t('settings.sync.unresolvedPendingWarning')}
-                  </small>
+                  </Typography>
                 )}
-                <div style={{ marginTop: '1rem', display: 'grid', gap: '0.75rem' }}>
+                <Box sx={{ mt: 2, display: 'grid', gap: 1.5 }}>
                   <Typography
                     component="label"
                     htmlFor="sync-endpoint-url"
@@ -1313,8 +1298,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                     placeholder={t('settings.sync.authTokenPlaceholder')}
                     aria-label={t('settings.sync.authToken')}
                   />
-                </div>
-                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                </Box>
+                <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 2 }]}>
                   <Button
                     type="button"
                     variant="contained"
@@ -1345,19 +1330,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   >
                     {t('settings.sync.refreshStatus')}
                   </Button>
-                </div>
+                </Box>
               </Box>
             ) : null}
 
             {/* Data Export/Import Section */}
-            <Box sx={layoutSx.settingsSection}>
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
                 {t('settings.data.title')}
               </Typography>
               <Typography component="p" sx={layoutSx.settingsDescription}>
                 {t('settings.data.description')}
               </Typography>
-              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+              <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 2 }]}>
                 <Button type="button" variant="outlined" color="secondary" onClick={handleExport}>
                   📥 {t('settings.data.export')}
                 </Button>
@@ -1369,14 +1354,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 >
                   📤 {t('settings.data.import')}
                 </Button>
-              </div>
+              </Box>
 
               {/* Doctolib Import Section */}
-              <div
-                style={{
-                  marginTop: '2rem',
-                  paddingTop: '1.5rem',
-                  borderTop: '1px solid var(--border-color)',
+              <Box
+                sx={{
+                  mt: 4,
+                  pt: 2,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
                 }}
               >
                 <Typography component="h4" sx={{ mb: 1 }}>
@@ -1393,9 +1379,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                     </Typography>
                   </Box>
                 )}
-                <div
-                  style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.75rem' }}
-                >
+                <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
                   <Button
                     type="button"
                     variant="contained"
@@ -1416,18 +1400,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                     📅 {t('settings.doctolib.importAppointments')}
                     {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.75 }} /> : null}
                   </Button>
-                </div>
-                <small
-                  style={{ color: 'var(--color-info)', display: 'block', marginTop: '0.5rem' }}
+                </Box>
+                <Typography
+                  component="span"
+                  variant="caption"
+                  sx={{ display: 'block', mt: 1, color: 'info.main' }}
                 >
                   💡 {t('settings.doctolib.importOrderHint')}
-                </small>
-              </div>
-              <small
-                style={{ color: 'var(--color-danger)', display: 'block', marginTop: '0.5rem' }}
+                </Typography>
+              </Box>
+              <Typography
+                component="span"
+                variant="caption"
+                color="error"
+                sx={{ display: 'block', mt: 1 }}
               >
                 ⚠️ {t('settings.data.importWarning')}
-              </small>
+              </Typography>
             </Box>
           </>
         )}
@@ -1462,7 +1451,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
         onConfirm={handleMissingAppointmentsConfirm}
         onClose={handleMissingAppointmentsClose}
       />
-    </Box>
+    </FeaturePageLayout>
   );
 };
 

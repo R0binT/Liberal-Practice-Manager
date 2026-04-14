@@ -1,10 +1,17 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormLabel from '@mui/material/FormLabel';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import type { SxProps, Theme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import {
   COMMERCIAL_ACCESS_CHANGED_EVENT,
   readCommercialAccessSnapshot,
@@ -12,7 +19,7 @@ import {
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
-import type { Patient, BillingSession, Practitioner } from '../../shared/types';
+import type { Patient, BillingSession, Practitioner, Invoice } from '../../shared/types';
 import { CommercialFeatureKey, PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
@@ -27,7 +34,7 @@ import ContextMenu from './ContextMenu';
 import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
-import { DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
+import { Badge, DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
 import ProBadge from './shared/ProBadge';
 
 interface BillingViewProps {
@@ -39,6 +46,7 @@ interface AppointmentInvoiceInfo {
   invoiceId: number;
   invoiceDate: string;
 }
+const MAX_PATIENT_SELECT_OPTIONS = 10;
 
 // Generate invoice number in format YY-MM (e.g., 25-01 for January 2025)
 function _generateInvoiceNumber(invoiceDate?: string): string {
@@ -244,8 +252,23 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
   const loadInvoicesForPatient = async (patientId: number) => {
     try {
-      const allInvoices = await window.electronAPI.invoices.getAll();
-      const patientInvoices = allInvoices.filter(inv => inv.patientId === patientId);
+      const pageSize = 100;
+      let page = 0;
+      let totalCount = 0;
+      const patientInvoices: Invoice[] = [];
+      do {
+        const pageResult = await window.electronAPI.invoices.listPage({
+          patientId,
+          patientNameQuery: '',
+          createdFrom: '',
+          createdTo: '',
+          page,
+          pageSize,
+        });
+        totalCount = pageResult.totalCount;
+        patientInvoices.push(...pageResult.invoices);
+        page += 1;
+      } while (patientInvoices.length < totalCount);
 
       // Create a map of appointment ID to invoices that contain it
       const appointmentToInvoices = new Map<number, AppointmentInvoiceInfo[]>();
@@ -390,6 +413,35 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     } else {
       setSelectedSessions(selectedSessions.filter(s => !filtered.some(a => a.id === s.id)));
     }
+  };
+
+  const handleOpenNewAppointmentForBilling = async () => {
+    if (recipientMode === 'manual' && manualRecipient.name && !createdPatientId) {
+      try {
+        const nameParts = manualRecipient.name.trim().split(/\s+/);
+        const firstName = nameParts.length > 1 ? nameParts[0] : '';
+        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : manualRecipient.name;
+
+        const newPatient = await window.electronAPI.patients.create({
+          firstName: firstName || 'N/A',
+          lastName,
+          address: manualRecipient.address,
+          postalCode: manualRecipient.postalCode,
+          city: manualRecipient.city,
+        });
+
+        setCreatedPatientId(newPatient.id!);
+        await onRefreshPatients();
+        setRecipientMode('patient');
+        setSelectedPatientId(newPatient.id!);
+        showSuccess(t('patients.createSuccess'));
+      } catch (error) {
+        console.error('Error creating patient from manual recipient:', error);
+        showError(t('patients.saveError'));
+        return;
+      }
+    }
+    setShowCreateModal(true);
   };
 
   const handleGeneratePDF = async () => {
@@ -651,25 +703,27 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   // Filter patients based on search query
   const filteredPatients = React.useMemo(() => {
     if (!patientSearchQuery.trim()) {
-      return patients;
+      return patients.slice(0, MAX_PATIENT_SELECT_OPTIONS);
     }
 
     const query = patientSearchQuery.toLowerCase().trim();
-    return patients.filter(patient => {
-      const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-      const phone = patient.phone?.toLowerCase() || '';
-      const email = patient.email?.toLowerCase() || '';
-      const city = patient.city?.toLowerCase() || '';
-      const address = patient.address?.toLowerCase() || '';
+    return patients
+      .filter(patient => {
+        const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+        const phone = patient.phone?.toLowerCase() || '';
+        const email = patient.email?.toLowerCase() || '';
+        const city = patient.city?.toLowerCase() || '';
+        const address = patient.address?.toLowerCase() || '';
 
-      return (
-        fullName.includes(query) ||
-        phone.includes(query) ||
-        email.includes(query) ||
-        city.includes(query) ||
-        address.includes(query)
-      );
-    });
+        return (
+          fullName.includes(query) ||
+          phone.includes(query) ||
+          email.includes(query) ||
+          city.includes(query) ||
+          address.includes(query)
+        );
+      })
+      .slice(0, MAX_PATIENT_SELECT_OPTIONS);
   }, [patients, patientSearchQuery]);
 
   const recipientTopInfoPreviewLines = React.useMemo(
@@ -685,462 +739,436 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   const paymentConditions = generatePaymentConditions(t, sortedSessions, i18n.language);
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={layoutSx.viewHeader}>
-        <Typography component="h2" sx={layoutSx.viewHeaderTitle}>
-          {t('billing.title')}
-        </Typography>
-      </Box>
+    <FeaturePageLayout>
       <Box sx={pageLayoutSx.billingContainer}>
-        <Box sx={pageLayoutSx.billingSelectionSidebar}>
-          <Typography component="h3" sx={{ m: 0, mb: 2, fontSize: '1.1rem', fontWeight: 600 }}>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.billingSelectionSidebar]}>
+          <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
             {t('billing.recipient')}
           </Typography>
-          <Box component="form" sx={layoutSx.formCard}>
-            <Box sx={layoutSx.formGroup}>
-              <label>{t('quotes.recipientMode')}</label>
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                  }}
+          <Box
+            component="form"
+            sx={{
+              width: '100%',
+              maxWidth: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              flex: { xs: '0 0 auto', lg: '1 1 0' },
+              minHeight: 0,
+              minWidth: 0,
+            }}
+          >
+            <Box sx={pageLayoutSx.billingSelectionFormScroll}>
+              <FormControl component="fieldset" variant="standard" sx={layoutSx.formGroup}>
+                <FormLabel
+                  component="legend"
+                  sx={{ mb: 1, fontWeight: 500, color: 'text.primary' }}
                 >
-                  <input
-                    type="radio"
-                    name="recipientMode"
-                    value="patient"
-                    checked={recipientMode === 'patient'}
-                    onChange={_e => {
+                  {t('quotes.recipientMode')}
+                </FormLabel>
+                <RadioGroup
+                  row
+                  name="billing-recipientMode"
+                  value={recipientMode}
+                  onChange={(_e, value) => {
+                    if (value === 'patient') {
                       setRecipientMode('patient');
                       setManualRecipient({ name: '', address: '', postalCode: '', city: '' });
                       setCreatedPatientId(null);
-                    }}
-                  />
-                  {t('quotes.fromPatient')}
-                </label>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="recipientMode"
-                    value="manual"
-                    checked={recipientMode === 'manual'}
-                    onChange={_e => {
-                      setRecipientMode('manual');
-                      setSelectedPatientId(null);
-                      setCreatedPatientId(null);
-                      setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
-                    }}
-                  />
-                  {t('quotes.manualEntry')}
-                </label>
-              </div>
-            </Box>
-
-            {recipientMode === 'patient' ? (
-              <>
-                <SearchableSelect
-                  id="generate-patient"
-                  label={t('common.patient')}
-                  placeholder={t('billing.selectPatient')}
-                  searchPlaceholder={t('patients.searchPlaceholder')}
-                  value={selectedPatientId}
-                  options={filteredPatients.map(p => ({
-                    value: p.id!,
-                    label: `${p.firstName} ${p.lastName}`,
-                  }))}
-                  onSelect={value =>
-                    setSelectedPatientId(
-                      value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
-                    )
-                  }
-                  onSearch={query => setPatientSearchQuery(query)}
-                  required
-                  emptyMessage={t('patients.noPatients')}
-                />
-                {selectedPatientId && (
-                  <Box sx={layoutSx.formGroup}>
-                    <label>{t('quotes.displayFieldsLabel')}</label>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '0.75rem 1.5rem',
-                        marginTop: '0.25rem',
-                      }}
-                    >
-                      {(
-                        [
-                          ['name', 'quotes.displayName'],
-                          ['address', 'quotes.displayAddress'],
-                          ['postalCodeCity', 'quotes.displayPostalCodeCity'],
-                          ['phone', 'quotes.displayPhone'],
-                          ['email', 'quotes.displayEmail'],
-                          ['socialSecurityNumber', 'quotes.displaySocialSecurityNumber'],
-                          ['dateOfBirth', 'quotes.displayDateOfBirth'],
-                        ] as [keyof RecipientDisplayFields, string][]
-                      ).map(([field, labelKey]) => (
-                        <label
-                          key={field}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={recipientDisplayFields[field] ?? false}
-                            onChange={e =>
-                              setRecipientDisplayFields(prev => ({
-                                ...prev,
-                                [field]: e.target.checked,
-                              }))
-                            }
-                          />
-                          {t(labelKey)}
-                        </label>
-                      ))}
-                    </div>
-                  </Box>
-                )}
-              </>
-            ) : (
-              <>
-                <Box sx={layoutSx.formGroup}>
-                  <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
-                  <textarea
-                    id="manual-name"
-                    rows={3}
-                    value={manualRecipient.name || ''}
-                    onChange={e => setManualRecipient({ ...manualRecipient, name: e.target.value })}
-                    placeholder={t('quotes.recipientNamePlaceholder')}
-                  />
-                </Box>
-                <Box sx={layoutSx.formGroup}>
-                  <label htmlFor="manual-address">{t('patients.address')}</label>
-                  <input
-                    type="text"
-                    id="manual-address"
-                    value={manualRecipient.address || ''}
-                    onChange={e =>
-                      setManualRecipient({ ...manualRecipient, address: e.target.value })
+                      return;
                     }
-                    placeholder={t('patients.address')}
+                    setRecipientMode('manual');
+                    setSelectedPatientId(null);
+                    setCreatedPatientId(null);
+                    setRecipientDisplayFields({ ...DEFAULT_RECIPIENT_DISPLAY_FIELDS });
+                  }}
+                  sx={{ gap: 2, mt: 1 }}
+                >
+                  <FormControlLabel
+                    value="patient"
+                    control={<Radio size="small" />}
+                    label={t('quotes.fromPatient')}
                   />
-                </Box>
-                <Box sx={layoutSx.formRow}>
-                  <Box sx={layoutSx.formGroup}>
-                    <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
-                    <input
-                      type="text"
-                      id="manual-postalCode"
-                      value={manualRecipient.postalCode || ''}
-                      onChange={e =>
-                        setManualRecipient({ ...manualRecipient, postalCode: e.target.value })
-                      }
-                      placeholder={t('patients.postalCode')}
-                    />
-                  </Box>
-                  <Box sx={layoutSx.formGroup}>
-                    <label htmlFor="manual-city">{t('patients.city')}</label>
-                    <input
-                      type="text"
-                      id="manual-city"
-                      value={manualRecipient.city || ''}
-                      onChange={e =>
-                        setManualRecipient({ ...manualRecipient, city: e.target.value })
-                      }
-                      placeholder={t('patients.city')}
-                    />
-                  </Box>
-                </Box>
-              </>
-            )}
-            <RichTextEditor
-              id="recipient-top-info"
-              label={t('billing.recipientTopInfo')}
-              placeholder={t('billing.recipientTopInfoPlaceholder')}
-              value={recipientTopInfo}
-              onChange={setRecipientTopInfo}
-              rows={3}
-            />
-            <Box sx={layoutSx.formRow}>
-              <DatePicker
-                id="period-start"
-                name="period-start"
-                label={t('billing.periodStart')}
-                value={periodStart}
-                onChange={e => setPeriodStart(e.target.value)}
-              />
-              <DatePicker
-                id="period-end"
-                name="period-end"
-                label={t('billing.periodEnd')}
-                value={periodEnd}
-                onChange={e => setPeriodEnd(e.target.value)}
-              />
-            </Box>
-            <Box sx={pageLayoutSx.sessionsPreview}>
-              {recipientMode === 'patient' && !selectedPatientId ? (
-                <EmptyState variant="inline" description={t('billing.selectPatient')} />
-              ) : (
+                  <FormControlLabel
+                    value="manual"
+                    control={<Radio size="small" />}
+                    label={t('quotes.manualEntry')}
+                  />
+                </RadioGroup>
+              </FormControl>
+
+              {recipientMode === 'patient' ? (
                 <>
-                  {(recipientMode === 'patient' ||
-                    (recipientMode === 'manual' && manualRecipient.name)) && (
-                    <div style={{ marginBottom: '1rem' }}>
-                      <Button
-                        type="button"
-                        variant="contained"
-                        color="primary"
-                        className="mb-4 w-full"
-                        onClick={async () => {
-                          // If in manual mode, create patient first if not already created
-                          if (
-                            recipientMode === 'manual' &&
-                            manualRecipient.name &&
-                            !createdPatientId
-                          ) {
-                            try {
-                              const nameParts = manualRecipient.name.trim().split(/\s+/);
-                              const firstName = nameParts.length > 1 ? nameParts[0] : '';
-                              const lastName =
-                                nameParts.length > 1
-                                  ? nameParts.slice(1).join(' ')
-                                  : manualRecipient.name;
-
-                              const newPatient = await window.electronAPI.patients.create({
-                                firstName: firstName || 'N/A',
-                                lastName: lastName,
-                                address: manualRecipient.address,
-                                postalCode: manualRecipient.postalCode,
-                                city: manualRecipient.city,
-                              });
-
-                              setCreatedPatientId(newPatient.id!);
-
-                              // Refresh patients list and switch to patient mode
-                              await onRefreshPatients();
-                              setRecipientMode('patient');
-                              setSelectedPatientId(newPatient.id!);
-
-                              showSuccess(t('patients.createSuccess'));
-                            } catch (error) {
-                              console.error('Error creating patient from manual recipient:', error);
-                              showError(t('patients.saveError'));
-                              return; // Don't open modal if patient creation failed
-                            }
-                          }
-                          setShowCreateModal(true);
-                        }}
+                  <SearchableSelect
+                    id="generate-patient"
+                    label={t('common.patient')}
+                    placeholder={t('billing.selectPatient')}
+                    searchPlaceholder={t('patients.searchPlaceholder')}
+                    value={selectedPatientId}
+                    options={filteredPatients.map(p => ({
+                      value: p.id!,
+                      label: `${p.firstName} ${p.lastName}`,
+                    }))}
+                    onSelect={value =>
+                      setSelectedPatientId(
+                        value ? (typeof value === 'number' ? value : parseInt(String(value))) : null
+                      )
+                    }
+                    onSearch={query => setPatientSearchQuery(query)}
+                    required
+                    emptyMessage={t('patients.noPatients')}
+                  />
+                  {selectedPatientId && (
+                    <Box sx={layoutSx.formGroup}>
+                      <Typography
+                        component="label"
+                        sx={{ mb: 1, display: 'block', fontWeight: 500, color: 'text.primary' }}
                       >
-                        {t('appointments.newAppointment')}
-                      </Button>
-                    </div>
-                  )}
-                  {filteredAppointments.length === 0 ? (
-                    <EmptyState
-                      variant="inline"
-                      description={t('appointments.noAppointmentsFiltered')}
-                    />
-                  ) : (
-                    <>
-                      <div style={{ marginBottom: '1rem' }}>
-                        <label
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={
-                              filteredAppointments.length > 0 &&
-                              filteredAppointments.every(a =>
-                                selectedSessions.some(s => s.id === a.id)
-                              )
-                            }
-                            onChange={e => toggleSelectAll(e.target.checked)}
-                            style={{ width: '18px', height: '18px' }}
-                          />
-                          <strong>
-                            {t('billing.selectAll')} ({filteredAppointments.length}{' '}
-                            {t('billing.appointments')})
-                          </strong>
-                        </label>
-                      </div>
-                      {filteredAppointments.map(appointment => {
-                        const isSelected = selectedSessions.some(s => s.id === appointment.id);
-                        const date = new Date(appointment.date);
-                        const formattedDate = date.toLocaleDateString('fr-FR', {
-                          weekday: 'short',
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        });
-                        const invoiceInfo = appointment.id
-                          ? appointmentInvoices.get(appointment.id)
-                          : undefined;
-                        const isBilled = invoiceInfo && invoiceInfo.length > 0;
-
-                        const appointmentRowSx: SxProps<Theme> = [
-                          pageLayoutSx.appointmentCheckboxItem,
-                          isSelected && pageLayoutSx.appointmentCheckboxItemSelected,
-                          isBilled && pageLayoutSx.appointmentCheckboxItemBilled,
-                        ].filter(Boolean) as SxProps<Theme>;
-                        const paidBadgeSx: SxProps<Theme> = [
-                          layoutSx.paymentStatusBadge,
-                          layoutSx.paymentStatusBadgePaid,
-                        ] as SxProps<Theme>;
-                        return (
-                          <Box
-                            key={appointment.id}
-                            sx={appointmentRowSx}
-                            onClick={() => appointment.id && toggleAppointment(appointment.id)}
-                            onKeyDown={event => {
-                              if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault();
-                                if (appointment.id) {
-                                  toggleAppointment(appointment.id);
+                        {t('quotes.displayFieldsLabel')}
+                      </Typography>
+                      <Box sx={layoutSx.uiFormChoiceWrap}>
+                        {(
+                          [
+                            ['name', 'quotes.displayName'],
+                            ['address', 'quotes.displayAddress'],
+                            ['postalCodeCity', 'quotes.displayPostalCodeCity'],
+                            ['phone', 'quotes.displayPhone'],
+                            ['email', 'quotes.displayEmail'],
+                            ['socialSecurityNumber', 'quotes.displaySocialSecurityNumber'],
+                            ['dateOfBirth', 'quotes.displayDateOfBirth'],
+                          ] as [keyof RecipientDisplayFields, string][]
+                        ).map(([field, labelKey]) => (
+                          <FormControlLabel
+                            key={field}
+                            control={
+                              <Checkbox
+                                size="small"
+                                checked={recipientDisplayFields[field] ?? false}
+                                onChange={e =>
+                                  setRecipientDisplayFields(prev => ({
+                                    ...prev,
+                                    [field]: e.target.checked,
+                                  }))
                                 }
-                              }
-                            }}
-                            onContextMenu={(e: React.MouseEvent) =>
-                              appointment.id && handleContextMenu(e, appointment.id)
+                              />
                             }
-                            role="button"
-                            tabIndex={0}
-                            aria-label={`${formattedDate} - ${appointment.price.toFixed(2)} euros`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => appointment.id && toggleAppointment(appointment.id)}
-                              onClick={(e: React.MouseEvent<HTMLInputElement>) =>
-                                e.stopPropagation()
-                              }
-                              style={{
-                                marginTop: 4,
-                                width: 18,
-                                height: 18,
-                                flexShrink: 0,
-                                cursor: 'pointer',
-                              }}
-                            />
-                            <Box sx={pageLayoutSx.appointmentCheckboxContent}>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.5rem',
-                                  flexWrap: 'wrap',
-                                }}
-                              >
-                                <strong>{formattedDate}</strong>
-                                {appointment.cancelled && (
-                                  <span className="inline-block rounded-xl bg-[#dc3545] px-3 py-1 text-[0.8rem] font-semibold text-white">
-                                    {t('appointments.cancelled')}
-                                  </span>
-                                )}
-                                {!appointment.cancelled &&
-                                  appointment.paymentStatus === PaymentStatus.PAID && (
-                                    <Box component="span" sx={paidBadgeSx}>
-                                      {t('invoices.paid')}
-                                    </Box>
-                                  )}
-                                {isBilled && (
-                                  <Box
-                                    component="span"
-                                    sx={pageLayoutSx.billedBadge}
-                                    title={t('invoices.billedIn', { count: invoiceInfo!.length })}
-                                  >
-                                    ✓ {t('invoices.billed')}
-                                  </Box>
-                                )}
-                              </div>
-                              <Box sx={pageLayoutSx.appointmentMeta}>
-                                <span>
-                                  {t('common.duration')}: {appointment.duration} {t('invoices.min')}
-                                </span>
-                                {appointment.notes && <span>• {appointment.notes}</span>}
-                              </Box>
-                              {isBilled && invoiceInfo && (
-                                <Box sx={pageLayoutSx.appointmentInvoiceInfo}>
-                                  {invoiceInfo.map((info, idx) => {
-                                    const invoiceDate = new Date(info.invoiceDate);
-                                    return (
-                                      <Box
-                                        component="span"
-                                        key={idx}
-                                        sx={pageLayoutSx.invoiceBadge}
-                                      >
-                                        {t('invoices.invoice')} #{info.invoiceId} (
-                                        {invoiceDate.toLocaleDateString('fr-FR', {
-                                          day: '2-digit',
-                                          month: '2-digit',
-                                          year: 'numeric',
-                                        })}
-                                        )
-                                      </Box>
-                                    );
-                                  })}
-                                </Box>
-                              )}
-                            </Box>
-                            <Box sx={pageLayoutSx.appointmentPrice}>
-                              {appointment.price.toFixed(2)} €
-                            </Box>
-                          </Box>
-                        );
-                      })}
-                      <Box sx={pageLayoutSx.sessionTotal}>
-                        <strong>
-                          {t('billing.total')}: {selectedSessions.length}{' '}
-                          {t('billing.appointments')}
-                        </strong>
-                        <br />
-                        {t('billing.totalDuration')}:{' '}
-                        {selectedSessions.reduce((sum, s) => sum + s.duration, 0)}{' '}
-                        {t('invoices.min')}
-                        <br />
-                        {t('billing.totalAmount')}:{' '}
-                        {selectedSessions.reduce((sum, s) => sum + s.price, 0).toFixed(2)} €
+                            label={t(labelKey)}
+                            sx={{ m: 0 }}
+                          />
+                        ))}
                       </Box>
-                    </>
+                    </Box>
                   )}
                 </>
+              ) : (
+                <>
+                  <Box sx={layoutSx.formGroup}>
+                    <label htmlFor="manual-name">{t('quotes.recipientName')}</label>
+                    <Box
+                      component="textarea"
+                      id="manual-name"
+                      rows={3}
+                      value={manualRecipient.name || ''}
+                      onChange={e =>
+                        setManualRecipient({ ...manualRecipient, name: e.target.value })
+                      }
+                      placeholder={t('quotes.recipientNamePlaceholder')}
+                      sx={layoutSx.formControlMultiline}
+                    />
+                  </Box>
+                  <Box sx={layoutSx.formGroup}>
+                    <label htmlFor="manual-address">{t('patients.address')}</label>
+                    <Box
+                      component="input"
+                      type="text"
+                      id="manual-address"
+                      value={manualRecipient.address || ''}
+                      onChange={e =>
+                        setManualRecipient({ ...manualRecipient, address: e.target.value })
+                      }
+                      placeholder={t('patients.address')}
+                      sx={layoutSx.formControl}
+                    />
+                  </Box>
+                  <Box sx={layoutSx.formRow}>
+                    <Box sx={layoutSx.formGroup}>
+                      <label htmlFor="manual-postalCode">{t('patients.postalCode')}</label>
+                      <Box
+                        component="input"
+                        type="text"
+                        id="manual-postalCode"
+                        value={manualRecipient.postalCode || ''}
+                        onChange={e =>
+                          setManualRecipient({ ...manualRecipient, postalCode: e.target.value })
+                        }
+                        placeholder={t('patients.postalCode')}
+                        sx={layoutSx.formControl}
+                      />
+                    </Box>
+                    <Box sx={layoutSx.formGroup}>
+                      <label htmlFor="manual-city">{t('patients.city')}</label>
+                      <Box
+                        component="input"
+                        type="text"
+                        id="manual-city"
+                        value={manualRecipient.city || ''}
+                        onChange={e =>
+                          setManualRecipient({ ...manualRecipient, city: e.target.value })
+                        }
+                        placeholder={t('patients.city')}
+                        sx={layoutSx.formControl}
+                      />
+                    </Box>
+                  </Box>
+                </>
               )}
+              <RichTextEditor
+                id="recipient-top-info"
+                label={t('billing.recipientTopInfo')}
+                placeholder={t('billing.recipientTopInfoPlaceholder')}
+                value={recipientTopInfo}
+                onChange={setRecipientTopInfo}
+                rows={3}
+              />
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 1,
+                  minWidth: 0,
+                }}
+              >
+                <DatePicker
+                  id="period-start"
+                  name="period-start"
+                  label={t('billing.periodStart')}
+                  value={periodStart}
+                  onChange={e => setPeriodStart(e.target.value)}
+                />
+                <DatePicker
+                  id="period-end"
+                  name="period-end"
+                  label={t('billing.periodEnd')}
+                  value={periodEnd}
+                  onChange={e => setPeriodEnd(e.target.value)}
+                />
+              </Box>
+            </Box>
+            <Box
+              sx={{
+                flex: { xs: '0 0 auto', lg: '1 1 0' },
+                minHeight: 0,
+                mt: 2,
+                mb: 0,
+                borderTop: '1px solid',
+                borderColor: 'divider',
+                pt: 2,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Box
+                sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', mb: 1.5 }}
+              >
+                <Typography
+                  variant="subtitle2"
+                  sx={{ m: 0, fontWeight: 600, color: 'text.primary' }}
+                >
+                  {t('billing.appointmentsPeriodTitle')}
+                </Typography>
+                {(recipientMode === 'patient' && selectedPatientId) ||
+                (recipientMode === 'manual' && Boolean(manualRecipient.name?.trim())) ? (
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    sx={{ width: '100%' }}
+                    onClick={() => void handleOpenNewAppointmentForBilling()}
+                  >
+                    {t('appointments.newAppointment')}
+                  </Button>
+                ) : null}
+                {filteredAppointments.length > 0 ? (
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={
+                          filteredAppointments.length > 0 &&
+                          filteredAppointments.every(a => selectedSessions.some(s => s.id === a.id))
+                        }
+                        onChange={e => toggleSelectAll(e.target.checked)}
+                      />
+                    }
+                    label={
+                      <Typography component="span" sx={{ fontWeight: 700 }}>
+                        {t('billing.selectAll')} ({filteredAppointments.length}{' '}
+                        {t('billing.appointments')})
+                      </Typography>
+                    }
+                    sx={{ m: 0 }}
+                  />
+                ) : null}
+              </Box>
+              <Box sx={{ flex: 1, minHeight: 0, overflowY: { xs: 'visible', lg: 'auto' } }}>
+                {recipientMode === 'patient' && !selectedPatientId ? (
+                  <EmptyState variant="inline" description={t('billing.selectPatient')} />
+                ) : filteredAppointments.length === 0 ? (
+                  <EmptyState
+                    variant="inline"
+                    description={t('appointments.noAppointmentsFiltered')}
+                  />
+                ) : (
+                  <>
+                    {filteredAppointments.map(appointment => {
+                      const isSelected = selectedSessions.some(s => s.id === appointment.id);
+                      const date = new Date(appointment.date);
+                      const formattedDate = date.toLocaleDateString('fr-FR', {
+                        weekday: 'short',
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      });
+                      const invoiceInfo = appointment.id
+                        ? appointmentInvoices.get(appointment.id)
+                        : undefined;
+                      const isBilled = invoiceInfo && invoiceInfo.length > 0;
+
+                      const appointmentRowSx: SxProps<Theme> = [
+                        pageLayoutSx.appointmentCheckboxItem,
+                        isSelected && pageLayoutSx.appointmentCheckboxItemSelected,
+                        isBilled && pageLayoutSx.appointmentCheckboxItemBilled,
+                      ].filter(Boolean) as SxProps<Theme>;
+                      return (
+                        <Box
+                          key={appointment.id}
+                          sx={appointmentRowSx}
+                          onClick={() => appointment.id && toggleAppointment(appointment.id)}
+                          onKeyDown={event => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              if (appointment.id) {
+                                toggleAppointment(appointment.id);
+                              }
+                            }
+                          }}
+                          onContextMenu={(e: React.MouseEvent) =>
+                            appointment.id && handleContextMenu(e, appointment.id)
+                          }
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${formattedDate} - ${appointment.price.toFixed(2)} euros`}
+                        >
+                          <Checkbox
+                            checked={isSelected}
+                            onChange={() => appointment.id && toggleAppointment(appointment.id)}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                            inputProps={{
+                              'aria-label': `${formattedDate} — ${appointment.price.toFixed(2)} €`,
+                            }}
+                            sx={{ mt: 0.5, alignSelf: 'flex-start' }}
+                          />
+                          <Box sx={pageLayoutSx.appointmentCheckboxContent}>
+                            <Box sx={layoutSx.uiCluster}>
+                              <Typography component="strong" sx={{ fontWeight: 700 }}>
+                                {formattedDate}
+                              </Typography>
+                              {appointment.cancelled && (
+                                <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
+                              )}
+                              {!appointment.cancelled &&
+                                appointment.paymentStatus === PaymentStatus.PAID && (
+                                  <Badge variant="paid">{t('invoices.paid')}</Badge>
+                                )}
+                              {isBilled && (
+                                <Badge
+                                  variant="billed"
+                                  title={t('invoices.billedIn', { count: invoiceInfo!.length })}
+                                >
+                                  ✓ {t('invoices.billed')}
+                                </Badge>
+                              )}
+                            </Box>
+                            <Box sx={pageLayoutSx.appointmentMeta}>
+                              <span>
+                                {t('common.duration')}: {appointment.duration} {t('invoices.min')}
+                              </span>
+                              {appointment.notes && <span>• {appointment.notes}</span>}
+                            </Box>
+                            {isBilled && invoiceInfo && (
+                              <Box sx={pageLayoutSx.appointmentInvoiceInfo}>
+                                {invoiceInfo.map((info, idx) => {
+                                  const invoiceDate = new Date(info.invoiceDate);
+                                  return (
+                                    <Badge key={idx} variant="invoiceRef">
+                                      {t('invoices.invoice')} #{info.invoiceId} (
+                                      {invoiceDate.toLocaleDateString('fr-FR', {
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric',
+                                      })}
+                                      )
+                                    </Badge>
+                                  );
+                                })}
+                              </Box>
+                            )}
+                          </Box>
+                          <Box sx={pageLayoutSx.appointmentPrice}>
+                            {appointment.price.toFixed(2)} €
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                  </>
+                )}
+              </Box>
+              {filteredAppointments.length > 0 &&
+              (recipientMode === 'patient'
+                ? selectedPatientId != null
+                : Boolean(manualRecipient.name?.trim())) ? (
+                <Box
+                  sx={{
+                    mt: 1.5,
+                    pt: 1.5,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                    fontSize: '0.95rem',
+                    fontWeight: 600,
+                    color: 'text.primary',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <strong>
+                    {t('billing.total')}: {selectedSessions.length} {t('billing.appointments')}
+                  </strong>
+                  <br />
+                  {t('billing.totalDuration')}:{' '}
+                  {selectedSessions.reduce((sum, s) => sum + s.duration, 0)} {t('invoices.min')}
+                  <br />
+                  {t('billing.totalAmount')}:{' '}
+                  {selectedSessions.reduce((sum, s) => sum + s.price, 0).toFixed(2)} €
+                </Box>
+              ) : null}
             </Box>
           </Box>
         </Box>
 
-        <Box sx={pageLayoutSx.billingGenerateSection}>
-          <Typography component="h3" sx={{ m: 0, mb: 2, fontSize: '1.1rem', fontWeight: 600 }}>
+        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.billingGenerateSection]}>
+          <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
             {t('billing.generateInvoice')}
           </Typography>
           <Box sx={pageLayoutSx.invoicePreview}>
             {(recipientMode === 'patient' && !selectedPatientId) ||
             selectedSessions.length === 0 ? (
-              <EmptyState
-                variant="inline"
-                description={
-                  recipientMode === 'patient'
-                    ? t('billing.selectPatient')
-                    : t('billing.noAppointmentsSelected')
-                }
-              />
+              <Box sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center' }}>
+                <EmptyState
+                  variant="inline"
+                  description={
+                    recipientMode === 'patient'
+                      ? t('billing.selectPatient')
+                      : t('billing.noAppointmentsSelected')
+                  }
+                />
+              </Box>
             ) : (
               <Box sx={pageLayoutSx.invoicePreviewContent}>
                 {/* Invoice number at top center */}
@@ -1226,17 +1254,42 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (
                       <>
-                        <Box sx={pageLayoutSx.invoicePreviewRecipientName}>
-                          {selectedPatient.firstName} {selectedPatient.lastName}
-                        </Box>
-                        {selectedPatient.address && (
+                        {recipientDisplayFields.name && (
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientName}>
+                            {selectedPatient.firstName} {selectedPatient.lastName}
+                          </Box>
+                        )}
+                        {recipientDisplayFields.address && selectedPatient.address && (
                           <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
                             {selectedPatient.address}
                           </Box>
                         )}
-                        {selectedPatient.postalCode && selectedPatient.city && (
+                        {recipientDisplayFields.postalCodeCity &&
+                          selectedPatient.postalCode &&
+                          selectedPatient.city && (
+                            <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
+                              {selectedPatient.postalCode} {selectedPatient.city}
+                            </Box>
+                          )}
+                        {recipientDisplayFields.phone && selectedPatient.phone && (
                           <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
-                            {selectedPatient.postalCode} {selectedPatient.city}
+                            {selectedPatient.phone}
+                          </Box>
+                        )}
+                        {recipientDisplayFields.email && selectedPatient.email && (
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
+                            {selectedPatient.email}
+                          </Box>
+                        )}
+                        {recipientDisplayFields.socialSecurityNumber &&
+                          selectedPatient.socialSecurityNumber && (
+                            <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
+                              {selectedPatient.socialSecurityNumber}
+                            </Box>
+                          )}
+                        {recipientDisplayFields.dateOfBirth && selectedPatient.dateOfBirth && (
+                          <Box sx={pageLayoutSx.invoicePreviewRecipientText}>
+                            {selectedPatient.dateOfBirth}
                           </Box>
                         )}
                       </>
@@ -1348,9 +1401,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
               </Box>
             )}
           </Box>
-          <div
-            style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e0e0e0' }}
-          >
+          <Box sx={layoutSx.uiSectionDividerTop}>
             {!canAccessIntegrations && (
               <Box sx={{ mb: 1 }}>
                 <ProBadge size="default" sx={{ mb: 0.75 }} />
@@ -1359,26 +1410,34 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 </Typography>
               </Box>
             )}
-            <label
-              style={{
-                display: 'flex',
+            <FormControlLabel
+              sx={{
+                mb: 2,
                 alignItems: 'center',
-                gap: '0.5rem',
-                marginBottom: '1rem',
-                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
-                fontSize: '0.9rem',
+                '& .MuiFormControlLabel-label': {
+                  display: 'flex',
+                  alignItems: 'center',
+                },
                 opacity: canAccessIntegrations ? 1 : 0.65,
+                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
               }}
-            >
-              <input
-                type="checkbox"
-                checked={sendByEmail}
-                onChange={e => setSendByEmail(e.target.checked)}
-                disabled={!canAccessIntegrations}
-              />
-              {t('email.sendAfterSave')}
-              {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.5 }} /> : null}
-            </label>
+              control={
+                <Checkbox
+                  size="small"
+                  checked={sendByEmail}
+                  onChange={e => setSendByEmail(e.target.checked)}
+                  disabled={!canAccessIntegrations}
+                />
+              }
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Typography component="span" variant="body2" color="text.primary">
+                    {t('email.sendAfterSave')}
+                  </Typography>
+                  {!canAccessIntegrations ? <ProBadge size="compact" /> : null}
+                </Box>
+              }
+            />
             <Button
               type="button"
               variant="contained"
@@ -1388,7 +1447,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
             >
               {t('billing.generatePDF')}
             </Button>
-          </div>
+          </Box>
         </Box>
       </Box>
 
@@ -1442,7 +1501,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           patientId={emailModalDefaults.patientId}
         />
       )}
-    </Box>
+    </FeaturePageLayout>
   );
 };
 
