@@ -4,7 +4,12 @@
 
 import { ipcMain } from 'electron';
 
-import type { CreateBillingSessionInput, UpdateBillingSessionInput } from '../../../shared/types';
+import type {
+  BillingSessionListQuery,
+  CreateBillingSessionInput,
+  MonthlyRevenueListQuery,
+  UpdateBillingSessionInput,
+} from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { calendarSyncService } from '../../services/calendar/calendar-sync';
@@ -61,14 +66,45 @@ export function registerBillingHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.BILLING_GET_ALL, async () => {
+  ipcMain.handle(IPC_CHANNELS.BILLING_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
-      logger.debug('Getting all billing sessions');
-      auditService.log('read', 'billing_session', undefined, 'Retrieved all billing sessions');
-      return dbManager.getAllBillingSessions();
+      const q = raw as Partial<BillingSessionListQuery>;
+      const query: BillingSessionListQuery = {
+        patientNameQuery: typeof q.patientNameQuery === 'string' ? q.patientNameQuery : '',
+        dateFrom: typeof q.dateFrom === 'string' ? q.dateFrom : '',
+        dateTo: typeof q.dateTo === 'string' ? q.dateTo : '',
+        page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
+        pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 25,
+      };
+      logger.debug('Listing billing sessions page', { page: query.page, pageSize: query.pageSize });
+      auditService.log('read', 'billing_session', undefined, 'Retrieved billing session page');
+      return dbManager.listBillingSessionsPage(query);
     } catch (error) {
-      logger.error('Failed to get all billing sessions', error);
+      logger.error('Failed to list billing sessions page', error);
+      throw error;
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.BILLING_LIST_MONTHLY_REVENUE, async (_event, raw: unknown) => {
+    try {
+      ensureUnlocked();
+      const q = raw as Partial<MonthlyRevenueListQuery>;
+      const query: MonthlyRevenueListQuery = {
+        patientNameQuery: typeof q.patientNameQuery === 'string' ? q.patientNameQuery : '',
+        monthFilterKey: typeof q.monthFilterKey === 'string' ? q.monthFilterKey : '',
+        page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
+        pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 25,
+      };
+      logger.debug('Listing monthly revenue page', {
+        page: query.page,
+        pageSize: query.pageSize,
+        monthFilterKey: query.monthFilterKey || null,
+      });
+      auditService.log('read', 'billing_session', undefined, 'Retrieved monthly revenue page');
+      return dbManager.listMonthlyRevenuePage(query);
+    } catch (error) {
+      logger.error('Failed to list monthly revenue page', error);
       throw error;
     }
   });

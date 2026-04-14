@@ -8,16 +8,26 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../main/config/constants';
 import type {
   Patient,
+  PatientListPageResult,
+  PatientListQuery,
   BillingSession,
+  BillingSessionListPageResult,
+  BillingSessionListQuery,
   Practitioner,
   Invoice,
   Quote,
+  QuoteListPageResult,
+  QuoteListQuery,
   CreatePatientInput,
   UpdatePatientInput,
   CreateBillingSessionInput,
   UpdateBillingSessionInput,
   CreateInvoiceInput,
+  MonthlyRevenueListPageResult,
+  MonthlyRevenueListQuery,
   UpdateInvoiceInput,
+  InvoiceListPageResult,
+  InvoiceListQuery,
   CreateQuoteInput,
   UpdateQuoteInput,
   UpdatePractitionerInput,
@@ -73,7 +83,7 @@ interface ElectronAPI {
 
   // Patient operations
   patients: {
-    getAll: () => Promise<Patient[]>;
+    listPage: (query: PatientListQuery) => Promise<PatientListPageResult>;
     getById: (id: number) => Promise<Patient | undefined>;
     create: (patient: CreatePatientInput) => Promise<Patient>;
     update: (id: number, patient: UpdatePatientInput) => Promise<Patient>;
@@ -85,7 +95,10 @@ interface ElectronAPI {
     create: (session: CreateBillingSessionInput) => Promise<BillingSession>;
     getById: (id: number) => Promise<(BillingSession & { patient: Patient }) | undefined>;
     getByPatient: (patientId: number) => Promise<BillingSession[]>;
-    getAll: () => Promise<(BillingSession & { patient: Patient })[]>;
+    listMonthlyRevenuePage: (
+      query: MonthlyRevenueListQuery
+    ) => Promise<MonthlyRevenueListPageResult>;
+    listPage: (query: BillingSessionListQuery) => Promise<BillingSessionListPageResult>;
     update: (id: number, session: UpdateBillingSessionInput) => Promise<BillingSession>;
     delete: (id: number) => Promise<boolean>;
   };
@@ -107,14 +120,16 @@ interface ElectronAPI {
     get: () => Promise<Practitioner | undefined>;
     update: (
       practitioner: UpdatePractitionerInput,
-      signatureData?: string
+      signatureData?: string,
+      originalSignatureData?: string
     ) => Promise<Practitioner>;
     getSignature: () => Promise<string | null>;
+    getOriginalSignature: () => Promise<string | null>;
   };
 
   // Invoice operations
   invoices: {
-    getAll: () => Promise<Invoice[]>;
+    listPage: (query: InvoiceListQuery) => Promise<InvoiceListPageResult>;
     getById: (id: number) => Promise<Invoice | undefined>;
     update: (id: number, invoice: UpdateInvoiceInput) => Promise<Invoice>;
     delete: (id: number) => Promise<boolean>;
@@ -124,7 +139,7 @@ interface ElectronAPI {
 
   // Quote operations
   quotes: {
-    getAll: () => Promise<Quote[]>;
+    listPage: (query: QuoteListQuery) => Promise<QuoteListPageResult>;
     getById: (id: number) => Promise<Quote | undefined>;
     update: (id: number, quote: UpdateQuoteInput) => Promise<Quote>;
     delete: (id: number) => Promise<boolean>;
@@ -136,8 +151,9 @@ interface ElectronAPI {
   data: {
     export: () => Promise<FileOperationResult>;
     import: () => Promise<FileOperationResult>;
-    exportMonthlyRevenue: (invoiceIds: number[]) => Promise<FileOperationResult>;
-    exportMonthlyRevenueByMonths: (monthKeys: string[]) => Promise<FileOperationResult>;
+    exportMonthlyRevenueByMonths: (
+      request: string[] | { monthKeys: string[]; patientQuery?: string }
+    ) => Promise<FileOperationResult>;
   };
 
   // Shell operations
@@ -243,7 +259,8 @@ const electronAPI: ElectronAPI = {
 
   // Patient operations
   patients: {
-    getAll: () => ipcRenderer.invoke('patients:getAll'),
+    listPage: (query: PatientListQuery) =>
+      ipcRenderer.invoke(IPC_CHANNELS.PATIENTS_LIST_PAGE, query),
     getById: (id: number) => ipcRenderer.invoke('patients:getById', id),
     create: (patient: CreatePatientInput) => ipcRenderer.invoke('patients:create', patient),
     update: (id: number, patient: UpdatePatientInput) =>
@@ -256,7 +273,10 @@ const electronAPI: ElectronAPI = {
     create: (session: CreateBillingSessionInput) => ipcRenderer.invoke('billing:create', session),
     getById: (id: number) => ipcRenderer.invoke('billing:getById', id),
     getByPatient: (patientId: number) => ipcRenderer.invoke('billing:getByPatient', patientId),
-    getAll: () => ipcRenderer.invoke('billing:getAll'),
+    listPage: (query: BillingSessionListQuery) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BILLING_LIST_PAGE, query),
+    listMonthlyRevenuePage: (query: MonthlyRevenueListQuery) =>
+      ipcRenderer.invoke(IPC_CHANNELS.BILLING_LIST_MONTHLY_REVENUE, query),
     update: (id: number, session: UpdateBillingSessionInput) =>
       ipcRenderer.invoke('billing:update', id, session),
     delete: (id: number) => ipcRenderer.invoke('billing:delete', id),
@@ -286,14 +306,21 @@ const electronAPI: ElectronAPI = {
   // Practitioner operations
   practitioner: {
     get: () => ipcRenderer.invoke('practitioner:get'),
-    update: (practitioner: UpdatePractitionerInput, signatureData?: string) =>
-      ipcRenderer.invoke('practitioner:update', practitioner, signatureData),
+    update: (
+      practitioner: UpdatePractitionerInput,
+      signatureData?: string,
+      originalSignatureData?: string
+    ) =>
+      ipcRenderer.invoke('practitioner:update', practitioner, signatureData, originalSignatureData),
     getSignature: () => ipcRenderer.invoke('practitioner:getSignature'),
+    getOriginalSignature: () =>
+      ipcRenderer.invoke(IPC_CHANNELS.PRACTITIONER_GET_SIGNATURE_ORIGINAL),
   },
 
   // Invoice operations
   invoices: {
-    getAll: () => ipcRenderer.invoke('invoices:getAll'),
+    listPage: (query: InvoiceListQuery) =>
+      ipcRenderer.invoke(IPC_CHANNELS.INVOICES_LIST_PAGE, query),
     getById: (id: number) => ipcRenderer.invoke('invoices:getById', id),
     update: (id: number, invoice: UpdateInvoiceInput) =>
       ipcRenderer.invoke('invoices:update', id, invoice),
@@ -304,7 +331,7 @@ const electronAPI: ElectronAPI = {
 
   // Quote operations
   quotes: {
-    getAll: () => ipcRenderer.invoke('quotes:getAll'),
+    listPage: (query: QuoteListQuery) => ipcRenderer.invoke(IPC_CHANNELS.QUOTES_LIST_PAGE, query),
     getById: (id: number) => ipcRenderer.invoke('quotes:getById', id),
     update: (id: number, quote: UpdateQuoteInput) => ipcRenderer.invoke('quotes:update', id, quote),
     delete: (id: number) => ipcRenderer.invoke('quotes:delete', id),
@@ -316,10 +343,9 @@ const electronAPI: ElectronAPI = {
   data: {
     export: () => ipcRenderer.invoke('data:export'),
     import: () => ipcRenderer.invoke('data:import'),
-    exportMonthlyRevenue: (invoiceIds: number[]) =>
-      ipcRenderer.invoke('data:exportMonthlyRevenue', invoiceIds),
-    exportMonthlyRevenueByMonths: (monthKeys: string[]) =>
-      ipcRenderer.invoke('data:exportMonthlyRevenueByMonths', monthKeys),
+    exportMonthlyRevenueByMonths: (
+      request: string[] | { monthKeys: string[]; patientQuery?: string }
+    ) => ipcRenderer.invoke('data:exportMonthlyRevenueByMonths', request),
   },
 
   // GDPR operations

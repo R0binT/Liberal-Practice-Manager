@@ -4,7 +4,7 @@
 
 import { ipcMain } from 'electron';
 
-import type { UpdateInvoiceInput } from '../../../shared/types/invoice';
+import type { InvoiceListQuery, UpdateInvoiceInput } from '../../../shared/types/invoice';
 import type { BillingInfo } from '../../../shared/types/pdf';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
@@ -17,14 +17,31 @@ import { logger } from '../../utils/logger';
 let pdfServices: typeof import('../../services/pdf') | null = null;
 
 export function registerInvoiceHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.INVOICES_GET_ALL, async () => {
+  ipcMain.handle(IPC_CHANNELS.INVOICES_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
-      logger.debug('Getting all invoices');
-      auditService.log('read', 'invoice', undefined, 'Retrieved all invoices');
-      return dbManager.getAllInvoices();
+      const q = raw as Partial<InvoiceListQuery>;
+      const query: InvoiceListQuery = {
+        patientId:
+          typeof q.patientId === 'number' && Number.isFinite(q.patientId) ? q.patientId : undefined,
+        patientNameQuery: typeof q.patientNameQuery === 'string' ? q.patientNameQuery : '',
+        createdFrom: typeof q.createdFrom === 'string' ? q.createdFrom : '',
+        createdTo: typeof q.createdTo === 'string' ? q.createdTo : '',
+        page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
+        pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 25,
+      };
+      logger.debug('Listing invoices page', { page: query.page, pageSize: query.pageSize });
+      auditService.log('read', 'invoice', undefined, 'Retrieved paginated invoice list');
+      return dbManager.listInvoicesPage({
+        patientId: query.patientId,
+        patientNameQuery: query.patientNameQuery,
+        createdFrom: query.createdFrom,
+        createdTo: query.createdTo,
+        page: query.page,
+        pageSize: query.pageSize,
+      });
     } catch (error) {
-      logger.error('Failed to get all invoices', error);
+      logger.error('Failed to list invoices page', error);
       throw error;
     }
   });

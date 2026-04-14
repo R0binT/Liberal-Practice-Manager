@@ -8,7 +8,18 @@ import {
   PaymentMethod,
   PaymentStatus,
   type BillingSession,
+  type BillingSessionListPageResult,
+  type BillingSessionListQuery,
   type Invoice,
+  type QuoteListPageResult,
+  type QuoteListQuery,
+  type MonthlyRevenueListPageResult,
+  type MonthlyRevenueListQuery,
+  type MonthlyRevenueMonthSummary,
+  type MonthlyRevenuePatientSummary,
+  type PatientListPageResult,
+  type PatientListQuery,
+  type PatientListSortBy,
   type Patient,
   type Practitioner,
   type Quote,
@@ -1602,6 +1613,94 @@ class DatabaseManager {
     return this.cachedSortedPatients;
   }
 
+  listPatientsPage(params: PatientListQuery): PatientListPageResult {
+    const pageSize = Math.min(100, Math.max(1, Math.floor(params.pageSize)));
+    const page = Math.max(0, Math.floor(params.page));
+    const offset = page * pageSize;
+    const searchQuery = params.searchQuery.trim().toLowerCase();
+    const sortBy: PatientListSortBy = params.sortBy;
+    const rows = this.getDb().prepare('SELECT * FROM patients').all() as Record<string, unknown>[];
+    let filtered = rows.map(row => this.rowToPatient(row));
+    if (searchQuery.length > 0) {
+      filtered = filtered.filter(patient => {
+        const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+        const phone = patient.phone?.toLowerCase() ?? '';
+        const email = patient.email?.toLowerCase() ?? '';
+        const city = patient.city?.toLowerCase() ?? '';
+        const address = patient.address?.toLowerCase() ?? '';
+        return (
+          fullName.includes(searchQuery) ||
+          phone.includes(searchQuery) ||
+          email.includes(searchQuery) ||
+          city.includes(searchQuery) ||
+          address.includes(searchQuery)
+        );
+      });
+    }
+    const sorted = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'lastname-asc': {
+          const cmp = (a.lastName ?? '').localeCompare(b.lastName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+          if (cmp !== 0) {
+            return cmp;
+          }
+          return (a.firstName ?? '').localeCompare(b.firstName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+        }
+        case 'lastname-desc': {
+          const cmp = (b.lastName ?? '').localeCompare(a.lastName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+          if (cmp !== 0) {
+            return cmp;
+          }
+          return (b.firstName ?? '').localeCompare(a.firstName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+        }
+        case 'firstname-asc': {
+          const cmp = (a.firstName ?? '').localeCompare(b.firstName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+          if (cmp !== 0) {
+            return cmp;
+          }
+          return (a.lastName ?? '').localeCompare(b.lastName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+        }
+        case 'firstname-desc': {
+          const cmp = (b.firstName ?? '').localeCompare(a.firstName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+          if (cmp !== 0) {
+            return cmp;
+          }
+          return (b.lastName ?? '').localeCompare(a.lastName ?? '', undefined, {
+            sensitivity: 'base',
+          });
+        }
+        case 'date-asc': {
+          const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return aDate - bDate;
+        }
+        case 'date-desc': {
+          const aDate = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bDate = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bDate - aDate;
+        }
+        default:
+          return 0;
+      }
+    });
+    const totalCount = sorted.length;
+    return { patients: sorted.slice(offset, offset + pageSize), totalCount };
+  }
+
   getPatientById(id: number): Patient | undefined {
     const row = this.getDb().prepare('SELECT * FROM patients WHERE id = ?').get(id) as
       | Record<string, unknown>
@@ -1819,6 +1918,219 @@ class DatabaseManager {
       };
       return { ...session, patient };
     });
+  }
+
+  listBillingSessionsPage(params: BillingSessionListQuery): BillingSessionListPageResult {
+    const pageSize = Math.min(100, Math.max(1, Math.floor(params.pageSize)));
+    const page = Math.max(0, Math.floor(params.page));
+    const offset = page * pageSize;
+    const nameQ = params.patientNameQuery.trim().toLowerCase();
+    const from = params.dateFrom.trim();
+    const to = params.dateTo.trim();
+
+    const whereParts: string[] = ['1 = 1'];
+    const values: unknown[] = [];
+    if (from.length > 0) {
+      whereParts.push('date(s.date) >= date(?)');
+      values.push(from);
+    }
+    if (to.length > 0) {
+      whereParts.push('date(s.date) <= date(?)');
+      values.push(to);
+    }
+    const whereSql = whereParts.join(' AND ');
+
+    if (nameQ.length === 0) {
+      const countRow = this.getDb()
+        .prepare(
+          `SELECT COUNT(*) as c
+           FROM billing_sessions s
+           JOIN patients p ON s.patient_id = p.id
+           WHERE ${whereSql}`
+        )
+        .get(...values) as { c: number };
+      const totalCount = countRow.c;
+      const rows = this.getDb()
+        .prepare(
+          `SELECT s.*, p.id as p_id, p.first_name as p_first_name, p.last_name as p_last_name
+           FROM billing_sessions s
+           JOIN patients p ON s.patient_id = p.id
+           WHERE ${whereSql}
+           ORDER BY datetime(s.date) DESC
+           LIMIT ? OFFSET ?`
+        )
+        .all(...values, pageSize, offset) as Record<string, unknown>[];
+      const sessions = rows.map(r => {
+        const session = this.rowToSession(r);
+        const patient: Patient = {
+          id: r.p_id as number,
+          firstName: decryptText(r.p_first_name as string),
+          lastName: decryptText(r.p_last_name as string),
+        };
+        return { ...session, patient };
+      });
+      return { sessions, totalCount };
+    }
+
+    const rows = this.getDb()
+      .prepare(
+        `SELECT s.*, p.id as p_id, p.first_name as p_first_name, p.last_name as p_last_name
+         FROM billing_sessions s
+         JOIN patients p ON s.patient_id = p.id
+         WHERE ${whereSql}
+         ORDER BY datetime(s.date) DESC`
+      )
+      .all(...values) as Record<string, unknown>[];
+    const decrypted = rows.map(r => {
+      const session = this.rowToSession(r);
+      const patient: Patient = {
+        id: r.p_id as number,
+        firstName: decryptText(r.p_first_name as string),
+        lastName: decryptText(r.p_last_name as string),
+      };
+      return { ...session, patient };
+    });
+    const filtered = decrypted.filter(entry =>
+      `${entry.patient.firstName} ${entry.patient.lastName}`.toLowerCase().includes(nameQ)
+    );
+    const totalCount = filtered.length;
+    return { sessions: filtered.slice(offset, offset + pageSize), totalCount };
+  }
+
+  listMonthlyRevenuePage(params: MonthlyRevenueListQuery): MonthlyRevenueListPageResult {
+    const pageSize = Math.min(100, Math.max(1, Math.floor(params.pageSize)));
+    const page = Math.max(0, Math.floor(params.page));
+    const offset = page * pageSize;
+    const patientNameQuery = params.patientNameQuery.trim().toLowerCase();
+    const monthFilterKey = params.monthFilterKey.trim();
+
+    const whereParts: string[] = ['s.cancelled != 1'];
+    const values: unknown[] = [];
+    if (monthFilterKey.length > 0) {
+      whereParts.push("strftime('%Y-%m', s.date) = ?");
+      values.push(monthFilterKey);
+    }
+
+    const rows = this.getDb()
+      .prepare(
+        `SELECT
+           s.patient_id AS patient_id,
+           s.date AS date,
+           s.price AS price,
+           p.first_name AS p_first_name,
+           p.last_name AS p_last_name
+         FROM billing_sessions s
+         JOIN patients p ON s.patient_id = p.id
+         WHERE ${whereParts.join(' AND ')}
+         ORDER BY s.date DESC`
+      )
+      .all(...values) as {
+      patient_id: number;
+      date: string;
+      price: number;
+      p_first_name: string;
+      p_last_name: string;
+    }[];
+
+    const filteredRows =
+      patientNameQuery.length === 0
+        ? rows
+        : rows.filter(row => {
+            const fullName =
+              `${decryptText(row.p_first_name)} ${decryptText(row.p_last_name)}`.toLowerCase();
+            return fullName.includes(patientNameQuery);
+          });
+
+    const monthMap = new Map<
+      string,
+      {
+        monthKey: string;
+        total: number;
+        totalAppointments: number;
+        totalPastAmount?: number;
+        patientMap: Map<string, MonthlyRevenuePatientSummary>;
+      }
+    >();
+    const patientNameSet = new Set<string>();
+
+    filteredRows.forEach(row => {
+      const date = new Date(row.date);
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const patientName = `${decryptText(row.p_first_name)} ${decryptText(row.p_last_name)}`;
+      patientNameSet.add(patientName);
+
+      const monthEntry = monthMap.get(monthKey) ?? {
+        monthKey,
+        total: 0,
+        totalAppointments: 0,
+        patientMap: new Map<string, MonthlyRevenuePatientSummary>(),
+      };
+      monthEntry.total += row.price;
+      monthEntry.totalAppointments += 1;
+
+      const patientMapKey = `${row.patient_id}-${patientName}`;
+      const patientEntry = monthEntry.patientMap.get(patientMapKey) ?? {
+        patientId: row.patient_id,
+        patientName,
+        totalAmount: 0,
+        totalAppointments: 0,
+      };
+      patientEntry.totalAmount += row.price;
+      patientEntry.totalAppointments += 1;
+      monthEntry.patientMap.set(patientMapKey, patientEntry);
+      monthMap.set(monthKey, monthEntry);
+    });
+
+    const sortedMonthKeys = Array.from(monthMap.keys()).sort((a, b) => b.localeCompare(a));
+    const mostRecentMonthKey = sortedMonthKeys[0];
+    if (mostRecentMonthKey) {
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      let totalPast = 0;
+      filteredRows.forEach(row => {
+        const date = new Date(row.date);
+        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        if (monthKey === mostRecentMonthKey && date < startOfToday) {
+          totalPast += row.price;
+        }
+      });
+      const monthEntry = monthMap.get(mostRecentMonthKey);
+      if (monthEntry) {
+        monthEntry.totalPastAmount = totalPast;
+      }
+    }
+
+    const monthTotals = sortedMonthKeys.map(monthKey => {
+      const monthEntry = monthMap.get(monthKey)!;
+      return {
+        monthKey,
+        total: monthEntry.total,
+        totalAppointments: monthEntry.totalAppointments,
+        totalPastAmount: monthEntry.totalPastAmount,
+      };
+    });
+
+    const pagedMonthKeys = sortedMonthKeys.slice(offset, offset + pageSize);
+    const months: MonthlyRevenueMonthSummary[] = pagedMonthKeys.map(monthKey => {
+      const monthEntry = monthMap.get(monthKey)!;
+      const patients = Array.from(monthEntry.patientMap.values()).sort((a, b) =>
+        a.patientName.localeCompare(b.patientName)
+      );
+      return {
+        monthKey,
+        total: monthEntry.total,
+        totalAppointments: monthEntry.totalAppointments,
+        totalPastAmount: monthEntry.totalPastAmount,
+        patients,
+      };
+    });
+
+    return {
+      months,
+      monthTotals,
+      totalCount: sortedMonthKeys.length,
+      patientNames: Array.from(patientNameSet).sort((a, b) => a.localeCompare(b)),
+    };
   }
 
   updateBillingSession(
@@ -2094,6 +2406,68 @@ class DatabaseManager {
     return this.cachedSortedInvoices;
   }
 
+  /**
+   * Paginated invoice history with optional creation-date bounds.
+   * Patient name is matched in memory (encrypted in DB). Without a name query, SQL LIMIT applies.
+   */
+  listInvoicesPage(params: {
+    patientId?: number;
+    patientNameQuery: string;
+    createdFrom: string;
+    createdTo: string;
+    page: number;
+    pageSize: number;
+  }): { invoices: Invoice[]; totalCount: number } {
+    const pageSize = Math.min(100, Math.max(1, Math.floor(params.pageSize)));
+    const page = Math.max(0, Math.floor(params.page));
+    const offset = page * pageSize;
+    const patientId = typeof params.patientId === 'number' ? params.patientId : undefined;
+    const nameQ = params.patientNameQuery.trim().toLowerCase();
+    const from = params.createdFrom.trim();
+    const to = params.createdTo.trim();
+
+    const whereParts: string[] = ['1 = 1'];
+    const values: unknown[] = [];
+    if (typeof patientId === 'number') {
+      whereParts.push('patient_id = ?');
+      values.push(patientId);
+    }
+    if (from.length > 0) {
+      whereParts.push('date(created_at) >= date(?)');
+      values.push(from);
+    }
+    if (to.length > 0) {
+      whereParts.push('date(created_at) <= date(?)');
+      values.push(to);
+    }
+    const whereSql = whereParts.join(' AND ');
+
+    if (nameQ.length === 0) {
+      const countRow = this.getDb()
+        .prepare(`SELECT COUNT(*) as c FROM invoices WHERE ${whereSql}`)
+        .get(...values) as { c: number };
+      const totalCount = countRow.c;
+      const rows = this.getDb()
+        .prepare(
+          `SELECT * FROM invoices WHERE ${whereSql} ORDER BY datetime(created_at) DESC LIMIT ? OFFSET ?`
+        )
+        .all(...values, pageSize, offset) as Record<string, unknown>[];
+      return { invoices: rows.map(r => this.rowToInvoice(r)), totalCount };
+    }
+
+    const rows = this.getDb()
+      .prepare(`SELECT * FROM invoices WHERE ${whereSql} ORDER BY datetime(created_at) DESC`)
+      .all(...values) as Record<string, unknown>[];
+    const decrypted = rows.map(r => this.rowToInvoice(r));
+    const filtered = decrypted.filter(inv => {
+      const displayName = (inv.patientName || inv.manualRecipient?.name || '').toLowerCase();
+      return displayName.includes(nameQ);
+    });
+    const totalCount = filtered.length;
+    const invoices = filtered.slice(offset, offset + pageSize);
+    return { invoices, totalCount };
+  }
+
   getNextInvoiceIdentifier(): string {
     const year = new Date().getFullYear().toString();
     const countersJson = this.getMeta('invoiceCountersByYear') ?? '{}';
@@ -2249,6 +2623,71 @@ class DatabaseManager {
       .all() as Record<string, unknown>[];
     this.cachedSortedQuotes = rows.map(r => this.rowToQuote(r));
     return this.cachedSortedQuotes;
+  }
+
+  listQuotesPage(params: QuoteListQuery): QuoteListPageResult {
+    const pageSize = Math.min(100, Math.max(1, Math.floor(params.pageSize)));
+    const page = Math.max(0, Math.floor(params.page));
+    const offset = page * pageSize;
+    const nameQ = params.patientNameQuery.trim().toLowerCase();
+    const from = params.createdFrom.trim();
+    const to = params.createdTo.trim();
+
+    const whereParts: string[] = ['1 = 1'];
+    const values: unknown[] = [];
+    if (from.length > 0) {
+      whereParts.push('date(created_at) >= date(?)');
+      values.push(from);
+    }
+    if (to.length > 0) {
+      whereParts.push('date(created_at) <= date(?)');
+      values.push(to);
+    }
+    const whereSql = whereParts.join(' AND ');
+
+    if (nameQ.length === 0) {
+      const countRow = this.getDb()
+        .prepare(`SELECT COUNT(*) as c FROM quotes WHERE ${whereSql}`)
+        .get(...values) as { c: number };
+      const totalCount = countRow.c;
+      const rows = this.getDb()
+        .prepare(
+          `SELECT * FROM quotes WHERE ${whereSql} ORDER BY datetime(created_at) DESC LIMIT ? OFFSET ?`
+        )
+        .all(...values, pageSize, offset) as Record<string, unknown>[];
+      const quotes = rows.map(r => this.rowToQuote(r));
+      const patientNames = Array.from(
+        new Set(
+          quotes
+            .map(quote => (quote.patientName || quote.manualRecipient?.name || '').trim())
+            .filter(Boolean)
+        )
+      )
+        .sort((a, b) => a.localeCompare(b))
+        .slice(0, 10);
+      return { quotes, totalCount, patientNames };
+    }
+
+    const rows = this.getDb()
+      .prepare(`SELECT * FROM quotes WHERE ${whereSql} ORDER BY datetime(created_at) DESC`)
+      .all(...values) as Record<string, unknown>[];
+    const decrypted = rows.map(r => this.rowToQuote(r));
+    const filtered = decrypted.filter(quote => {
+      const displayName = (quote.patientName || quote.manualRecipient?.name || '').toLowerCase();
+      return displayName.includes(nameQ);
+    });
+    const totalCount = filtered.length;
+    const quotes = filtered.slice(offset, offset + pageSize);
+    const patientNames = Array.from(
+      new Set(
+        quotes
+          .map(quote => (quote.patientName || quote.manualRecipient?.name || '').trim())
+          .filter(Boolean)
+      )
+    )
+      .sort((a, b) => a.localeCompare(b))
+      .slice(0, 10);
+    return { quotes, totalCount, patientNames };
   }
 
   getNextQuoteIdentifier(): string {

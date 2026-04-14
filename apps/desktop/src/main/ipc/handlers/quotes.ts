@@ -5,7 +5,7 @@
 import { ipcMain } from 'electron';
 
 import type { BillingInfo } from '../../../shared/types/pdf';
-import type { UpdateQuoteInput } from '../../../shared/types/quote';
+import type { QuoteListQuery, UpdateQuoteInput } from '../../../shared/types/quote';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
@@ -17,14 +17,22 @@ import { logger } from '../../utils/logger';
 let pdfServices: typeof import('../../services/pdf') | null = null;
 
 export function registerQuoteHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.QUOTES_GET_ALL, async () => {
+  ipcMain.handle(IPC_CHANNELS.QUOTES_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
-      logger.debug('Getting all quotes');
-      auditService.log('read', 'quote', undefined, 'Retrieved all quotes');
-      return dbManager.getAllQuotes();
+      const q = raw as Partial<QuoteListQuery>;
+      const query: QuoteListQuery = {
+        patientNameQuery: typeof q.patientNameQuery === 'string' ? q.patientNameQuery : '',
+        createdFrom: typeof q.createdFrom === 'string' ? q.createdFrom : '',
+        createdTo: typeof q.createdTo === 'string' ? q.createdTo : '',
+        page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
+        pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 25,
+      };
+      logger.debug('Listing quotes page', { page: query.page, pageSize: query.pageSize });
+      auditService.log('read', 'quote', undefined, 'Retrieved paginated quote list');
+      return dbManager.listQuotesPage(query);
     } catch (error) {
-      logger.error('Failed to get all quotes', error);
+      logger.error('Failed to list quotes page', error);
       throw error;
     }
   });

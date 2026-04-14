@@ -4,24 +4,45 @@
 
 import { ipcMain } from 'electron';
 
-import type { CreatePatientInput, UpdatePatientInput } from '../../../shared/types';
-import { patientRepositoryAdapter } from '../../adapters/patient-repository-adapter';
+import type {
+  CreatePatientInput,
+  PatientListQuery,
+  PatientListSortBy,
+  UpdatePatientInput,
+} from '../../../shared/types';
 import { IPC_CHANNELS } from '../../config/constants';
 import { auditService } from '../../services/audit/audit';
 import { dbManager } from '../../services/data';
 import { ensureUnlocked } from '../../services/security';
-import { executeGetAllPatientsUseCase } from '../../use-cases/patients/get-all-patients';
 import { logger } from '../../utils/logger';
 
 export function registerPatientHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.PATIENTS_GET_ALL, async () => {
+  ipcMain.handle(IPC_CHANNELS.PATIENTS_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
-      logger.debug('Getting all patients');
-      auditService.log('read', 'patient', undefined, 'Retrieved all patients');
-      return executeGetAllPatientsUseCase({ patientRepository: patientRepositoryAdapter });
+      const q = raw as Partial<PatientListQuery>;
+      const allowedSort: readonly PatientListSortBy[] = [
+        'lastname-desc',
+        'lastname-asc',
+        'firstname-desc',
+        'firstname-asc',
+        'date-desc',
+        'date-asc',
+      ];
+      const sortBy: PatientListSortBy = allowedSort.includes(q.sortBy as PatientListSortBy)
+        ? (q.sortBy as PatientListSortBy)
+        : 'lastname-desc';
+      const query: PatientListQuery = {
+        searchQuery: typeof q.searchQuery === 'string' ? q.searchQuery : '',
+        sortBy,
+        page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
+        pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 50,
+      };
+      logger.debug('Listing patients page', { page: query.page, pageSize: query.pageSize, sortBy });
+      auditService.log('read', 'patient', undefined, 'Retrieved patient page');
+      return dbManager.listPatientsPage(query);
     } catch (error) {
-      logger.error('Failed to get all patients', error);
+      logger.error('Failed to list patients page', error);
       throw error;
     }
   });

@@ -42,7 +42,7 @@ export const IPC_CHANNELS = {
   WINDOW_FOCUS_MAIN: 'window:focusMain',
 
   // Patients
-  PATIENTS_GET_ALL: 'patients:getAll',
+  PATIENTS_LIST_PAGE: 'patients:listPage',
   PATIENTS_GET_BY_ID: 'patients:getById',
   PATIENTS_CREATE: 'patients:create',
   PATIENTS_UPDATE: 'patients:update',
@@ -52,7 +52,8 @@ export const IPC_CHANNELS = {
   BILLING_CREATE: 'billing:create',
   BILLING_GET_BY_ID: 'billing:getById',
   BILLING_GET_BY_PATIENT: 'billing:getByPatient',
-  BILLING_GET_ALL: 'billing:getAll',
+  BILLING_LIST_PAGE: 'billing:listPage',
+  BILLING_LIST_MONTHLY_REVENUE: 'billing:listMonthlyRevenue',
   BILLING_UPDATE: 'billing:update',
   BILLING_DELETE: 'billing:delete',
 
@@ -64,9 +65,10 @@ export const IPC_CHANNELS = {
   PRACTITIONER_GET: 'practitioner:get',
   PRACTITIONER_UPDATE: 'practitioner:update',
   PRACTITIONER_GET_SIGNATURE: 'practitioner:getSignature',
+  PRACTITIONER_GET_SIGNATURE_ORIGINAL: 'practitioner:getSignatureOriginal',
 
   // Invoices
-  INVOICES_GET_ALL: 'invoices:getAll',
+  INVOICES_LIST_PAGE: 'invoices:listPage',
   INVOICES_GET_BY_ID: 'invoices:getById',
   INVOICES_UPDATE: 'invoices:update',
   INVOICES_DELETE: 'invoices:delete',
@@ -74,7 +76,7 @@ export const IPC_CHANNELS = {
   INVOICES_GET_NEXT_IDENTIFIER: 'invoices:getNextIdentifier',
 
   // Quotes
-  QUOTES_GET_ALL: 'quotes:getAll',
+  QUOTES_LIST_PAGE: 'quotes:listPage',
   QUOTES_GET_BY_ID: 'quotes:getById',
   QUOTES_UPDATE: 'quotes:update',
   QUOTES_DELETE: 'quotes:delete',
@@ -84,9 +86,7 @@ export const IPC_CHANNELS = {
   // Data
   DATA_EXPORT: 'data:export',
   DATA_IMPORT: 'data:import',
-  DATA_EXPORT_MONTHLY_REVENUE: 'data:exportMonthlyRevenue',
   DATA_EXPORT_MONTHLY_REVENUE_BY_MONTHS: 'data:exportMonthlyRevenueByMonths',
-  DATA_EXPORT_MONTHLY_REVENUE_BY_APPOINTMENTS: 'data:exportMonthlyRevenueByAppointments',
 
   // Doctolib
   DOCTOLIB_IMPORT_PATIENTS: 'doctolib:importPatients',

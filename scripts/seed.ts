@@ -3,7 +3,13 @@ import path from 'node:path';
 
 import Database from 'better-sqlite3';
 
-import type { Patient, BillingSession, Practitioner } from '../apps/desktop/src/shared/types';
+import type {
+  Patient,
+  BillingSession,
+  Practitioner,
+  Invoice,
+  Quote,
+} from '../apps/desktop/src/shared/types';
 import { PaymentMethod, PaymentStatus } from '../apps/desktop/src/shared/types';
 import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
 
@@ -156,7 +162,7 @@ function seedDatabase() {
   const sixMonthsAgo = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
 
   const patients: Patient[] = [];
-  const numPatients = 15;
+  const numPatients = isScreenshotFakeData ? 15 : 200;
 
   for (let i = 0; i < numPatients; i++) {
     const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
@@ -191,8 +197,10 @@ function seedDatabase() {
     PaymentMethod.OTHER,
   ];
 
+  const minAppts = isScreenshotFakeData ? 3 : 2;
+  const maxAppts = isScreenshotFakeData ? 8 : 6;
   patients.forEach(patient => {
-    const numAppointments = Math.floor(Math.random() * 6) + 3;
+    const numAppointments = Math.floor(Math.random() * (maxAppts - minAppts + 1)) + minAppts;
     for (let i = 0; i < numAppointments; i++) {
       const appointmentDate = randomAppointmentDateTime(sixMonthsAgo, now);
       const duration = durations[Math.floor(Math.random() * durations.length)];
@@ -222,6 +230,139 @@ function seedDatabase() {
       });
     }
   });
+
+  function sessionLineTotal(session: BillingSession): number {
+    const qty = session.quantity ?? 1;
+    return session.price * qty;
+  }
+
+  function sessionDurationTotal(session: BillingSession): number {
+    const qty = session.quantity ?? 1;
+    return session.duration * qty;
+  }
+
+  function shufflePatients(source: readonly Patient[]): Patient[] {
+    const copy = [...source];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const a = copy[i];
+      const b = copy[j];
+      if (a !== undefined && b !== undefined) {
+        copy[i] = b;
+        copy[j] = a;
+      }
+    }
+    return copy;
+  }
+
+  const sessionsByPatient = new Map<number, BillingSession[]>();
+  for (const s of billingSessions) {
+    const list = sessionsByPatient.get(s.patientId) ?? [];
+    list.push(s);
+    sessionsByPatient.set(s.patientId, list);
+  }
+  for (const list of sessionsByPatient.values()) {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  const targetInvoiceCount = isScreenshotFakeData ? 12 : 100;
+  const targetQuoteCount = isScreenshotFakeData ? 8 : 55;
+
+  const invoiceSeqByYear: Record<string, number> = {};
+  const quoteSeqByYear: Record<string, number> = {};
+
+  const nextInvoiceIdentifier = (year: string): string => {
+    invoiceSeqByYear[year] = (invoiceSeqByYear[year] ?? 0) + 1;
+    const n = invoiceSeqByYear[year];
+    return `facture-${year}-${n.toString().padStart(3, '0')}`;
+  };
+
+  const nextQuoteIdentifier = (year: string): string => {
+    quoteSeqByYear[year] = (quoteSeqByYear[year] ?? 0) + 1;
+    const n = quoteSeqByYear[year];
+    return `devis-${year}-${n.toString().padStart(3, '0')}`;
+  };
+
+  const invoices: Invoice[] = [];
+  let invoiceRowId = 1;
+  for (const patient of shufflePatients(patients)) {
+    if (invoices.length >= targetInvoiceCount) {
+      break;
+    }
+    const patientSessions = sessionsByPatient.get(patient.id!) ?? [];
+    if (patientSessions.length < 1) {
+      continue;
+    }
+    const spanMax = Math.min(4, patientSessions.length);
+    const span = Math.floor(Math.random() * spanMax) + 1;
+    const start = Math.floor(Math.random() * (patientSessions.length - span + 1));
+    const chosen = patientSessions.slice(start, start + span);
+    const totalAmount = chosen.reduce((sum, s) => sum + sessionLineTotal(s), 0);
+    const totalDuration = chosen.reduce((sum, s) => sum + sessionDurationTotal(s), 0);
+    const dates = chosen.map(s => s.date).sort((a, b) => a.localeCompare(b));
+    const lastSessionDate = new Date(dates[dates.length - 1] ?? now);
+    const createdAt = randomDate(lastSessionDate, now);
+    const year = new Date(createdAt).getFullYear().toString();
+    const isPaid = Math.random() > 0.35;
+    invoices.push({
+      id: invoiceRowId,
+      patientId: patient.id,
+      patientName: `${patient.firstName} ${patient.lastName}`,
+      sessions: chosen.map(s => ({ ...s })),
+      totalAmount,
+      totalDuration,
+      periodStart: dates[0],
+      periodEnd: dates[dates.length - 1],
+      createdAt,
+      paymentStatus: isPaid ? PaymentStatus.PAID : PaymentStatus.UNPAID,
+      paymentMethod: isPaid
+        ? paymentMethods[Math.floor(Math.random() * paymentMethods.length)]
+        : undefined,
+      paidAt: isPaid ? randomDate(new Date(createdAt), now) : undefined,
+      invoiceIdentifier: nextInvoiceIdentifier(year),
+    });
+    invoiceRowId += 1;
+  }
+
+  const quoteValidityOptions = [14, 30, 45, 60] as const;
+  const quotePaymentConditions = isScreenshotFakeData
+    ? ['Paiement à réception']
+    : ['À réception', '30 jours fin de mois', 'En 2 fois sans frais'];
+
+  const quotes: Quote[] = [];
+  let quoteRowId = 1;
+  for (const patient of shufflePatients(patients)) {
+    if (quotes.length >= targetQuoteCount) {
+      break;
+    }
+    const patientSessions = sessionsByPatient.get(patient.id!) ?? [];
+    if (patientSessions.length < 1) {
+      continue;
+    }
+    const spanMax = Math.min(3, patientSessions.length);
+    const span = Math.floor(Math.random() * spanMax) + 1;
+    const start = Math.floor(Math.random() * (patientSessions.length - span + 1));
+    const chosen = patientSessions.slice(start, start + span);
+    const totalAmount = chosen.reduce((sum, s) => sum + sessionLineTotal(s), 0);
+    const totalDuration = chosen.reduce((sum, s) => sum + sessionDurationTotal(s), 0);
+    const createdAt = randomDate(sixMonthsAgo, now);
+    const year = new Date(createdAt).getFullYear().toString();
+    quotes.push({
+      id: quoteRowId,
+      patientId: patient.id,
+      patientName: `${patient.firstName} ${patient.lastName}`,
+      sessions: chosen.map(s => ({ ...s })),
+      totalAmount,
+      totalDuration,
+      createdAt,
+      quoteValidityDays:
+        quoteValidityOptions[Math.floor(Math.random() * quoteValidityOptions.length)],
+      paymentConditions:
+        quotePaymentConditions[Math.floor(Math.random() * quotePaymentConditions.length)],
+      quoteIdentifier: nextQuoteIdentifier(year),
+    });
+    quoteRowId += 1;
+  }
 
   const practitioner: Practitioner = isScreenshotFakeData
     ? {
@@ -309,31 +450,87 @@ function seedDatabase() {
     practitioner.updatedAt ?? null
   );
 
+  const insInvoice = db.prepare(
+    `INSERT INTO invoices (id, patient_id, patient_name, manual_recipient, recipient_top_info_segments, sessions, total_amount, total_duration, period_start, period_end, created_at, saved_path, payment_status, payment_method, paid_at, invoice_identifier) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  for (const inv of invoices) {
+    insInvoice.run(
+      inv.id,
+      inv.patientId ?? null,
+      inv.patientName ?? null,
+      inv.manualRecipient ? JSON.stringify(inv.manualRecipient) : null,
+      inv.recipientTopInfoSegments ? JSON.stringify(inv.recipientTopInfoSegments) : null,
+      JSON.stringify(inv.sessions),
+      inv.totalAmount,
+      inv.totalDuration,
+      inv.periodStart ?? null,
+      inv.periodEnd ?? null,
+      inv.createdAt,
+      inv.savedPath ?? null,
+      inv.paymentStatus ?? null,
+      inv.paymentMethod ?? null,
+      inv.paidAt ?? null,
+      inv.invoiceIdentifier ?? null
+    );
+  }
+
+  const insQuote = db.prepare(
+    `INSERT INTO quotes (id, patient_id, patient_name, manual_recipient, sessions, total_amount, total_duration, created_at, saved_path, quote_validity_days, payment_conditions, quote_identifier) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  for (const q of quotes) {
+    insQuote.run(
+      q.id,
+      q.patientId ?? null,
+      q.patientName ?? null,
+      q.manualRecipient ? JSON.stringify(q.manualRecipient) : null,
+      JSON.stringify(q.sessions),
+      q.totalAmount,
+      q.totalDuration,
+      q.createdAt,
+      q.savedPath ?? null,
+      q.quoteValidityDays ?? null,
+      q.paymentConditions ?? null,
+      q.quoteIdentifier ?? null
+    );
+  }
+
   db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(
     'invoiceCountersByYear',
-    '{}'
+    JSON.stringify(invoiceSeqByYear)
   );
   db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(
     'quoteCountersByYear',
-    '{}'
+    JSON.stringify(quoteSeqByYear)
   );
 
   const maxPatientId =
     (db.prepare('SELECT MAX(id) as m FROM patients').get() as { m: number }).m ?? 0;
   const maxSessionId =
     (db.prepare('SELECT MAX(id) as m FROM billing_sessions').get() as { m: number }).m ?? 0;
+  const maxInvoiceId =
+    (db.prepare('SELECT MAX(id) as m FROM invoices').get() as { m: number }).m ?? 0;
+  const maxQuoteId =
+    (db.prepare('SELECT MAX(id) as m FROM quotes').get() as { m: number }).m ?? 0;
   db.prepare("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('patients', ?)").run(
     maxPatientId
   );
   db.prepare(
     "INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('billing_sessions', ?)"
   ).run(maxSessionId);
+  db.prepare("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('invoices', ?)").run(
+    maxInvoiceId
+  );
+  db.prepare("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('quotes', ?)").run(
+    maxQuoteId
+  );
 
   db.close();
 
   console.log('✅ Database seeded successfully!');
   console.log(`   - ${patients.length} patients created`);
   console.log(`   - ${billingSessions.length} appointments created`);
+  console.log(`   - ${invoices.length} invoices created`);
+  console.log(`   - ${quotes.length} quotes created`);
   console.log(`   - Practitioner data added`);
   console.log(`   - Database: ${dbPath}`);
 }
