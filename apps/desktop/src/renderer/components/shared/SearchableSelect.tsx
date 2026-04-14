@@ -69,7 +69,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         id={id}
         options={options}
         getOptionLabel={o => o.label}
-        value={selectedOption}
+        value={selectedOption ?? undefined}
         inputValue={inputValue}
         onChange={(_, opt) => onSelect(opt?.value ?? null)}
         isOptionEqualToValue={(a, b) => a.value === b.value}

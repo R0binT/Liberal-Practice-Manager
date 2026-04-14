@@ -248,9 +248,10 @@ const AppointmentsView: React.FC = () => {
       const monthEnd = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
       const monthStartKey = formatDateKey(monthStart);
       const monthEndKey = formatDateKey(monthEnd);
+      const sortedMonthStartWithFilter = [monthStartKey, filterDateStart].sort();
       const effectiveDateFrom =
         filterDateStart.trim().length > 0
-          ? ([monthStartKey, filterDateStart].sort().at(-1) ?? monthStartKey)
+          ? (sortedMonthStartWithFilter[sortedMonthStartWithFilter.length - 1] ?? monthStartKey)
           : monthStartKey;
       const effectiveDateTo =
         filterDateEnd.trim().length > 0

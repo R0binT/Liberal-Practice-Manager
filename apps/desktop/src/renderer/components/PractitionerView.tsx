@@ -610,9 +610,16 @@ const PractitionerView: React.FC = () => {
               <Box
                 sx={[
                   pageLayoutSx.signatureUploadContainer,
-                  signaturePreview
-                    ? { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }
-                    : undefined,
+                  ...(signaturePreview
+                    ? [
+                        {
+                          flexDirection: 'row' as const,
+                          alignItems: 'center',
+                          flexWrap: 'wrap' as const,
+                          gap: 1.5,
+                        },
+                      ]
+                    : []),
                 ]}
               >
                 <Box sx={pageLayoutSx.signatureInputWrapper}>

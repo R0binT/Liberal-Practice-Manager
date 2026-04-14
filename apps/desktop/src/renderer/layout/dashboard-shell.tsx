@@ -44,7 +44,7 @@ export const DashboardShell: React.FC = () => {
   } = useAppShell();
   const pageTitle = t(getRouteTitleKey(location.pathname));
   const handleCloseDrawer = (): void => setMobileDrawerOpen(false);
-  const handleToggleDrawer = (): void => setMobileDrawerOpen(previous => !previous);
+  const handleToggleDrawer = (): void => setMobileDrawerOpen(!isMobileDrawerOpen);
 
   const drawerPaper = (
     <Box

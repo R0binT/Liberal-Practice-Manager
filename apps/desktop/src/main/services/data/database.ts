@@ -16,7 +16,6 @@ import {
   type MonthlyRevenueListPageResult,
   type MonthlyRevenueListQuery,
   type MonthlyRevenueMonthSummary,
-  type MonthlyRevenuePatientSummary,
   type PatientListPageResult,
   type PatientListQuery,
   type PatientListSortBy,
@@ -2041,6 +2040,13 @@ class DatabaseManager {
             return fullName.includes(patientNameQuery);
           });
 
+    type MutableMonthlyRevenuePatientAccumulator = {
+      patientId: number;
+      patientName: string;
+      totalAmount: number;
+      totalAppointments: number;
+    };
+
     const monthMap = new Map<
       string,
       {
@@ -2048,7 +2054,7 @@ class DatabaseManager {
         total: number;
         totalAppointments: number;
         totalPastAmount?: number;
-        patientMap: Map<string, MonthlyRevenuePatientSummary>;
+        patientMap: Map<string, MutableMonthlyRevenuePatientAccumulator>;
       }
     >();
     const patientNameSet = new Set<string>();
@@ -2063,7 +2069,7 @@ class DatabaseManager {
         monthKey,
         total: 0,
         totalAppointments: 0,
-        patientMap: new Map<string, MonthlyRevenuePatientSummary>(),
+        patientMap: new Map<string, MutableMonthlyRevenuePatientAccumulator>(),
       };
       monthEntry.total += row.price;
       monthEntry.totalAppointments += 1;
