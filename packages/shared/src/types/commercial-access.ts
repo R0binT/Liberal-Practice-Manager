@@ -36,7 +36,7 @@ export interface CommercialAccessSnapshot {
   readonly licenseToken?: string;
   readonly activatedAt?: string;
   readonly lastVerifiedAt?: string;
-  readonly verificationSource?: 'local-preview' | 'license-server';
+  readonly verificationSource?: 'local-preview' | 'license-server' | 'offline-dev-key';
 }
 
 export const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, CommercialFeatureKey>>> = {

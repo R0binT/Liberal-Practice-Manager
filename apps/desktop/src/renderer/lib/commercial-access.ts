@@ -15,6 +15,28 @@ const IS_COMMERCIAL_PREVIEW_ALLOWED = import.meta.env.DEV;
 const LICENSE_SERVER_BASE_URL =
   (import.meta.env.VITE_LICENSE_SERVER_BASE_URL as string | undefined) ?? '';
 const OFFLINE_GRACE_PERIOD_MS = 72 * 60 * 60 * 1000;
+/** Optional: set in `.env` / `.env.local` (not committed). Empty disables offline Pro unlock. */
+const OFFLINE_DEV_LICENSE_KEY = (
+  typeof import.meta.env.VITE_OFFLINE_DEV_LICENSE_KEY === 'string'
+    ? import.meta.env.VITE_OFFLINE_DEV_LICENSE_KEY
+    : ''
+).trim();
+const OFFLINE_DEV_LICENSE_TOKEN = 'offline-dev-license-token';
+
+/** Vite treats the renderer as browser code, so `node:crypto.timingSafeEqual` is unavailable here. */
+const utf8TimingSafeEqual = (a: string, b: string): boolean => {
+  const encoder = new TextEncoder();
+  const bufA = encoder.encode(a);
+  const bufB = encoder.encode(b);
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < bufA.length; i += 1) {
+    diff |= bufA[i] ^ bufB[i];
+  }
+  return diff === 0;
+};
 const FREE_TIER_FEATURES: readonly CommercialFeature[] = [
   CommercialFeatureKey.CORE_PATIENTS,
   CommercialFeatureKey.CORE_APPOINTMENTS,
@@ -67,7 +89,8 @@ const parseCommercialAccessSnapshot = (raw: unknown): CommercialAccessSnapshot |
     typeof candidate.lastVerifiedAt === 'string' ? candidate.lastVerifiedAt : undefined;
   const verificationSource =
     candidate.verificationSource === 'license-server' ||
-    candidate.verificationSource === 'local-preview'
+    candidate.verificationSource === 'local-preview' ||
+    candidate.verificationSource === 'offline-dev-key'
       ? candidate.verificationSource
       : undefined;
   return {
@@ -123,7 +146,13 @@ const readProductionCommercialAccessSnapshot = (): CommercialAccessSnapshot | nu
       return null;
     }
     const parsed = parseCommercialAccessSnapshot(JSON.parse(raw));
-    if (!parsed || parsed.verificationSource !== 'license-server') {
+    if (!parsed) {
+      return null;
+    }
+    if (parsed.verificationSource === 'offline-dev-key') {
+      return parsed;
+    }
+    if (parsed.verificationSource !== 'license-server') {
       return null;
     }
     if (!parsed.lastVerifiedAt) {
@@ -232,7 +261,31 @@ export const startCheckout = async (email: string): Promise<CheckoutSessionResul
   return response;
 };
 
+const buildOfflineDevProSnapshot = (): CommercialAccessSnapshot => {
+  const nowIso = new Date().toISOString();
+  return {
+    tier: CommercialTier.PRO,
+    paymentModel: CommercialPaymentModel.LIFETIME,
+    isEnforcementEnabled: true,
+    entitledFeatures: toProEntitlements(),
+    activatedAt: nowIso,
+    lastVerifiedAt: nowIso,
+    verificationSource: 'offline-dev-key',
+    licenseToken: OFFLINE_DEV_LICENSE_TOKEN,
+  };
+};
+
 export const activateLicense = async (licenseKey: string): Promise<CommercialAccessSnapshot> => {
+  const trimmedKey = licenseKey.trim();
+  if (
+    OFFLINE_DEV_LICENSE_KEY.length > 0 &&
+    trimmedKey.length > 0 &&
+    utf8TimingSafeEqual(trimmedKey, OFFLINE_DEV_LICENSE_KEY)
+  ) {
+    const snapshot = buildOfflineDevProSnapshot();
+    saveLicenseSnapshot(snapshot);
+    return snapshot;
+  }
   const baseUrl = requireLicenseBaseUrl();
   const activation = await fetchJson<ActivationResult>(`${baseUrl}/v1/licenses/activate`, {
     method: 'POST',
@@ -259,12 +312,23 @@ export const activateLicense = async (licenseKey: string): Promise<CommercialAcc
 };
 
 export const verifyLicense = async (): Promise<CommercialAccessSnapshot | null> => {
-  const baseUrl = requireLicenseBaseUrl();
   const raw = localStorage.getItem(getLicenseStorageKey());
   if (!raw) {
     return null;
   }
   const existing = parseCommercialAccessSnapshot(JSON.parse(raw));
+  if (
+    existing?.verificationSource === 'offline-dev-key' &&
+    existing.licenseToken === OFFLINE_DEV_LICENSE_TOKEN
+  ) {
+    const snapshot: CommercialAccessSnapshot = {
+      ...existing,
+      lastVerifiedAt: new Date().toISOString(),
+    };
+    saveLicenseSnapshot(snapshot);
+    return snapshot;
+  }
+  const baseUrl = requireLicenseBaseUrl();
   if (!existing?.licenseToken) {
     return null;
   }
