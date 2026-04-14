@@ -13,6 +13,16 @@ interface SearchableSelectOption {
   label: string;
 }
 
+const optionValuesEqual = (a: string | number, b: string | number | null | undefined): boolean => {
+  if (b === null || b === undefined) {
+    return false;
+  }
+  if (a === b) {
+    return true;
+  }
+  return String(a) === String(b);
+};
+
 interface SearchableSelectProps {
   id: string;
   label: string;
@@ -51,7 +61,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const resolvedEmptyMessage = emptyMessage ?? t('common.noResults');
   const clearInputAriaLabel = t('common.clear');
 
-  const selectedOption = options.find(opt => opt.value === value) ?? null;
+  const selectedOption =
+    value === null || value === undefined
+      ? null
+      : (options.find(opt => optionValuesEqual(opt.value, value)) ?? null);
   const canClear = Boolean((inputValue ?? '').trim() || selectedOption);
   const handleClear = (): void => {
     onSelect(null);
@@ -72,7 +85,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         value={selectedOption ?? undefined}
         inputValue={inputValue}
         onChange={(_, opt) => onSelect(opt?.value ?? null)}
-        isOptionEqualToValue={(a, b) => a.value === b.value}
+        isOptionEqualToValue={(a, b) => optionValuesEqual(a.value, b.value)}
         onInputChange={(_, query, reason) => {
           if (onInputValueChange) {
             onInputValueChange(query);

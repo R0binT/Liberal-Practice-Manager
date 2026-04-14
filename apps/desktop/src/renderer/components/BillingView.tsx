@@ -700,31 +700,45 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     }
   };
 
-  // Filter patients based on search query
+  // Filter patients based on search query. Always keep the selected patient in options so
+  // MUI Autocomplete does not clear the value when the query no longer matches them.
   const filteredPatients = React.useMemo(() => {
-    if (!patientSearchQuery.trim()) {
-      return patients.slice(0, MAX_PATIENT_SELECT_OPTIONS);
+    const queryRaw = patientSearchQuery.trim();
+    const baseList = !queryRaw
+      ? patients.slice(0, MAX_PATIENT_SELECT_OPTIONS)
+      : (() => {
+          const query = queryRaw.toLowerCase();
+          return patients
+            .filter(patient => {
+              const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+              const phone = patient.phone?.toLowerCase() || '';
+              const email = patient.email?.toLowerCase() || '';
+              const city = patient.city?.toLowerCase() || '';
+              const address = patient.address?.toLowerCase() || '';
+
+              return (
+                fullName.includes(query) ||
+                phone.includes(query) ||
+                email.includes(query) ||
+                city.includes(query) ||
+                address.includes(query)
+              );
+            })
+            .slice(0, MAX_PATIENT_SELECT_OPTIONS);
+        })();
+
+    if (selectedPatientId == null) {
+      return baseList;
     }
-
-    const query = patientSearchQuery.toLowerCase().trim();
-    return patients
-      .filter(patient => {
-        const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-        const phone = patient.phone?.toLowerCase() || '';
-        const email = patient.email?.toLowerCase() || '';
-        const city = patient.city?.toLowerCase() || '';
-        const address = patient.address?.toLowerCase() || '';
-
-        return (
-          fullName.includes(query) ||
-          phone.includes(query) ||
-          email.includes(query) ||
-          city.includes(query) ||
-          address.includes(query)
-        );
-      })
-      .slice(0, MAX_PATIENT_SELECT_OPTIONS);
-  }, [patients, patientSearchQuery]);
+    const selected = patients.find(p => p.id === selectedPatientId);
+    if (!selected) {
+      return baseList;
+    }
+    if (baseList.some(p => p.id === selectedPatientId)) {
+      return baseList;
+    }
+    return [selected, ...baseList];
+  }, [patients, patientSearchQuery, selectedPatientId]);
 
   const recipientTopInfoPreviewLines = React.useMemo(
     () => parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo)),
