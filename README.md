@@ -29,11 +29,16 @@ Recent updates focused on security hardening, performance improvements, and UX/a
 - **Performance**
   - Replaced synchronous file I/O with async `fs/promises` in key main-process handlers (`pdf`, `data`).
   - Reduced unnecessary refetch/recompute work in billing flows.
-  - Added patient list pagination for better responsiveness on large datasets.
+  - Introduced server-side pagination for heavy screens (`Patients`, `Appointments`, `Invoice history`, `Quotes history`).
+  - Moved monthly revenue aggregation/filtering to database-backed paginated queries.
+  - Limited patient selector option loading to keep interactive forms responsive.
 - **UX & Accessibility**
   - Replaced unsafe HTML preview rendering with safe React-rendered content.
   - Improved keyboard accessibility for selectable appointment rows.
   - Added proper ARIA tab semantics and keyboard navigation in email/GDPR tab interfaces.
+  - Completed a dashboard-style MUI shell migration with consistent feature page layouts and responsive drawer behavior.
+  - Standardized control sizing and spacing across desktop/mobile views.
+  - Fixed practitioner signature "reset to original" persistence across app restarts.
 
 ## What the app does
 
@@ -234,7 +239,7 @@ apps/desktop/src/
 ├── preload/
 │   └── preload.ts           # Secure API exposure to the renderer
 ├── renderer/                # Renderer process (React)
-│   ├── App.tsx              # View router, global state (patients, current view), sidebar branding
+│   ├── App.tsx              # Renderer root providers (router + theme + app contexts)
 │   ├── components/          # Views and modals
 │   │   ├── PatientsView, PatientDetailView, PatientFormView
 │   │   ├── AppointmentsView, CalendarView
@@ -248,9 +253,11 @@ apps/desktop/src/
 │   │   ├── CreateAppointmentModal, EditAppointmentModal
 │   │   ├── InvoiceDetailModal, PaymentSelectionModal
 │   │   └── shared/          # Reusable UI: Badge, Modal, ConfirmDialog, FormSelect, FormTextarea, FormGroup, DatePicker, DateTimePicker, SearchableSelect, RichTextEditor, ConsentCheckbox (MUI `TextField` / `Button` used directly in views)
-│   ├── contexts/            # NotificationContext
+│   ├── contexts/            # AppShellContext, NotificationContext
+│   ├── layout/              # Authenticated layout and dashboard shell wrappers
 │   ├── hooks/               # useNotification
 │   ├── i18n/                # config + locales (fr, en)
+│   ├── routes/              # app-router, feature route definitions, route metadata
 │   ├── utils/               # Utility functions
 │   └── styles/              # Global CSS and design system
 └── shared/
@@ -261,7 +268,7 @@ At the **repository root**, `docs/email/` holds per-provider email configuration
 
 - **Main**: Electron window, IPC, SQLite (better-sqlite3), PDF generation (LaTeX/PDFKit), email (multi-provider), GDPR audit, Doctolib import.
 - **Preload**: bridge between main and renderer via `window.electronAPI`.
-- **Renderer**: React, view-based navigation, calls to `electronAPI` for all operations.
+- **Renderer**: React + `createHashRouter` route tree, shared dashboard shell, lazy-loaded feature routes, and `electronAPI` calls for all operations.
 
 ## Dependencies and `npm audit`
 

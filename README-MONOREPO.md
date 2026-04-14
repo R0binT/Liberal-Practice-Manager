@@ -12,9 +12,12 @@ Liberal-practice-manager/
 ├── apps/
 │   └── desktop/
 │       └── src/     # App Electron (desktop)
-│   ├── main/        # Processus principal Electron
-│   ├── renderer/    # Interface React (web)
-│   └── shared/      # Ré-exports vers @practice-manager/shared
+│           ├── main/        # Processus principal Electron + IPC/data services
+│           ├── preload/     # Bridge sécurisé window.electronAPI
+│           ├── renderer/    # Interface React (routage hash + shell dashboard MUI)
+│           └── shared/      # Ré-exports vers @practice-manager/shared
+├── docs/            # Guide utilisateur, docs email, architecture UI
+├── scripts/         # Seed, wipe/reset, utilitaires release/build
 ├── package.json     # Workspace racine
 └── ...
 ```
@@ -22,6 +25,8 @@ Liberal-practice-manager/
 ## Package shared
 
 Contient les types TypeScript, le schéma SQLite, et les constantes utilisés par les deux apps.
+Il inclut aussi les contrats partagés utilisés par le desktop pour les listes paginées (patients,
+appointments, factures, devis, revenu mensuel).
 
 - **Builder** : `npm run build:shared` ou `npm run build -w @practice-manager/shared`
 - **Import** : `import { Patient, SCHEMA_SQL } from '@practice-manager/shared'`
