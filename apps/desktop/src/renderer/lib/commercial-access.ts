@@ -289,8 +289,6 @@ export const verifyLicense = async (): Promise<CommercialAccessSnapshot | null> 
   return snapshot;
 };
 
-export const getLicenseState = (): CommercialAccessSnapshot => readCommercialAccessSnapshot();
-
 export const writeCommercialAccessSnapshot = (snapshot: CommercialAccessSnapshot): void => {
   if (!IS_COMMERCIAL_PREVIEW_ALLOWED) {
     return;

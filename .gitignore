@@ -87,6 +87,10 @@ typings/
 
 # Vite
 .vite/
+.vite/build/
+.vite/build/**
+.vite/build/node_modules/
+.vite/build/**/*.node
 dist/
 
 # Electron-Forge

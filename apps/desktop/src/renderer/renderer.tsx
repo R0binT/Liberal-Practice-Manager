@@ -28,7 +28,8 @@ try {
   const root = createRoot(container);
   // In dev, StrictMode intentionally double-invokes lifecycles/effects.
   // Keep it opt-in to avoid noisy duplicate IPC calls while profiling UX performance.
-  const shouldUseStrictMode = import.meta.env.DEV && import.meta.env.VITE_ENABLE_STRICT_MODE === 'true';
+  const shouldUseStrictMode =
+    import.meta.env.DEV && import.meta.env.VITE_ENABLE_STRICT_MODE === 'true';
   if (shouldUseStrictMode) {
     root.render(
       <React.StrictMode>

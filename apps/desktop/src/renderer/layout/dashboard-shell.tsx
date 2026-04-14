@@ -37,14 +37,12 @@ export const DashboardShell: React.FC = () => {
     commercialAccess,
     handleLockSession,
     isSessionLockDisabled,
-    isViewportNarrow,
     isMobileDrawerOpen,
     setMobileDrawerOpen,
     navigateToView,
     topBarActions,
   } = useAppShell();
   const pageTitle = t(getRouteTitleKey(location.pathname));
-  const handleOpenDrawer = (): void => setMobileDrawerOpen(true);
   const handleCloseDrawer = (): void => setMobileDrawerOpen(false);
   const handleToggleDrawer = (): void => setMobileDrawerOpen(previous => !previous);
 
@@ -71,9 +69,7 @@ export const DashboardShell: React.FC = () => {
           borderColor: 'divider',
         }}
       >
-        <Box
-          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1 }}
-        >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1 }}>
           <Box
             sx={{
               display: 'flex',

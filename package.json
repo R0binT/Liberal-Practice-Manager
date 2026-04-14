@@ -89,6 +89,7 @@
     "@practice-manager/shared": "*",
     "better-sqlite3": "^12.6.0",
     "clsx": "^2.1.1",
+    "cropperjs": "^1.6.2",
     "date-fns": "^4.1.0",
     "electron-squirrel-startup": "^1.0.1",
     "exceljs": "^4.4.0",
@@ -97,9 +98,11 @@
     "nodemailer": "^8.0.1",
     "pdfkit": "^0.15.0",
     "react": "^18.3.1",
+    "react-cropper": "^2.3.3",
     "react-datepicker": "^9.0.0",
     "react-dom": "^18.3.1",
     "react-i18next": "^16.5.0",
+    "react-router-dom": "^6.30.3",
     "tailwind-merge": "^3.5.0"
   },
   "overrides": {
