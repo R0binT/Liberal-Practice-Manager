@@ -227,12 +227,13 @@ async function main() {
           console.warn(`Skip (missing): ${testId}`);
           continue;
         }
-        const disabled = await handle.getAttribute('aria-disabled');
+        const target = handle.first();
+        const disabled = await target.getAttribute('aria-disabled');
         if (disabled === 'true') {
           console.warn(`Skip (disabled): ${testId}`);
           continue;
         }
-        await handle.click();
+        await target.click();
         await sleep(1800);
         await page.screenshot({
           path: path.join(outDir, fileName),
