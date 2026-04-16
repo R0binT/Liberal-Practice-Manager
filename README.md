@@ -217,24 +217,22 @@ Release scripts for triggering builds from the command line:
 
 ```
 packages/
+├── application/             # @practice-manager/application — hexagonal use cases + ports (tsup build)
 ├── shared/                  # @practice-manager/shared — types, SQLite schema (tsup build)
 └── mobile/                  # React Native / Expo app (optional; see README-MONOREPO.md)
 landing/                     # Static marketing page (French); open index.html in a browser
 apps/desktop/src/
 ├── main/                    # Electron main process
-│   ├── main.ts              # Entry point, window creation, IPC registration
+│   ├── framework/           # Process entry (main.ts), screenshot bootstrap
+│   ├── composition/         # Wiring @practice-manager/application ↔ adapters
+│   ├── adapters/            # Driven adapters (SQLite/persistence, email, PDF, security, calendar, sync, …)
+│   ├── persistence.ts       # Canonical PersistencePort (dbManager)
 │   ├── config/              # Constants (IPC channels, etc.)
 │   ├── fonts/               # Bundled fonts (Calibri regular + bold)
 │   ├── ipc/
-│   │   ├── index.ts         # Registration of all IPC handlers
+│   │   ├── index.ts         # Registration of all IPC controllers
 │   │   ├── guards/          # IPC caller guards (trusted renderer checks)
-│   │   └── handlers/        # patients, billing, invoices, quotes, pdf, practitioner, data, doctolib, shell, email, gdpr
-│   ├── services/
-│   │   ├── audit/           # GDPR audit logging
-│   │   ├── data/            # SQLite (database.ts, schema.ts), load/save
-│   │   ├── email/           # Email sending (nodemailer) + provider authentication (OAuth2/app-password)
-│   │   ├── import/          # Doctolib import (CSV)
-│   │   └── pdf/             # PDF generation (LaTeX primary, PDFKit fallback)
+│   │   └── controllers/     # patients, billing, invoices, quotes, pdf, practitioner, data, doctolib, shell, email, gdpr, …
 │   └── utils/               # logger, errors, window (window creation, context menu)
 ├── preload/
 │   └── preload.ts           # Secure API exposure to the renderer

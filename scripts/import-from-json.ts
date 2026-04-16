@@ -21,7 +21,7 @@ import type {
   Invoice,
   Quote,
 } from '../apps/desktop/src/shared/types';
-import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
+import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/adapters/persistence/schema';
 
 interface DatabaseData {
   patients?: Patient[];

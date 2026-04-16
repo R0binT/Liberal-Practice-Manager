@@ -5,7 +5,7 @@
 
 import fs from 'node:fs';
 
-import { getAllAppUserDataPathCandidates } from '../apps/desktop/src/main/services/data/user-data-locations';
+import { getAllAppUserDataPathCandidates } from '../apps/desktop/src/main/adapters/persistence/user-data-locations';
 
 const KEYTAR_SERVICE = 'com.liberalpracticemanager.desktop';
 const KEYTAR_ACCOUNT = 'os-unlock-dek-v1';

@@ -11,7 +11,7 @@ import type {
   Quote,
 } from '../apps/desktop/src/shared/types';
 import { PaymentMethod, PaymentStatus } from '../apps/desktop/src/shared/types';
-import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/services/data/schema';
+import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/adapters/persistence/schema';
 
 function seedDatabase() {
   const isScreenshotFakeData = process.env.SCREENSHOT_FAKE_DATA === '1';

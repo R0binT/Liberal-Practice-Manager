@@ -2,7 +2,7 @@
 
 The app uses **OAuth 2.0** with a **confidential client** (client ID + client secret) to obtain tokens for **SMTP** (`SMTP.Send`). You must set **`MICROSOFT_CLIENT_ID`** and **`MICROSOFT_CLIENT_SECRET`** in `.env` (see the [main README](../../README.md#environment-variables)).
 
-Scopes requested by the application (see `src/main/services/email/oauth2.ts`):
+Scopes requested by the application (see `apps/desktop/src/main/adapters/email/oauth2.ts`):
 
 - `offline_access`
 - `openid`

@@ -128,7 +128,7 @@ const config: ForgeConfig = {
       build: [
         {
           // `entry` is just an alias for `build.lib.entry` in the corresponding file of `config`.
-          entry: 'apps/desktop/src/main/main.ts',
+          entry: 'apps/desktop/src/main/framework/main.ts',
           config: 'vite.main.config.ts',
           target: 'main',
         },

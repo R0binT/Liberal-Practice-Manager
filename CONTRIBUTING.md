@@ -44,7 +44,7 @@ Please be respectful and constructive in all interactions (issues, pull requests
 ### Code style
 
 - TypeScript strict mode; avoid `any` where possible.
-- Use the existing patterns (IPC handlers, React components, shared types).
+- Use the existing patterns (IPC controllers, composition root, React components, shared types).
 - Prefer named exports for functions and components.
 - Keep commits focused; one logical change per commit.
 
@@ -52,10 +52,13 @@ When work is done **in several steps** (migrations, multi-file refactors), prefe
 
 ### Project structure
 
-- `apps/desktop/src/main/` — Electron main process (IPC, services, database).
+- `packages/application/` — Hexagonal application core (use cases, ports; no Electron).
+- `packages/shared/` — Cross-app DTOs and contracts (`@practice-manager/shared`).
+- `apps/desktop/src/main/` — Electron main: `framework/` (bootstrap), `composition/` (wiring), `adapters/` (SQLite, email, PDF, security, …), `ipc/controllers/` (IPC driving adapters), `persistence.ts` (canonical `PersistencePort` instance).
 - `apps/desktop/src/preload/` — Preload script (exposes safe API to renderer).
 - `apps/desktop/src/renderer/` — React UI (components, views, i18n, styles).
-- `apps/desktop/src/shared/` — Shared types and utilities.
+- `apps/desktop/src/shared/` — Desktop-only helpers/types being phased toward `packages/shared`.
+- `packages/mobile/` — Expo app; same shared contracts; adapters (e.g. SQLite) live under `src/` (see `packages/mobile/src/hexagonal/README.md`).
 
 ## License
 
