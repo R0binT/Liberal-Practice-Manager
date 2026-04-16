@@ -32,3 +32,18 @@ export type CreateInvoiceInput = Omit<
 export type UpdateInvoiceInput = Partial<
   Omit<Invoice, 'id' | 'createdAt' | 'invoiceIdentifier'>
 >;
+
+/** Filters for paginated invoice history (renderer → main). Dates: `YYYY-MM-DD`, empty = no bound. */
+export type InvoiceListQuery = {
+  readonly patientId?: number;
+  readonly patientNameQuery: string;
+  readonly createdFrom: string;
+  readonly createdTo: string;
+  readonly page: number;
+  readonly pageSize: number;
+};
+
+export type InvoiceListPageResult = {
+  readonly invoices: Invoice[];
+  readonly totalCount: number;
+};

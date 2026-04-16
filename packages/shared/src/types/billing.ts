@@ -2,6 +2,8 @@
  * Billing domain types
  */
 
+import type { Patient } from './patient';
+
 export const PaymentStatus = {
   UNPAID: 'unpaid',
   PAID: 'paid',
@@ -44,3 +46,18 @@ export interface BillingSessionWithPatient extends BillingSession {
 
 export type CreateBillingSessionInput = Omit<BillingSession, 'id' | 'createdAt'>;
 export type UpdateBillingSessionInput = Partial<Omit<BillingSession, 'id' | 'createdAt'>>;
+
+export type BillingSessionListQuery = {
+  readonly patientNameQuery: string;
+  readonly dateFrom: string;
+  readonly dateTo: string;
+  readonly page: number;
+  readonly pageSize: number;
+  /** When set, restricts results to this patient (SQL filter; avoids loading all sessions for a patient). */
+  readonly patientId?: number;
+};
+
+export type BillingSessionListPageResult = {
+  readonly sessions: (BillingSession & { patient: Patient })[];
+  readonly totalCount: number;
+};

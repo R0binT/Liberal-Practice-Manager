@@ -1,5 +1,6 @@
 export * from './patient';
 export * from './billing';
+export * from './monthly-revenue';
 export * from './practitioner';
 export * from './invoice';
 export * from './quote';
