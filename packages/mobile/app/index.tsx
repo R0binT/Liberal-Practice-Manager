@@ -85,6 +85,91 @@ export default function HomeScreen(): ReactElement {
             <Text style={[styles.menuText, { color: theme.colors.primaryText }]}>Patients</Text>
           </Pressable>
         </Link>
+        <Link href="/invoices" asChild>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open invoices"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Factures</Text>
+          </Pressable>
+        </Link>
+        <Link href="/quotes" asChild>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open quotes"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Devis</Text>
+          </Pressable>
+        </Link>
+        <Link href="/billing" asChild>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open billing sessions"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Séances</Text>
+          </Pressable>
+        </Link>
+        <Link href="/revenue" asChild>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open monthly revenue"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Chiffre mensuel</Text>
+          </Pressable>
+        </Link>
+        <Link href="/backup" asChild>
+          <Pressable
+            style={[
+              styles.menuItem,
+              {
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.radius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Open backup import"
+          >
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Sauvegarde (import)</Text>
+          </Pressable>
+        </Link>
       </View>
     </View>
   );

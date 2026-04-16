@@ -17,7 +17,12 @@ export default function RootLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Cabinet Liberal' }} />
-      <Stack.Screen name="patients" options={{ title: 'Patients' }} />
+      <Stack.Screen name="patients" options={{ headerShown: false }} />
+      <Stack.Screen name="invoices" options={{ headerShown: false }} />
+      <Stack.Screen name="quotes" options={{ headerShown: false }} />
+      <Stack.Screen name="billing" options={{ headerShown: false }} />
+      <Stack.Screen name="revenue" options={{ headerShown: false }} />
+      <Stack.Screen name="backup" options={{ title: 'Sauvegarde' }} />
     </Stack>
   );
 }
