@@ -44,6 +44,10 @@ interface SearchableSelectProps {
    * (e.g. patient name + phone + email); otherwise Autocomplete can hide every option.
    */
   skipBuiltInOptionFilter?: boolean;
+  /** When true, the options panel opens on focus (see MUI Autocomplete `openOnFocus`). */
+  openOnFocus?: boolean;
+  onOpen?: () => void;
+  onClose?: () => void;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -62,6 +66,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   emptyMessage,
   compact = false,
   skipBuiltInOptionFilter = false,
+  openOnFocus = false,
+  onOpen,
+  onClose,
 }) => {
   const { t } = useTranslation();
   const resolvedPlaceholder = searchPlaceholder ?? placeholder ?? t('common.searchAndSelect');
@@ -93,6 +100,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         inputValue={inputValue}
         onChange={(_, opt) => onSelect(opt?.value ?? null)}
         isOptionEqualToValue={(a, b) => optionValuesEqual(a.value, b.value)}
+        openOnFocus={openOnFocus}
+        onOpen={onOpen}
+        onClose={onClose}
         onInputChange={(_, query, reason) => {
           if (onInputValueChange) {
             onInputValueChange(query);

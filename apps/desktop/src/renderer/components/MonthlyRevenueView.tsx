@@ -7,6 +7,8 @@ import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { listMonthlyRevenuePage } from '@/application-client/billing-client';
+import { exportMonthlyRevenueByMonths } from '@/application-client/data-client';
 import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { pageLayoutSx } from '@/lib/layout-sx';
@@ -142,7 +144,7 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
 
   const loadData = useCallback(async () => {
     try {
-      const result = await window.electronAPI.billing.listMonthlyRevenuePage({
+      const result = await listMonthlyRevenuePage({
         patientNameQuery: searchQuery.trim(),
         monthFilterKey,
         page: currentPage,
@@ -272,7 +274,7 @@ const MonthlyRevenueView: React.FC<MonthlyRevenueViewProps> = ({ onViewPatient }
 
     setIsExporting(true);
     try {
-      const result = await window.electronAPI.data.exportMonthlyRevenueByMonths({
+      const result = await exportMonthlyRevenueByMonths({
         monthKeys: selectedFilteredMonthKeys,
         patientQuery: searchQuery.trim(),
       });

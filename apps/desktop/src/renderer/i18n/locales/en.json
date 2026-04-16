@@ -161,6 +161,7 @@
     "back": "Back",
     "loading": "Loading...",
     "appointments": "Appointments",
+    "appointmentsModalPartial": "Showing the {{shown}} most recent appointments ({{total}} total). Open the full profile to browse all pages.",
     "noAppointments": "No appointments registered",
     "addAppointment": "Add appointment",
     "loadError": "Error loading patient",
@@ -217,6 +218,7 @@
     "calendar": "Calendar",
     "noAppointments": "No appointments registered",
     "noAppointmentsFiltered": "No appointments found with these filters",
+    "calendarPartialResults": "Showing the {{shown}} most recent appointments in this range ({{total}} match your filters). Use list view or narrower filters to page through all results.",
     "cancelled": "Cancelled",
     "calendarPrev": "Previous",
     "calendarNext": "Next",
@@ -359,7 +361,9 @@
     "amountHT": "Amount ex. VAT",
     "consultation": "Psychology consultation",
     "select": "Selection",
-    "appointmentsPeriodTitle": "Appointments in period"
+    "appointmentsPeriodTitle": "Appointments in period",
+    "sessionsPaginationSummary": "{{total}} appointments · page {{page}} / {{pages}}",
+    "invoiceLinksPartialNote": "Billed badges use the {{shown}} most recent invoices for this patient ({{total}} total). Older invoice links may not appear until you load more invoice history."
   },
   "quotes": {
     "title": "Quotes",

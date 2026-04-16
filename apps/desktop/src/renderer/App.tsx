@@ -4,6 +4,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RouterProvider } from 'react-router-dom';
 
+import {
+  getAuthStatus,
+  subscribeAuthStatusChanged,
+  type AuthStatus,
+} from '@/application-client/auth-client';
 import { setAuthRefreshImpl } from '@/lib/auth-refresh-bridge';
 import { applyDarkModeToDocument } from '@/lib/dark-mode-dom';
 import { layoutSx } from '@/lib/layout-sx';
@@ -15,8 +20,6 @@ import { useNotification } from './hooks/useNotification';
 import { appRouter } from './routes/app-router';
 import './styles/index.css';
 
-type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
-
 function App() {
   const { t, i18n: i18nInstance } = useTranslation();
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
@@ -25,7 +28,7 @@ function App() {
 
   const refreshAuthStatus = useCallback(async () => {
     try {
-      const status = await window.electronAPI.auth.getStatus();
+      const status = await getAuthStatus();
       setAuthStatus(status);
     } catch (error) {
       console.error('Failed to read auth status:', error);
@@ -48,7 +51,7 @@ function App() {
   }, [refreshAuthStatus]);
 
   useEffect(() => {
-    const cleanup = window.electronAPI.onAuthStatusChanged(status => {
+    const cleanup = subscribeAuthStatusChanged(status => {
       if (status === 'uninitialized' || status === 'locked' || status === 'unlocked') {
         setAuthStatus(status);
       }

@@ -4,6 +4,7 @@ import TextField from '@mui/material/TextField';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { createPatient, getPatientById, updatePatient } from '@/application-client/patients-client';
 import { layoutSx } from '@/lib/layout-sx';
 
 import type { Patient } from '../../shared/types';
@@ -44,7 +45,7 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
   const loadPatient = async () => {
     if (!patientId) return;
     try {
-      const patient = await window.electronAPI.patients.getById(patientId);
+      const patient = await getPatientById(patientId);
       if (patient) {
         setFormData({
           firstName: patient.firstName || '',
@@ -137,10 +138,10 @@ const PatientFormView: React.FC<PatientFormViewProps> = ({
       };
 
       if (patientId) {
-        await window.electronAPI.patients.update(patientId, dataToSave);
+        await updatePatient(patientId, dataToSave);
         showSuccess(t('patients.saveSuccess'));
       } else {
-        await window.electronAPI.patients.create(dataToSave);
+        await createPatient(dataToSave);
         showSuccess(t('patients.createSuccess'));
       }
       onSave();

@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getEmailConfig, sendEmail } from '@/application-client/email-client';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -54,7 +55,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
 
   const checkEmailConfig = async () => {
     try {
-      const config = await window.electronAPI.email.getConfig();
+      const config = await getEmailConfig();
       setIsConfigured(config?.connected ?? false);
     } catch {
       setIsConfigured(false);
@@ -73,7 +74,7 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
 
     setIsSending(true);
     try {
-      const result = await window.electronAPI.email.send({
+      const result = await sendEmail({
         to: to.trim(),
         subject: subject.trim(),
         body: body.trim(),

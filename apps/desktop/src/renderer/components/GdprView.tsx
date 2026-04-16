@@ -9,6 +9,18 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  applyGdprRetention,
+  getGdprAuditLog,
+  getGdprAuditLogCount,
+  getGdprDpia,
+  getGdprRetentionPreview,
+  getGdprRetentionSettings,
+  getGdprRopa,
+  saveGdprDpia,
+  saveGdprRopa,
+  updateGdprRetentionSettings,
+} from '@/application-client/gdpr-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
@@ -52,11 +64,11 @@ const GdprView: React.FC = () => {
   const loadAuditLog = useCallback(async () => {
     try {
       const [entries, count] = await Promise.all([
-        window.electronAPI.gdpr.getAuditLog({
+        getGdprAuditLog({
           limit: auditPageSize,
           offset: auditPage * auditPageSize,
         }),
-        window.electronAPI.gdpr.getAuditLogCount(),
+        getGdprAuditLogCount(),
       ]);
       setAuditLog(entries);
       setAuditLogCount(count);
@@ -68,7 +80,7 @@ const GdprView: React.FC = () => {
   // --- Retention ---
   const loadRetention = useCallback(async () => {
     try {
-      const settings = await window.electronAPI.gdpr.getRetentionSettings();
+      const settings = await getGdprRetentionSettings();
       setRetention(settings);
     } catch (error) {
       console.error('Error loading retention settings:', error);
@@ -77,7 +89,7 @@ const GdprView: React.FC = () => {
 
   const loadRetentionPreview = useCallback(async () => {
     try {
-      const preview = await window.electronAPI.gdpr.getRetentionPreview();
+      const preview = await getGdprRetentionPreview();
       setRetentionPreview(preview);
     } catch (error) {
       console.error('Error loading retention preview:', error);
@@ -86,7 +98,7 @@ const GdprView: React.FC = () => {
 
   const saveRetention = async () => {
     try {
-      const result = await window.electronAPI.gdpr.updateRetentionSettings(retention);
+      const result = await updateGdprRetentionSettings(retention);
       if (result.success) showSuccess(t('gdpr.retention.saveSuccess'));
       else showError(result.error || t('common.error'));
     } catch (error) {
@@ -96,7 +108,7 @@ const GdprView: React.FC = () => {
 
   const handleApplyRetention = async () => {
     try {
-      const result = await window.electronAPI.gdpr.applyRetention();
+      const result = await applyGdprRetention();
       if (result.success) {
         showSuccess(t('gdpr.retention.cleanupSuccess', { count: result.purgedLogs || 0 }));
         loadRetention();
@@ -120,7 +132,7 @@ const GdprView: React.FC = () => {
   // --- DPIA ---
   const loadDpia = useCallback(async () => {
     try {
-      const data = await window.electronAPI.gdpr.getDpia();
+      const data = await getGdprDpia();
       if (data) setDpia(data);
     } catch (error) {
       console.error('Error loading DPIA:', error);
@@ -129,7 +141,7 @@ const GdprView: React.FC = () => {
 
   const saveDpia = async () => {
     try {
-      const result = await window.electronAPI.gdpr.saveDpia(dpia);
+      const result = await saveGdprDpia(dpia);
       if (result.success) showSuccess(t('gdpr.dpia.saveSuccess'));
       else showError(result.error || t('common.error'));
     } catch (error) {
@@ -140,7 +152,7 @@ const GdprView: React.FC = () => {
   // --- ROPA ---
   const loadRopa = useCallback(async () => {
     try {
-      const data = await window.electronAPI.gdpr.getRopa();
+      const data = await getGdprRopa();
       if (data) setRopa(data);
     } catch (error) {
       console.error('Error loading ROPA:', error);
@@ -149,7 +161,7 @@ const GdprView: React.FC = () => {
 
   const saveRopa = async () => {
     try {
-      const result = await window.electronAPI.gdpr.saveRopa(ropa);
+      const result = await saveGdprRopa(ropa);
       if (result.success) showSuccess(t('gdpr.ropa.saveSuccess'));
       else showError(result.error || t('common.error'));
     } catch (error) {

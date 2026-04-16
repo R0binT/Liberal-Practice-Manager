@@ -10,6 +10,9 @@ import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getBillingSessionById } from '@/application-client/billing-client';
+import { getPatientById } from '@/application-client/patients-client';
+import { showItemInFolder } from '@/application-client/shell-client';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Invoice } from '../../shared/types';
@@ -69,7 +72,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
     let patientEmail = '';
     if (invoice.patientId) {
       try {
-        const patient = await window.electronAPI.patients.getById(invoice.patientId);
+        const patient = await getPatientById(invoice.patientId);
         patientEmail = patient?.email ?? '';
       } catch {
         // ignore
@@ -129,7 +132,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const handleSessionClick = async (session: (typeof invoice.sessions)[0]) => {
     if (!session.id) return;
     try {
-      const fullSession = await window.electronAPI.billing.getById(session.id);
+      const fullSession = await getBillingSessionById(session.id);
       if (fullSession) setViewingAppointment(fullSession);
     } catch {
       // Session may have been deleted, ignore
@@ -278,7 +281,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     variant="outlined"
                     color="secondary"
                     size="small"
-                    onClick={() => window.electronAPI.shell.showItemInFolder(invoice.savedPath!)}
+                    onClick={() => void showItemInFolder(invoice.savedPath!)}
                   >
                     {t('invoices.openFile')}
                   </Button>

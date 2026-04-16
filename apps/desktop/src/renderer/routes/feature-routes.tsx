@@ -39,11 +39,10 @@ const RouteSuspense: React.FC<{ readonly children: React.ReactNode }> = ({ child
 };
 
 export const PatientsRoute: React.FC = () => {
-  const { patients, loadPatients, navigateToPatientDetail, openPatientModal } = useAppShell();
+  const { navigateToPatientDetail, openPatientModal } = useAppShell();
   return (
     <PatientsView
-      patients={[...patients]}
-      onRefresh={loadPatients}
+      onRefresh={() => undefined}
       onNewPatient={() => openPatientModal(null)}
       onViewPatient={id => navigateToPatientDetail(id)}
       onEditPatient={id => openPatientModal(id)}
@@ -75,23 +74,17 @@ export const AppointmentsRoute: React.FC = () => (
   </RouteSuspense>
 );
 
-export const BillingRoute: React.FC = () => {
-  const { patients, loadPatients } = useAppShell();
-  return (
-    <RouteSuspense>
-      <BillingView patients={[...patients]} onRefreshPatients={loadPatients} />
-    </RouteSuspense>
-  );
-};
+export const BillingRoute: React.FC = () => (
+  <RouteSuspense>
+    <BillingView />
+  </RouteSuspense>
+);
 
-export const QuotesRoute: React.FC = () => {
-  const { patients, loadPatients } = useAppShell();
-  return (
-    <RouteSuspense>
-      <QuotesView patients={[...patients]} onRefreshPatients={loadPatients} />
-    </RouteSuspense>
-  );
-};
+export const QuotesRoute: React.FC = () => (
+  <RouteSuspense>
+    <QuotesView />
+  </RouteSuspense>
+);
 
 export const QuotesHistoryRoute: React.FC = () => {
   const { navigateToPatientDetail } = useAppShell();
@@ -132,32 +125,23 @@ export const EmailConfigRoute: React.FC = () => (
   </RouteSuspense>
 );
 
-export const SettingsRoute: React.FC = () => {
-  const { loadPatients } = useAppShell();
-  return (
-    <RouteSuspense>
-      <SettingsView onRefreshPatients={loadPatients} />
-    </RouteSuspense>
-  );
-};
+export const SettingsRoute: React.FC = () => (
+  <RouteSuspense>
+    <SettingsView />
+  </RouteSuspense>
+);
 
-export const SecurityRoute: React.FC = () => {
-  const { loadPatients } = useAppShell();
-  return (
-    <RouteSuspense>
-      <SecurityView onRefreshPatients={loadPatients} />
-    </RouteSuspense>
-  );
-};
+export const SecurityRoute: React.FC = () => (
+  <RouteSuspense>
+    <SecurityView />
+  </RouteSuspense>
+);
 
-export const BackupRestoreRoute: React.FC = () => {
-  const { loadPatients } = useAppShell();
-  return (
-    <RouteSuspense>
-      <BackupRestoreView onRefreshPatients={loadPatients} />
-    </RouteSuspense>
-  );
-};
+export const BackupRestoreRoute: React.FC = () => (
+  <RouteSuspense>
+    <BackupRestoreView />
+  </RouteSuspense>
+);
 
 export const GdprRoute: React.FC = () => (
   <RouteSuspense>

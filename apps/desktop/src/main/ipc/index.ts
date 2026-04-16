@@ -1,26 +1,26 @@
 /**
- * IPC handlers registration
+ * IPC registration (driving adapters / controllers).
  */
 
 import { BrowserWindow } from 'electron';
 
-import { registerAuthHandlers } from './handlers/auth';
-import { registerBillingHandlers } from './handlers/billing';
-import { registerCalendarHandlers } from './handlers/calendar';
-import { registerDataHandlers } from './handlers/data';
-import { registerDoctolibHandlers } from './handlers/doctolib';
-import { registerEmailHandlers } from './handlers/email';
-import { registerGdprHandlers } from './handlers/gdpr';
-import { registerInvoiceHandlers } from './handlers/invoices';
-import { registerPatientHandlers } from './handlers/patients';
-import { registerPDFHandlers, setMainWindow } from './handlers/pdf';
-import { registerPractitionerHandlers } from './handlers/practitioner';
-import { registerQuoteHandlers } from './handlers/quotes';
-import { registerShellHandlers } from './handlers/shell';
-import { registerSyncHandlers } from './handlers/sync';
+import { registerAuthHandlers } from './controllers/auth';
+import { registerBillingHandlers } from './controllers/billing';
+import { registerCalendarHandlers } from './controllers/calendar';
+import { registerDataHandlers } from './controllers/data';
+import { registerDoctolibHandlers } from './controllers/doctolib';
+import { registerEmailHandlers } from './controllers/email';
+import { registerGdprHandlers } from './controllers/gdpr';
+import { registerInvoiceHandlers } from './controllers/invoices';
+import { registerPatientHandlers } from './controllers/patients';
+import { registerPDFHandlers, setMainWindow } from './controllers/pdf';
+import { registerPractitionerHandlers } from './controllers/practitioner';
+import { registerQuoteHandlers } from './controllers/quotes';
+import { registerShellHandlers } from './controllers/shell';
+import { registerSyncHandlers } from './controllers/sync';
 
 /**
- * Register all IPC handlers
+ * Register all IPC channels
  */
 export function registerAllHandlers(): void {
   registerAuthHandlers();
@@ -40,7 +40,7 @@ export function registerAllHandlers(): void {
 }
 
 /**
- * Set the main window reference for handlers that need it
+ * Set the main window reference for controllers that need it
  */
 export function setMainWindowForHandlers(window: BrowserWindow | null): void {
   setMainWindow(window);

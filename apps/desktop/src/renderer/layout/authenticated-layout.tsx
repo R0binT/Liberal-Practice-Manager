@@ -3,6 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useBlocker, useMatch, useNavigate, type BlockerFunction } from 'react-router-dom';
 
 import {
+  isSessionLockDisabled as getIsSessionLockDisabledPreference,
+  lockAuth,
+  subscribeSessionLocked,
+} from '@/application-client/auth-client';
+import { getPractitioner } from '@/application-client/practitioner-client';
+import {
   readSessionIdleLockMinutes,
   SESSION_AUTO_LOCK_PREF_CHANGED,
   SESSION_LOCK_POLICY_CHANGED,
@@ -18,7 +24,7 @@ import {
 import { PatientFormPortal } from '@/routes/feature-routes';
 import { APP_ROUTES, pathForView } from '@/routes/path-utils';
 
-import type { CommercialAccessSnapshot, Patient } from '../../shared/types';
+import type { CommercialAccessSnapshot } from '../../shared/types';
 import { ViewName } from '../../shared/types/common';
 
 import { DashboardShell } from './dashboard-shell';
@@ -28,7 +34,6 @@ const NARROW_VIEWPORT_BREAKPOINT = 960;
 export const AuthenticatedLayout: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [editingPatientId, setEditingPatientId] = useState<number | null>(null);
   const [showPatientEditModal, setShowPatientEditModal] = useState(false);
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
@@ -46,7 +51,7 @@ export const AuthenticatedLayout: React.FC = () => {
 
   const refreshSessionLockDisabled = useCallback(async (): Promise<void> => {
     try {
-      const disabled = await window.electronAPI.auth.isSessionLockDisabled();
+      const disabled = await getIsSessionLockDisabledPreference();
       setIsSessionLockDisabled(disabled);
     } catch (error) {
       console.error('Failed to read session lock preference:', error);
@@ -68,7 +73,7 @@ export const AuthenticatedLayout: React.FC = () => {
 
   const handleLockSession = useCallback(async () => {
     try {
-      await window.electronAPI.auth.lock();
+      await lockAuth();
     } catch (error) {
       console.error('Failed to lock session:', error);
       showError(t('auth.lockFailed'));
@@ -86,7 +91,7 @@ export const AuthenticatedLayout: React.FC = () => {
   }, [showInfo, showError, t]);
 
   useEffect(() => {
-    const cleanup = window.electronAPI.onSessionLocked(() => {
+    const cleanup = subscribeSessionLocked(() => {
       void triggerAuthRefresh();
       showInfoRef.current(tRef.current('auth.autoLockedOs'));
     });
@@ -117,7 +122,7 @@ export const AuthenticatedLayout: React.FC = () => {
         timeoutId = null;
         void (async () => {
           try {
-            await window.electronAPI.auth.lock();
+            await lockAuth();
             await triggerAuthRefresh();
             showInfoRef.current(tRef.current('auth.autoLockedIdle'));
           } catch (error) {
@@ -181,38 +186,9 @@ export const AuthenticatedLayout: React.FC = () => {
     blocker.reset();
   }, [blocker]);
 
-  const fetchAllPatients = useCallback(async (): Promise<Patient[]> => {
-    const pageSize = 200;
-    let page = 0;
-    let totalCount = 0;
-    const all: Patient[] = [];
-    do {
-      const pageResult = await window.electronAPI.patients.listPage({
-        searchQuery: '',
-        sortBy: 'lastname-asc',
-        page,
-        pageSize,
-      });
-      totalCount = pageResult.totalCount;
-      all.push(...pageResult.patients);
-      page += 1;
-    } while (all.length < totalCount);
-    return all;
-  }, []);
-
-  const loadPatients = useCallback(async () => {
-    try {
-      const loadedPatients = await fetchAllPatients();
-      setPatients(loadedPatients);
-    } catch (error) {
-      console.error('Error loading patients:', error);
-      showError(t('patients.loadError'));
-    }
-  }, [fetchAllPatients, t, showError]);
-
   const checkFirstTime = useCallback(async () => {
     try {
-      const practitioner = await window.electronAPI.practitioner.get();
+      const practitioner = await getPractitioner();
       if (practitioner && practitioner.name) {
         navigate(APP_ROUTES.patients, { replace: true });
       }
@@ -224,17 +200,6 @@ export const AuthenticatedLayout: React.FC = () => {
   useEffect(() => {
     void checkFirstTime();
   }, [checkFirstTime]);
-
-  useEffect(() => {
-    void loadPatients();
-  }, [loadPatients]);
-
-  useEffect(() => {
-    const cleanup = window.electronAPI.onDbReady(() => {
-      void loadPatients();
-    });
-    return cleanup;
-  }, [loadPatients]);
 
   useEffect(() => {
     const handleStorage = (): void => {
@@ -285,7 +250,6 @@ export const AuthenticatedLayout: React.FC = () => {
   }, []);
 
   const onPatientFormSaved = useCallback(() => {
-    loadPatients();
     const onDetail =
       viewingPatientIdFromRoute !== null &&
       Number.isFinite(viewingPatientIdFromRoute) &&
@@ -295,7 +259,7 @@ export const AuthenticatedLayout: React.FC = () => {
     }
     setShowPatientEditModal(false);
     setEditingPatientId(null);
-  }, [editingPatientId, loadPatients, viewingPatientIdFromRoute]);
+  }, [editingPatientId, viewingPatientIdFromRoute]);
 
   useEffect(() => {
     const handleResize = (): void => {
@@ -324,8 +288,6 @@ export const AuthenticatedLayout: React.FC = () => {
 
   const shellValue: AppShellContextValue = useMemo(
     () => ({
-      patients,
-      loadPatients,
       commercialAccess,
       navigateToView,
       navigateToPatientDetail,
@@ -344,8 +306,6 @@ export const AuthenticatedLayout: React.FC = () => {
       setTopBarActions,
     }),
     [
-      patients,
-      loadPatients,
       commercialAccess,
       navigateToView,
       navigateToPatientDetail,

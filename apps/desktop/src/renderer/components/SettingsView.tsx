@@ -5,6 +5,24 @@ import Typography from '@mui/material/Typography';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  changeAppPassword,
+  disableOsUnlock,
+  enableOsUnlock,
+  getOsUnlockState,
+  getUnlockKeyFormat,
+  isSessionLockDisabled,
+  migrateToAppPassword,
+  type UnlockKeyFormat,
+} from '@/application-client/auth-client';
+import { deleteBillingSession } from '@/application-client/billing-client';
+import { exportAppData, importAppData } from '@/application-client/data-client';
+import {
+  importDoctolibAppointments,
+  importDoctolibPatients,
+  processDoctolibPatient,
+} from '@/application-client/doctolib-client';
+import { getSyncStatus, saveSyncConfig, triggerSync } from '@/application-client/sync-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import {
   activateLicense,
@@ -43,8 +61,6 @@ import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportM
 import PatientMergeModal from './PatientMergeModal';
 import { ConfirmDialog, FormSelect } from './shared';
 import ProBadge from './shared/ProBadge';
-
-type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
 
 interface SettingsViewProps {
   onRefreshPatients?: () => void;
@@ -217,8 +233,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     setIsAppPasswordLoading(true);
     try {
       const [format, sessionLockDisabled] = await Promise.all([
-        window.electronAPI.auth.getUnlockKeyFormat(),
-        window.electronAPI.auth.isSessionLockDisabled(),
+        getUnlockKeyFormat(),
+        isSessionLockDisabled(),
       ]);
       setUnlockKeyFormat(format);
       setIsSessionLockDisabledPref(sessionLockDisabled);
@@ -238,7 +254,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
   const refreshOsUnlockUi = useCallback(async (): Promise<void> => {
     try {
-      const state = await window.electronAPI.auth.getOsUnlockState();
+      const state = await getOsUnlockState();
       setOsUnlockUi(state);
     } catch (error) {
       console.error('getOsUnlockState:', error);
@@ -257,7 +273,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const handleEnableOsUnlock = async (): Promise<void> => {
     setIsOsUnlockActionPending(true);
     try {
-      await window.electronAPI.auth.enableOsUnlock();
+      await enableOsUnlock();
       showSuccess(t('settings.osUnlock.enableSuccess'));
       await refreshOsUnlockUi();
       window.dispatchEvent(new CustomEvent(SESSION_LOCK_POLICY_CHANGED));
@@ -272,7 +288,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const handleDisableOsUnlock = async (): Promise<void> => {
     setIsOsUnlockActionPending(true);
     try {
-      await window.electronAPI.auth.disableOsUnlock();
+      await disableOsUnlock();
       showSuccess(t('settings.osUnlock.disableSuccess'));
       await refreshOsUnlockUi();
       await refreshUnlockKeyFormat();
@@ -298,7 +314,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       return;
     }
     try {
-      await window.electronAPI.auth.migrateToAppPassword(migratePassword);
+      await migrateToAppPassword(migratePassword);
       setMigratePassword('');
       setMigratePasswordConfirm('');
       showSuccess(t('settings.appPassword.migrateSuccess'));
@@ -323,7 +339,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       return;
     }
     try {
-      await window.electronAPI.auth.changeAppPassword(changePassword);
+      await changeAppPassword(changePassword);
       setChangePassword('');
       setChangePasswordConfirm('');
       showSuccess(t('settings.appPassword.changeSuccess'));
@@ -414,7 +430,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     }
     setIsSyncStatusLoading(true);
     try {
-      const status = await window.electronAPI.sync.getStatus();
+      const status = await getSyncStatus();
       setSyncStatus(status);
     } catch (error) {
       console.error('Error refreshing sync status:', error);
@@ -448,7 +464,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     };
     setIsSyncActionLoading(true);
     try {
-      const status = await window.electronAPI.sync.saveConfig(config);
+      const status = await saveSyncConfig(config);
       setSyncStatus(status);
       setSyncResultMessage(null);
       setLastSyncResult(null);
@@ -472,7 +488,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     }
     setIsSyncActionLoading(true);
     try {
-      const result = await window.electronAPI.sync.trigger();
+      const result = await triggerSync();
       setLastSyncResult(result);
       setSyncResultMessage(buildSyncResultMessage(result));
       await handleRefreshSyncStatus();
@@ -495,7 +511,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
   const handleExport = async () => {
     try {
-      const result = await window.electronAPI.data.export();
+      const result = await exportAppData();
       if (result.cancelled) {
         return;
       }
@@ -521,7 +537,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const handleImportConfirm = async () => {
     setShowImportConfirm(false);
     try {
-      const result = await window.electronAPI.data.import();
+      const result = await importAppData();
       if (result.cancelled) {
         return;
       }
@@ -547,7 +563,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       return;
     }
     try {
-      const result = await window.electronAPI.doctolib.importPatients();
+      const result = await importDoctolibPatients();
       if (result.cancelled) {
         return;
       }
@@ -615,7 +631,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
     // If matched by doctolibId, auto-merge
     if (match.matchType === 'doctolibId' && match.existingPatient?.id) {
-      const result = await window.electronAPI.doctolib.processPatient(
+      const result = await processDoctolibPatient(
         match.importedPatient,
         match.existingPatient.id,
         true
@@ -635,11 +651,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     }
     // No match, create new patient
     else {
-      const result = await window.electronAPI.doctolib.processPatient(
-        match.importedPatient,
-        null,
-        false
-      );
+      const result = await processDoctolibPatient(match.importedPatient, null, false);
       const newStats = { ...stats };
       if (result.success) {
         newStats.imported += 1;
@@ -654,7 +666,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     const match = importMatches[currentMatchIndex];
     if (!match) return;
 
-    const result = await window.electronAPI.doctolib.processPatient(
+    const result = await processDoctolibPatient(
       match.importedPatient,
       shouldMerge && match.existingPatient?.id ? match.existingPatient.id : null,
       shouldMerge
@@ -681,7 +693,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       return;
     }
     try {
-      const result = await window.electronAPI.doctolib.importAppointments();
+      const result = await importDoctolibAppointments();
       if (result.cancelled) {
         return;
       }
@@ -731,7 +743,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
           failedIds.push(rawId as number);
           continue;
         }
-        const deleted = await window.electronAPI.billing.delete(id);
+        const deleted = await deleteBillingSession(id);
         if (deleted !== true) {
           failedIds.push(id);
         }

@@ -4,12 +4,16 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { listBillingSessionsPage } from '@/application-client/billing-client';
+import { getPatientById } from '@/application-client/patients-client';
 import { pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Patient, BillingSession } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import { Badge, EmptyState, Modal } from './shared';
+
+const PATIENT_MODAL_APPOINTMENTS_PAGE_SIZE = 100;
 
 interface PatientDetailModalProps {
   patientId: number | null;
@@ -28,6 +32,7 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
   const { showError } = useNotificationContext();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [appointments, setAppointments] = useState<BillingSession[]>([]);
+  const [appointmentsTotalCount, setAppointmentsTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -35,14 +40,27 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
     setLoading(true);
     setPatient(null);
     setAppointments([]);
+    setAppointmentsTotalCount(0);
     const loadPatientAndAppointments = async () => {
       try {
-        const [loadedPatient, loadedAppointments] = await Promise.all([
-          window.electronAPI.patients.getById(patientId),
-          window.electronAPI.billing.getByPatient(patientId),
+        const [loadedPatient, appointmentsPageResult] = await Promise.all([
+          getPatientById(patientId),
+          listBillingSessionsPage({
+            patientId,
+            patientNameQuery: '',
+            dateFrom: '',
+            dateTo: '',
+            page: 0,
+            pageSize: PATIENT_MODAL_APPOINTMENTS_PAGE_SIZE,
+          }),
         ]);
         setPatient(loadedPatient ?? null);
-        setAppointments(loadedAppointments ?? []);
+        setAppointments(
+          appointmentsPageResult.sessions.map(
+            ({ patient: _patient, ...session }) => session as BillingSession
+          )
+        );
+        setAppointmentsTotalCount(appointmentsPageResult.totalCount);
       } catch (error) {
         console.error('Error loading patient:', error);
         showError(t('patients.loadError'));
@@ -135,6 +153,19 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
             <Typography component="h3" sx={pageLayoutSx.patientDetailInfoH3}>
               {t('patients.appointments')}
             </Typography>
+            {appointmentsTotalCount > appointments.length ? (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                component="p"
+                sx={{ mt: 0.5, mb: 1 }}
+              >
+                {t('patients.appointmentsModalPartial', {
+                  shown: appointments.length,
+                  total: appointmentsTotalCount,
+                })}
+              </Typography>
+            ) : null}
             <Box sx={pageLayoutSx.appointmentsList}>
               {appointments.length === 0 ? (
                 <EmptyState variant="inline" description={t('patients.noAppointments')} />

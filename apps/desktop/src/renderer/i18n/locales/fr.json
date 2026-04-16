@@ -161,6 +161,7 @@
     "back": "Retour",
     "loading": "Chargement...",
     "appointments": "Rendez-vous",
+    "appointmentsModalPartial": "Affichage des {{shown}} rendez-vous les plus récents ({{total}} au total). Ouvrez la fiche complète pour parcourir toutes les pages.",
     "noAppointments": "Aucun rendez-vous enregistré",
     "addAppointment": "Ajouter un rendez-vous",
     "loadError": "Erreur lors du chargement du patient",
@@ -217,6 +218,7 @@
     "calendar": "Calendrier",
     "noAppointments": "Aucun rendez-vous enregistré",
     "noAppointmentsFiltered": "Aucun rendez-vous trouvé avec ces filtres",
+    "calendarPartialResults": "Affichage des {{shown}} rendez-vous les plus récents sur cette période ({{total}} correspondent aux filtres). Utilisez la vue liste ou affinez les filtres pour parcourir tout.",
     "cancelled": "Annulé",
     "calendarPrev": "Précédent",
     "calendarNext": "Suivant",
@@ -359,7 +361,9 @@
     "amountHT": "Montant HT",
     "consultation": "Consultation de psychologie",
     "select": "Sélection",
-    "appointmentsPeriodTitle": "Rendez-vous sur la période"
+    "appointmentsPeriodTitle": "Rendez-vous sur la période",
+    "sessionsPaginationSummary": "{{total}} rendez-vous · page {{page}} / {{pages}}",
+    "invoiceLinksPartialNote": "Les pastilles « facturé » s’appuient sur les {{shown}} factures les plus récentes pour ce patient ({{total}} au total). Les liens des factures plus anciennes peuvent être absents tant que l’historique n’est pas chargé davantage."
   },
   "quotes": {
     "title": "Devis",

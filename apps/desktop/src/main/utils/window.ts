@@ -7,7 +7,7 @@ import path from 'node:path';
 import { BrowserWindow, Menu, MenuItem } from 'electron';
 
 import { WINDOW_CONFIG, CSP_HEADER_DEV, CSP_HEADER_PROD } from '../config/constants';
-import { isScreenshotMode } from '../services/screenshot-mode-bootstrap';
+import { isScreenshotMode } from '../framework/screenshot-mode-bootstrap';
 
 /**
  * Create the main application window

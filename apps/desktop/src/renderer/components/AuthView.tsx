@@ -7,12 +7,22 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  getAuthStatus,
+  getOsUnlockState,
+  getUnlockKeyFormat,
+  setupAuth,
+  setupAuthWithOsUnlock,
+  setupAuthWithoutSessionLock,
+  unlockAuth,
+  unlockAuthWithOs,
+  type AuthStatus,
+  type UnlockKeyFormat,
+} from '@/application-client/auth-client';
+import { focusMainWindow } from '@/application-client/shell-client';
 import { layoutSx } from '@/lib/layout-sx';
 
 import { MIN_APP_PASSWORD_LENGTH } from '../../shared/types';
-
-type AuthStatus = Awaited<ReturnType<Window['electronAPI']['auth']['getStatus']>>;
-type UnlockKeyFormat = Awaited<ReturnType<Window['electronAPI']['auth']['getUnlockKeyFormat']>>;
 
 interface AuthViewProps {
   authStatus: AuthStatus | null;
@@ -42,7 +52,7 @@ const mapAuthErrorMessage = (
 /** After Windows Hello / system prompts, Electron may not return focus to the webview. */
 const scheduleRefocusMainWindow = (): void => {
   requestAnimationFrame(() => {
-    void window.electronAPI.shell.focusMainWindow();
+    void focusMainWindow();
   });
 };
 
@@ -109,10 +119,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
       setOsUnlock(null);
       try {
         if (authStatus === 'locked') {
-          const [format, osState] = await Promise.all([
-            window.electronAPI.auth.getUnlockKeyFormat(),
-            window.electronAPI.auth.getOsUnlockState(),
-          ]);
+          const [format, osState] = await Promise.all([getUnlockKeyFormat(), getOsUnlockState()]);
           if (!cancelled) {
             setUnlockKeyFormat(format);
             setUnlockFormatLoadFailed(false);
@@ -120,7 +127,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
           }
           return;
         }
-        const osState = await window.electronAPI.auth.getOsUnlockState();
+        const osState = await getOsUnlockState();
         if (!cancelled) {
           setUnlockKeyFormat(null);
           setUnlockFormatLoadFailed(false);
@@ -154,7 +161,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     }
     setIsActionPending(true);
     try {
-      await window.electronAPI.auth.setup(setupPassword);
+      await setupAuth(setupPassword);
       setSetupPassword('');
       setSetupPasswordConfirm('');
       await onAuthStatusChange();
@@ -174,7 +181,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     setIsOsSetupPending(true);
     setIsActionPending(true);
     try {
-      await window.electronAPI.auth.setupWithOsUnlock(t('auth.osUnlockSystemPromptReason'));
+      await setupAuthWithOsUnlock(t('auth.osUnlockSystemPromptReason'));
       setSetupPassword('');
       setSetupPasswordConfirm('');
       await onAuthStatusChange();
@@ -195,7 +202,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     setIsOptionalSetupPending(true);
     setIsActionPending(true);
     try {
-      await window.electronAPI.auth.setupWithoutSessionLock();
+      await setupAuthWithoutSessionLock();
       setSetupPassword('');
       setSetupPasswordConfirm('');
       await onAuthStatusChange();
@@ -228,7 +235,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     }
     setIsActionPending(true);
     try {
-      await window.electronAPI.auth.unlock(needsPassword ? unlockPassword : undefined);
+      await unlockAuth(needsPassword ? unlockPassword : undefined);
       setUnlockPassword('');
     } catch (error) {
       console.error('Auth unlock failed:', error);
@@ -238,7 +245,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
       setIsActionPending(false);
     }
     try {
-      const latest = await window.electronAPI.auth.getStatus();
+      const latest = await getAuthStatus();
       if (latest === 'unlocked') {
         setFormError('');
         scheduleRefocusMainWindow();
@@ -255,7 +262,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
     setIsOsUnlockPending(true);
     setIsActionPending(true);
     try {
-      await window.electronAPI.auth.unlockWithOs(t('auth.osUnlockSystemPromptReason'));
+      await unlockAuthWithOs(t('auth.osUnlockSystemPromptReason'));
     } catch (error) {
       console.error('OS unlock failed:', error);
       setFormError(mapOsUnlockErrorMessage(error, t));
@@ -266,7 +273,7 @@ const AuthView = ({ authStatus, onAuthStatusChange }: AuthViewProps): React.JSX.
       setIsActionPending(false);
     }
     try {
-      const latest = await window.electronAPI.auth.getStatus();
+      const latest = await getAuthStatus();
       if (latest === 'unlocked') {
         setFormError('');
         scheduleRefocusMainWindow();

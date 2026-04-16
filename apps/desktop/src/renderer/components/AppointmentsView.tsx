@@ -10,9 +10,15 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import type { TFunction } from 'i18next';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  createBillingSession,
+  deleteBillingSession,
+  listBillingSessionsPage,
+} from '@/application-client/billing-client';
+import { listPatientsPage } from '@/application-client/patients-client';
 import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
@@ -35,7 +41,12 @@ import {
 
 const APPOINTMENTS_FOOTER_CONTROL_HEIGHT_PX = 36;
 const APPOINTMENTS_FOOTER_PAGE_SIZE_WIDTH_PX = 72;
-const MAX_PATIENT_SELECT_OPTIONS = 10;
+/** Single bounded fetch for calendar grid (persistence caps page size at 100). */
+const CALENDAR_APPOINTMENTS_PAGE_SIZE = 100;
+/** Server-backed suggestion page for the appointments patient filter (not a full directory load). */
+const PATIENT_FILTER_SUGGEST_PAGE_SIZE = 100;
+const CREATE_APPOINTMENT_MODAL_PATIENT_PAGE_SIZE = 100;
+const PATIENT_FILTER_SEARCH_DEBOUNCE_MS = 350;
 
 const formatDateKey = (date: Date): string => {
   const year = date.getFullYear();
@@ -56,6 +67,8 @@ type AppointmentFilterToolbarProps = {
   readonly onReload: () => void;
   /** Distinct `id` / `hintId` roots when both toolbars could exist in accessibility trees. */
   readonly fieldIdPrefix: 'appointments-list' | 'appointments-calendar';
+  readonly onPatientFilterOpen: () => void;
+  readonly onPatientFilterClose: () => void;
 };
 
 const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
@@ -69,6 +82,8 @@ const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
   onFilterDateEndChange,
   onReload,
   fieldIdPrefix,
+  onPatientFilterOpen,
+  onPatientFilterClose,
 }) => {
   const patientHintId = `${fieldIdPrefix}-patient-hint`;
   const dateFromHintId = `${fieldIdPrefix}-date-from-hint`;
@@ -105,6 +120,9 @@ const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
             onPatientSearchChange(selected?.label ?? '');
           }}
           skipBuiltInOptionFilter
+          openOnFocus
+          onOpen={onPatientFilterOpen}
+          onClose={onPatientFilterClose}
           compact
         />
       </Stack>
@@ -228,7 +246,13 @@ const AppointmentsView: React.FC = () => {
   const [calendarAppointments, setCalendarAppointments] = useState<
     (BillingSession & { patient: Patient })[]
   >([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [calendarResultsTruncated, setCalendarResultsTruncated] = useState(false);
+  const [calendarTotalMatching, setCalendarTotalMatching] = useState(0);
+  const [patientFilterSuggestions, setPatientFilterSuggestions] = useState<Patient[]>([]);
+  const [createModalPatients, setCreateModalPatients] = useState<Patient[]>([]);
+  const [patientFilterPickerOpen, setPatientFilterPickerOpen] = useState(false);
+  const patientFilterPickerOpenRef = useRef(false);
+  const [debouncedPatientFilterSearch, setDebouncedPatientFilterSearch] = useState('');
   const [patientSearch, setPatientSearch] = useState('');
   const [filterDateStart, setFilterDateStart] = useState('');
   const [filterDateEnd, setFilterDateEnd] = useState('');
@@ -260,25 +284,20 @@ const AppointmentsView: React.FC = () => {
           : monthEndKey;
       if (effectiveDateFrom > effectiveDateTo) {
         setCalendarAppointments([]);
+        setCalendarResultsTruncated(false);
+        setCalendarTotalMatching(0);
         return;
       }
-      const calendarPageSize = 200;
-      let nextPage = 0;
-      let totalCount = 0;
-      const rows: (BillingSession & { patient: Patient })[] = [];
-      do {
-        const pageResult = await window.electronAPI.billing.listPage({
-          patientNameQuery: patientSearch,
-          dateFrom: effectiveDateFrom,
-          dateTo: effectiveDateTo,
-          page: nextPage,
-          pageSize: calendarPageSize,
-        });
-        totalCount = pageResult.totalCount;
-        rows.push(...pageResult.sessions);
-        nextPage += 1;
-      } while (rows.length < totalCount);
-      setCalendarAppointments(rows);
+      const pageResult = await listBillingSessionsPage({
+        patientNameQuery: patientSearch,
+        dateFrom: effectiveDateFrom,
+        dateTo: effectiveDateTo,
+        page: 0,
+        pageSize: CALENDAR_APPOINTMENTS_PAGE_SIZE,
+      });
+      setCalendarAppointments(pageResult.sessions);
+      setCalendarTotalMatching(pageResult.totalCount);
+      setCalendarResultsTruncated(pageResult.totalCount > pageResult.sessions.length);
     } catch (error) {
       console.error('Error loading appointments:', error);
       showError(t('appointments.loadError'));
@@ -287,7 +306,7 @@ const AppointmentsView: React.FC = () => {
 
   const loadAppointmentsPage = async () => {
     try {
-      const page = await window.electronAPI.billing.listPage({
+      const page = await listBillingSessionsPage({
         patientNameQuery: patientSearch,
         dateFrom: filterDateStart,
         dateTo: filterDateEnd,
@@ -309,23 +328,80 @@ const AppointmentsView: React.FC = () => {
     await loadAppointmentsPage();
   };
 
-  const loadPatients = async () => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedPatientFilterSearch(patientSearch.trim());
+    }, PATIENT_FILTER_SEARCH_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [patientSearch]);
+
+  const loadPatientFilterSuggestions = useCallback(async (searchQuery: string): Promise<void> => {
     try {
-      const pageResult = await window.electronAPI.patients.listPage({
-        searchQuery: patientSearch,
+      const pageResult = await listPatientsPage({
+        searchQuery,
         sortBy: 'lastname-asc',
         page: 0,
-        pageSize: MAX_PATIENT_SELECT_OPTIONS,
+        pageSize: PATIENT_FILTER_SUGGEST_PAGE_SIZE,
       });
-      setPatients(pageResult.patients);
+      if (!patientFilterPickerOpenRef.current) {
+        return;
+      }
+      setPatientFilterSuggestions(pageResult.patients);
     } catch (error) {
-      console.error('Error loading patients:', error);
+      console.error('Error loading patient filter suggestions:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    void loadPatients();
-  }, [patientSearch]);
+    if (!patientFilterPickerOpen) {
+      return;
+    }
+    void loadPatientFilterSuggestions(debouncedPatientFilterSearch);
+  }, [patientFilterPickerOpen, debouncedPatientFilterSearch, loadPatientFilterSuggestions]);
+
+  const handlePatientFilterOpen = useCallback((): void => {
+    patientFilterPickerOpenRef.current = true;
+    setPatientFilterPickerOpen(true);
+    void loadPatientFilterSuggestions(patientSearch.trim());
+  }, [patientSearch, loadPatientFilterSuggestions]);
+
+  const handlePatientFilterClose = useCallback((): void => {
+    patientFilterPickerOpenRef.current = false;
+    setPatientFilterPickerOpen(false);
+    setPatientFilterSuggestions([]);
+  }, []);
+
+  useEffect(() => {
+    if (!showCreateModal) {
+      setCreateModalPatients([]);
+      return;
+    }
+    let cancelled = false;
+    const loadCreateModalPatients = async (): Promise<void> => {
+      try {
+        const pageResult = await listPatientsPage({
+          searchQuery: '',
+          sortBy: 'lastname-asc',
+          page: 0,
+          pageSize: CREATE_APPOINTMENT_MODAL_PATIENT_PAGE_SIZE,
+        });
+        if (!cancelled) {
+          setCreateModalPatients(pageResult.patients);
+        }
+      } catch (error) {
+        console.error('Error loading patients for create appointment:', error);
+        if (!cancelled) {
+          setCreateModalPatients([]);
+        }
+      }
+    };
+    void loadCreateModalPatients();
+    return () => {
+      cancelled = true;
+    };
+  }, [showCreateModal]);
 
   useEffect(() => {
     if (viewMode !== 'calendar') {
@@ -348,7 +424,7 @@ const AppointmentsView: React.FC = () => {
   const confirmDeleteAppointment = async () => {
     if (!confirmDelete) return;
     try {
-      await window.electronAPI.billing.delete(confirmDelete.appointmentId);
+      await deleteBillingSession(confirmDelete.appointmentId);
       await refreshAppointmentsData();
       showSuccess(t('appointments.deleteSuccess'));
       setConfirmDelete(null);
@@ -372,7 +448,7 @@ const AppointmentsView: React.FC = () => {
     appointmentData: Omit<BillingSession, 'id' | 'createdAt'>
   ) => {
     try {
-      await window.electronAPI.billing.create(appointmentData);
+      await createBillingSession(appointmentData);
       await refreshAppointmentsData();
       setShowCreateModal(false);
       showSuccess(t('appointments.createSuccess'));
@@ -386,11 +462,11 @@ const AppointmentsView: React.FC = () => {
 
   const patientFilterOptions = useMemo(
     () =>
-      patients.map(patient => ({
+      patientFilterSuggestions.map(patient => ({
         value: patient.id ?? `${patient.firstName}-${patient.lastName}`,
         label: `${patient.firstName} ${patient.lastName}`.trim(),
       })),
-    [patients]
+    [patientFilterSuggestions]
   );
 
   const totalCount = appointmentsPage.totalCount;
@@ -429,6 +505,8 @@ const AppointmentsView: React.FC = () => {
         void loadAppointmentsPage();
       }
     },
+    onPatientFilterOpen: handlePatientFilterOpen,
+    onPatientFilterClose: handlePatientFilterClose,
   };
 
   return (
@@ -808,6 +886,21 @@ const AppointmentsView: React.FC = () => {
                     />
                   </Box>
                 </Box>
+                {calendarResultsTruncated ? (
+                  <Box sx={{ px: 'var(--card-padding, 1.5rem)', pb: 1, flexShrink: 0 }}>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      component="p"
+                      sx={{ m: 0 }}
+                    >
+                      {t('appointments.calendarPartialResults', {
+                        shown: calendarAppointments.length,
+                        total: calendarTotalMatching,
+                      })}
+                    </Typography>
+                  </Box>
+                ) : null}
                 <Box
                   sx={{
                     flex: isMobileViewport ? '0 0 auto' : 1,
@@ -847,7 +940,7 @@ const AppointmentsView: React.FC = () => {
 
       {showCreateModal && (
         <CreateAppointmentModal
-          patients={patients}
+          patients={createModalPatients}
           isOpen={showCreateModal}
           onClose={() => setShowCreateModal(false)}
           onSave={handleCreateAppointment}

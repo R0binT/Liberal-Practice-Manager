@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { updateBillingSession } from '@/application-client/billing-client';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, Patient } from '../../shared/types';
@@ -128,7 +129,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
             : undefined,
       };
 
-      const updated = await window.electronAPI.billing.update(appointment.id, updateData);
+      const updated = await updateBillingSession(appointment.id, updateData);
       onSave(updated);
       showSuccess(t('appointments.updateSuccess'));
       onClose();

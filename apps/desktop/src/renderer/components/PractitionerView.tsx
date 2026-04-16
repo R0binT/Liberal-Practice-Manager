@@ -10,6 +10,12 @@ import { Cropper, type ReactCropperElement } from 'react-cropper';
 import { useTranslation } from 'react-i18next';
 import 'cropperjs/dist/cropper.css';
 
+import {
+  getPractitioner,
+  getPractitionerOriginalSignature,
+  getPractitionerSignature,
+  updatePractitioner,
+} from '@/application-client/practitioner-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
@@ -150,11 +156,7 @@ const PractitionerView: React.FC = () => {
       isSavingRef.current = true;
       setSaveState('saving');
       try {
-        await window.electronAPI.practitioner.update(
-          payload,
-          signatureData || undefined,
-          originalSignature
-        );
+        await updatePractitioner(payload, signatureData || undefined, originalSignature);
         lastSavedSnapshotRef.current = nextSnapshot;
         setSaveState('saved');
       } catch (error) {
@@ -195,7 +197,7 @@ const PractitionerView: React.FC = () => {
 
   const loadPractitionerData = async () => {
     try {
-      const practitioner = await window.electronAPI.practitioner.get();
+      const practitioner = await getPractitioner();
       let loadedSignature = '';
       if (practitioner) {
         const nextForm: Partial<Practitioner> = {
@@ -213,12 +215,12 @@ const PractitionerView: React.FC = () => {
 
         if (practitioner.signaturePath) {
           try {
-            const signatureData = await window.electronAPI.practitioner.getSignature();
+            const signatureData = await getPractitionerSignature();
             if (signatureData) {
               loadedSignature = signatureData;
               setSignaturePreview(signatureData);
               const originalSignatureData =
-                (await window.electronAPI.practitioner.getOriginalSignature()) ?? signatureData;
+                (await getPractitionerOriginalSignature()) ?? signatureData;
               setSignatureOriginalSource(originalSignatureData);
             }
           } catch (error) {

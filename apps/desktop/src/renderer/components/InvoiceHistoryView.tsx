@@ -10,6 +10,14 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  deleteInvoice,
+  getInvoiceById,
+  listInvoicesPage,
+  regenerateInvoice,
+  updateInvoice,
+} from '@/application-client/invoices-client';
+import { savePdf } from '@/application-client/pdf-client';
 import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
@@ -74,7 +82,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
     let isCancelled = false;
     const run = async (): Promise<void> => {
       try {
-        const { invoices: rows, totalCount: count } = await window.electronAPI.invoices.listPage({
+        const { invoices: rows, totalCount: count } = await listInvoicesPage({
           patientNameQuery: patientSearch,
           createdFrom,
           createdTo,
@@ -102,13 +110,13 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
 
   const handleResave = async (invoiceId: number) => {
     try {
-      const invoice = await window.electronAPI.invoices.getById(invoiceId);
+      const invoice = await getInvoiceById(invoiceId);
       if (!invoice) {
         showError(t('invoices.notFound'));
         return;
       }
 
-      const result = await window.electronAPI.invoices.regenerate(invoiceId);
+      const result = await regenerateInvoice(invoiceId);
       if (result.success && result.path) {
         const invoiceData = {
           patientId: invoice.patientId,
@@ -123,10 +131,10 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
           periodEnd: invoice.periodEnd,
         };
 
-        const saveResult = await window.electronAPI.pdf.save(result.path, invoiceData, invoiceId);
+        const saveResult = await savePdf(result.path, invoiceData, invoiceId);
         if (saveResult.success && !saveResult.cancelled) {
           showSuccess(t('invoices.resaveSuccess'));
-          const { invoices: rows, totalCount: count } = await window.electronAPI.invoices.listPage({
+          const { invoices: rows, totalCount: count } = await listInvoicesPage({
             patientNameQuery: patientSearch,
             createdFrom,
             createdTo,
@@ -156,10 +164,10 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
   const confirmDeleteInvoice = async () => {
     if (!confirmDelete) return;
     try {
-      const success = await window.electronAPI.invoices.delete(confirmDelete.invoiceId);
+      const success = await deleteInvoice(confirmDelete.invoiceId);
       if (success) {
         showSuccess(t('invoices.deleteSuccess'));
-        const { invoices: rows, totalCount: count } = await window.electronAPI.invoices.listPage({
+        const { invoices: rows, totalCount: count } = await listInvoicesPage({
           patientNameQuery: patientSearch,
           createdFrom,
           createdTo,
@@ -190,8 +198,8 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
         paymentMethod: paymentStatus === PaymentStatus.PAID ? paymentMethod : undefined,
         paidAt: paymentStatus === PaymentStatus.PAID ? new Date().toISOString() : undefined,
       };
-      await window.electronAPI.invoices.update(invoiceId, updateData);
-      const { invoices: rows, totalCount: count } = await window.electronAPI.invoices.listPage({
+      await updateInvoice(invoiceId, updateData);
+      const { invoices: rows, totalCount: count } = await listInvoicesPage({
         patientNameQuery: patientSearch,
         createdFrom,
         createdTo,
@@ -364,7 +372,7 @@ const InvoiceHistoryView: React.FC<InvoiceHistoryViewProps> = ({ onViewPatient }
 
   const handleReload = async (): Promise<void> => {
     try {
-      const { invoices: rows, totalCount: count } = await window.electronAPI.invoices.listPage({
+      const { invoices: rows, totalCount: count } = await listInvoicesPage({
         patientNameQuery: patientSearch,
         createdFrom,
         createdTo,

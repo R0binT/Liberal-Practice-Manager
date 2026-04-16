@@ -10,6 +10,15 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getPatientById } from '@/application-client/patients-client';
+import { savePdf } from '@/application-client/pdf-client';
+import {
+  deleteQuote,
+  getQuoteById,
+  listQuotesPage,
+  regenerateQuote,
+} from '@/application-client/quotes-client';
+import { showItemInFolder } from '@/application-client/shell-client';
 import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
@@ -77,7 +86,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
     let patientEmail = '';
     if (viewingQuote.patientId) {
       try {
-        const patient = await window.electronAPI.patients.getById(viewingQuote.patientId);
+        const patient = await getPatientById(viewingQuote.patientId);
         patientEmail = patient?.email ?? '';
       } catch {
         // ignore
@@ -102,7 +111,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
 
   const loadQuoteHistory = async () => {
     try {
-      const page = await window.electronAPI.quotes.listPage({
+      const page = await listQuotesPage({
         patientNameQuery: patientSearch,
         createdFrom,
         createdTo,
@@ -147,13 +156,13 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
 
   const handleResave = async (quoteId: number) => {
     try {
-      const quote = await window.electronAPI.quotes.getById(quoteId);
+      const quote = await getQuoteById(quoteId);
       if (!quote) {
         showError(t('quotes.notFound'));
         return;
       }
 
-      const result = await window.electronAPI.quotes.regenerate(quoteId);
+      const result = await regenerateQuote(quoteId);
       if (result.success && result.path) {
         const quoteData = {
           patientId: quote.patientId,
@@ -166,13 +175,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
           paymentConditions: quote.paymentConditions,
         };
 
-        const saveResult = await window.electronAPI.pdf.save(
-          result.path,
-          undefined,
-          undefined,
-          quoteData,
-          quoteId
-        );
+        const saveResult = await savePdf(result.path, undefined, undefined, quoteData, quoteId);
         if (saveResult.success && !saveResult.cancelled) {
           showSuccess(t('quotes.resaveSuccess'));
           loadQuoteHistory();
@@ -197,7 +200,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   const confirmDeleteQuote = async () => {
     if (!confirmDelete) return;
     try {
-      const success = await window.electronAPI.quotes.delete(confirmDelete.quoteId);
+      const success = await deleteQuote(confirmDelete.quoteId);
       if (success) {
         showSuccess(t('quotes.deleteSuccess'));
         loadQuoteHistory();
@@ -218,7 +221,7 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
   };
 
   const handleOpenFile = (filePath: string) => {
-    window.electronAPI.shell.showItemInFolder(filePath);
+    void showItemInFolder(filePath);
   };
 
   const listBody =

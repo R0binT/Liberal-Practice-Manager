@@ -1,11 +1,9 @@
 import React, { createContext, useContext } from 'react';
 
-import type { CommercialAccessSnapshot, Patient } from '../../shared/types';
+import type { CommercialAccessSnapshot } from '../../shared/types';
 import type { ViewName } from '../../shared/types/common';
 
 export interface AppShellContextValue {
-  readonly patients: readonly Patient[];
-  readonly loadPatients: () => Promise<void>;
   readonly commercialAccess: CommercialAccessSnapshot;
   /** Gated navigation to a primary section; closes mobile drawer when used from the sidebar. */
   readonly navigateToView: (view: ViewName) => void;

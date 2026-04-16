@@ -10,7 +10,16 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getEmailConfig } from '@/application-client/email-client';
+import { getPatientById } from '@/application-client/patients-client';
+import { generatePdf, savePdf } from '@/application-client/pdf-client';
+import {
+  getPractitioner,
+  getPractitionerSignature,
+} from '@/application-client/practitioner-client';
+import { getNextQuoteIdentifier } from '@/application-client/quotes-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
+import { useDebouncedPatientOptions } from '@/hooks/use-debounced-patient-options';
 import {
   COMMERCIAL_ACCESS_CHANGED_EVENT,
   readCommercialAccessSnapshot,
@@ -18,7 +27,7 @@ import {
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
-import type { Patient, BillingSession, Practitioner } from '../../shared/types';
+import type { BillingSession, Practitioner } from '../../shared/types';
 import { CommercialFeatureKey, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
@@ -30,26 +39,19 @@ import EmailComposeModal from './EmailComposeModal';
 import { EmptyState, SearchableSelect, RichTextEditor } from './shared';
 import ProBadge from './shared/ProBadge';
 
-interface QuotesViewProps {
-  patients: Patient[];
-  onRefreshPatients: () => void;
-}
-const MAX_PATIENT_SELECT_OPTIONS = 10;
-
 // Extended session type for quotes with quantity
 interface QuoteSession extends BillingSession {
   quantity?: number;
 }
 
-const QuotesView: React.FC<QuotesViewProps> = ({
-  patients,
-  onRefreshPatients: _onRefreshPatients,
-}) => {
+const QuotesView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   const [recipientMode, setRecipientMode] = useState<'patient' | 'manual'>('patient');
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
   const [patientSearchQuery, setPatientSearchQuery] = useState<string>('');
+  const { debouncedSearchQuery, filteredSelectPatients, selectedPatient, directoryTotalCount } =
+    useDebouncedPatientOptions(patientSearchQuery, selectedPatientId);
   const [manualRecipient, setManualRecipient] = useState<ManualRecipientInfo>({
     name: '',
     address: '',
@@ -97,7 +99,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
 
   const loadPreviewQuoteIdentifier = async () => {
     try {
-      const identifier = await window.electronAPI.quotes.getNextIdentifier();
+      const identifier = await getNextQuoteIdentifier();
       setPreviewQuoteIdentifier(identifier);
     } catch (error) {
       console.error('Error loading preview quote identifier:', error);
@@ -106,12 +108,12 @@ const QuotesView: React.FC<QuotesViewProps> = ({
 
   const loadPractitioner = async () => {
     try {
-      const loadedPractitioner = await window.electronAPI.practitioner.get();
+      const loadedPractitioner = await getPractitioner();
       setPractitioner(loadedPractitioner);
 
       if (loadedPractitioner?.signaturePath) {
         try {
-          const signatureData = await window.electronAPI.practitioner.getSignature();
+          const signatureData = await getPractitionerSignature();
           if (signatureData) {
             setSignaturePreview(signatureData);
           }
@@ -195,7 +197,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
     let quoteIdentifier = previewQuoteIdentifier;
     if (!quoteIdentifier) {
       try {
-        quoteIdentifier = await window.electronAPI.quotes.getNextIdentifier();
+        quoteIdentifier = await getNextQuoteIdentifier();
         setPreviewQuoteIdentifier(quoteIdentifier);
       } catch (error) {
         console.error('Error loading quote identifier:', error);
@@ -206,11 +208,13 @@ const QuotesView: React.FC<QuotesViewProps> = ({
       ? parseRecipientTopInfoHtml(recipientTopInfo)
       : undefined;
 
+    const billingPatient =
+      recipientMode === 'patient' && selectedPatientId != null
+        ? (selectedPatient ?? (await getPatientById(selectedPatientId)))
+        : undefined;
+
     const billingInfo = {
-      patient:
-        recipientMode === 'patient' && selectedPatientId
-          ? patients.find(p => p.id === selectedPatientId)
-          : undefined,
+      patient: billingPatient,
       manualRecipient: recipientMode === 'manual' ? manualRecipient : undefined,
       recipientTopInfoSegments: recipientTopInfoSegments?.length
         ? recipientTopInfoSegments
@@ -230,7 +234,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
     };
 
     try {
-      const result = await window.electronAPI.pdf.generate(billingInfo);
+      const result = await generatePdf(billingInfo);
 
       if (!result) {
         showError(`${t('common.error')}: ${t('quotes.generateError')} - No result returned`);
@@ -259,12 +263,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
         };
 
         // Open save dialog to let user choose where to save the quote
-        const saveResult = await window.electronAPI.pdf.save(
-          result.path,
-          undefined,
-          undefined,
-          quoteData
-        );
+        const saveResult = await savePdf(result.path, undefined, undefined, quoteData);
         if (saveResult.success && !saveResult.cancelled && saveResult.path) {
           showSuccess(t('quotes.generateSuccess'), saveResult.path);
           // Reload so the next generated quote uses the correct identifier.
@@ -273,11 +272,11 @@ const QuotesView: React.FC<QuotesViewProps> = ({
           // Prompt to send quote by email (only if checkbox is checked)
           if (sendByEmail)
             try {
-              const emailConfig = await window.electronAPI.email.getConfig();
+              const emailConfig = await getEmailConfig();
               if (emailConfig?.connected) {
                 const patient =
-                  recipientMode === 'patient' && selectedPatientId
-                    ? patients.find(p => p.id === selectedPatientId)
+                  recipientMode === 'patient' && selectedPatientId != null
+                    ? (selectedPatient ?? (await getPatientById(selectedPatientId)))
                     : undefined;
                 const patientName = patient
                   ? `${patient.firstName} ${patient.lastName}`
@@ -330,45 +329,6 @@ const QuotesView: React.FC<QuotesViewProps> = ({
     }
   };
 
-  const filteredPatients = React.useMemo(() => {
-    const queryRaw = patientSearchQuery.trim();
-    const baseList = !queryRaw
-      ? patients.slice(0, MAX_PATIENT_SELECT_OPTIONS)
-      : (() => {
-          const query = queryRaw.toLowerCase();
-          return patients
-            .filter(patient => {
-              const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-              const phone = patient.phone?.toLowerCase() || '';
-              const email = patient.email?.toLowerCase() || '';
-              const city = patient.city?.toLowerCase() || '';
-              const address = patient.address?.toLowerCase() || '';
-
-              return (
-                fullName.includes(query) ||
-                phone.includes(query) ||
-                email.includes(query) ||
-                city.includes(query) ||
-                address.includes(query)
-              );
-            })
-            .slice(0, MAX_PATIENT_SELECT_OPTIONS);
-        })();
-
-    if (selectedPatientId == null) {
-      return baseList;
-    }
-    const selected = patients.find(p => p.id === selectedPatientId);
-    if (!selected) {
-      return baseList;
-    }
-    if (baseList.some(p => p.id === selectedPatientId)) {
-      return baseList;
-    }
-    return [selected, ...baseList];
-  }, [patients, patientSearchQuery, selectedPatientId]);
-
-  const selectedPatient = patients.find(p => p.id === selectedPatientId);
   const totalAmount = sessions.reduce((sum, s) => sum + s.price, 0);
   const totalDuration = sessions.reduce((sum, s) => sum + s.duration, 0);
   const sortedSessions = [...sessions].sort(
@@ -424,7 +384,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   placeholder={t('quotes.selectPatient')}
                   searchPlaceholder={t('patients.searchPlaceholder')}
                   value={selectedPatientId}
-                  options={filteredPatients.map(p => ({
+                  options={filteredSelectPatients.map(p => ({
                     value: p.id!,
                     label: `${p.firstName} ${p.lastName}`,
                   }))}
@@ -437,7 +397,7 @@ const QuotesView: React.FC<QuotesViewProps> = ({
                   required
                   skipBuiltInOptionFilter
                   emptyMessage={
-                    patients.length === 0
+                    directoryTotalCount === 0 && debouncedSearchQuery === ''
                       ? t('patients.noPatients')
                       : t('patients.noPatientsFound', { query: patientSearchQuery.trim() || '…' })
                   }

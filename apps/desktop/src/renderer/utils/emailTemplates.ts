@@ -1,3 +1,5 @@
+import { getEmailTemplates } from '@/application-client/email-client';
+
 /**
  * Utility to apply email template variables.
  * Placeholders: {{name}}, {{firstName}}, {{lastName}}, {{identifier}}, {{amount}}
@@ -48,7 +50,7 @@ export async function getResolvedEmailTemplate(
   type: 'invoice' | 'quote',
   vars: EmailTemplateVars
 ): Promise<{ subject?: string; body: string } | null> {
-  const templates = await window.electronAPI.email.getTemplates();
+  const templates = await getEmailTemplates();
   const tmpl = type === 'invoice' ? templates.invoice : templates.quote;
   if (tmpl && (tmpl.subject.trim() || tmpl.body.trim())) {
     const resolvedBody = replaceTemplateVars(tmpl.body, vars);

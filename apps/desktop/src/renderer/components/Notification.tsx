@@ -5,6 +5,8 @@ import Stack from '@mui/material/Stack';
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { showItemInFolder } from '@/application-client/shell-client';
+
 export type NotificationType = 'success' | 'error' | 'info';
 
 export interface Notification {
@@ -31,7 +33,7 @@ const NotificationItem: React.FC<NotificationProps> = ({ notification, onClose }
   const handleClick = async () => {
     if (notification.filePath) {
       try {
-        await window.electronAPI.shell.showItemInFolder(notification.filePath);
+        await showItemInFolder(notification.filePath);
       } catch (error) {
         console.error('Failed to open folder:', error);
       }

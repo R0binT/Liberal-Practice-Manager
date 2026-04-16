@@ -1,9 +1,16 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  createBillingSession,
+  deleteBillingSession,
+  listBillingSessionsPage,
+} from '@/application-client/billing-client';
+import { deleteGdprPatientData, exportGdprPatientData } from '@/application-client/gdpr-client';
+import { getPatientById } from '@/application-client/patients-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
@@ -12,6 +19,8 @@ import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
 import { Badge, ConfirmDialog, EmptyState } from './shared';
+
+const PATIENT_APPOINTMENTS_PAGE_SIZE = 100;
 
 interface PatientDetailViewProps {
   patientId: number | null;
@@ -30,6 +39,8 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   const { showSuccess, showError } = useNotificationContext();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [appointments, setAppointments] = useState<BillingSession[]>([]);
+  const [appointmentsPage, setAppointmentsPage] = useState(0);
+  const [appointmentsTotalCount, setAppointmentsTotalCount] = useState(0);
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{
     isOpen: boolean;
@@ -40,7 +51,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   const loadPatient = async () => {
     if (!patientId) return;
     try {
-      const loadedPatient = await window.electronAPI.patients.getById(patientId);
+      const loadedPatient = await getPatientById(patientId);
       if (loadedPatient) {
         setPatient(loadedPatient);
       }
@@ -50,23 +61,61 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
     }
   };
 
-  const loadAppointments = async () => {
-    if (!patientId) return;
-    try {
-      const loadedAppointments = await window.electronAPI.billing.getByPatient(patientId);
-      setAppointments(loadedAppointments);
-    } catch (error) {
-      console.error('Error loading appointments:', error);
-      showError(t('patients.appointmentsLoadError'));
-    }
-  };
+  const fetchAppointmentsAt = useCallback(
+    async (page: number): Promise<void> => {
+      if (!patientId) return;
+      try {
+        const pageResult = await listBillingSessionsPage({
+          patientId,
+          patientNameQuery: '',
+          dateFrom: '',
+          dateTo: '',
+          page,
+          pageSize: PATIENT_APPOINTMENTS_PAGE_SIZE,
+        });
+        setAppointments(
+          pageResult.sessions.map(({ patient: _patient, ...session }) => session as BillingSession)
+        );
+        setAppointmentsTotalCount(pageResult.totalCount);
+      } catch (error) {
+        console.error('Error loading appointments:', error);
+        showError(t('patients.appointmentsLoadError'));
+      }
+    },
+    [patientId, showError, t]
+  );
+
+  useEffect(() => {
+    setAppointmentsPage(0);
+  }, [patientId, refreshDetailKey]);
 
   useEffect(() => {
     if (patientId) {
-      loadPatient();
-      loadAppointments();
+      void loadPatient();
     }
   }, [patientId, refreshDetailKey]);
+
+  useEffect(() => {
+    if (!patientId) {
+      return;
+    }
+    void fetchAppointmentsAt(appointmentsPage);
+  }, [patientId, appointmentsPage, refreshDetailKey, fetchAppointmentsAt]);
+
+  const appointmentsTotalPages = Math.max(
+    1,
+    Math.ceil(appointmentsTotalCount / PATIENT_APPOINTMENTS_PAGE_SIZE)
+  );
+  const appointmentsClampedPage = Math.min(
+    appointmentsPage,
+    Math.max(0, appointmentsTotalPages - 1)
+  );
+
+  useEffect(() => {
+    if (appointmentsPage !== appointmentsClampedPage) {
+      setAppointmentsPage(appointmentsClampedPage);
+    }
+  }, [appointmentsPage, appointmentsClampedPage]);
 
   const handleDeleteAppointment = (id: number) => {
     setConfirmDelete({ isOpen: true, appointmentId: id });
@@ -75,8 +124,8 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   const confirmDeleteAppointment = async () => {
     if (!confirmDelete) return;
     try {
-      await window.electronAPI.billing.delete(confirmDelete.appointmentId);
-      loadAppointments();
+      await deleteBillingSession(confirmDelete.appointmentId);
+      await fetchAppointmentsAt(appointmentsPage);
       showSuccess(t('patients.appointmentDeleteSuccess'));
       setConfirmDelete(null);
     } catch (error) {
@@ -91,9 +140,10 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   ) => {
     if (!patientId) return;
     try {
-      await window.electronAPI.billing.create(appointmentData);
+      await createBillingSession(appointmentData);
       setShowAppointmentModal(false);
-      await loadAppointments();
+      setAppointmentsPage(0);
+      await fetchAppointmentsAt(0);
       showSuccess(t('patients.appointmentAddSuccess'));
     } catch (error) {
       console.error('Error creating appointment:', error);
@@ -104,7 +154,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   const handleGdprExport = async () => {
     if (!patientId) return;
     try {
-      const result = await window.electronAPI.gdpr.exportPatientData(patientId);
+      const result = await exportGdprPatientData(patientId);
       if (result.cancelled) return;
       if (result.success && result.path) {
         showSuccess(t('gdpr.exportSuccess', { path: result.path }), result.path);
@@ -120,7 +170,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
   const handleGdprErasure = async () => {
     if (!patientId) return;
     try {
-      const result = await window.electronAPI.gdpr.deletePatientData(patientId);
+      const result = await deleteGdprPatientData(patientId);
       if (result.success) {
         showSuccess(t('gdpr.erasureSuccess'));
         onBack();
@@ -280,6 +330,51 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
               })
             )}
           </Box>
+          {appointmentsTotalCount > 0 ? (
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 1,
+                mt: 1.5,
+              }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                {t('billing.sessionsPaginationSummary', {
+                  total: appointmentsTotalCount,
+                  page: appointmentsClampedPage + 1,
+                  pages: appointmentsTotalPages,
+                })}
+              </Typography>
+              {appointmentsTotalPages > 1 ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    size="small"
+                    onClick={() => setAppointmentsPage(prev => Math.max(0, prev - 1))}
+                    disabled={appointmentsClampedPage === 0}
+                  >
+                    {t('appointments.paginationPrev')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    size="small"
+                    onClick={() =>
+                      setAppointmentsPage(prev => Math.min(appointmentsTotalPages - 1, prev + 1))
+                    }
+                    disabled={appointmentsClampedPage >= appointmentsTotalPages - 1}
+                  >
+                    {t('appointments.paginationNext')}
+                  </Button>
+                </>
+              ) : null}
+            </Box>
+          ) : null}
         </Box>
         <CreateAppointmentModal
           isOpen={showAppointmentModal}

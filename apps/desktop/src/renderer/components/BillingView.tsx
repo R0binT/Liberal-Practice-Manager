@@ -8,10 +8,20 @@ import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import type { SxProps, Theme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { createBillingSession, listBillingSessionsPage } from '@/application-client/billing-client';
+import { getEmailConfig } from '@/application-client/email-client';
+import { getNextInvoiceIdentifier, listInvoicesPage } from '@/application-client/invoices-client';
+import { createPatient, getPatientById } from '@/application-client/patients-client';
+import { generatePdf, savePdf } from '@/application-client/pdf-client';
+import {
+  getPractitioner,
+  getPractitionerSignature,
+} from '@/application-client/practitioner-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
+import { useDebouncedPatientOptions } from '@/hooks/use-debounced-patient-options';
 import {
   COMMERCIAL_ACCESS_CHANGED_EVENT,
   readCommercialAccessSnapshot,
@@ -19,7 +29,7 @@ import {
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
-import type { Patient, BillingSession, Practitioner, Invoice } from '../../shared/types';
+import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { CommercialFeatureKey, PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
@@ -37,17 +47,10 @@ import EmailComposeModal from './EmailComposeModal';
 import { Badge, DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
 import ProBadge from './shared/ProBadge';
 
-interface BillingViewProps {
-  patients: Patient[];
-  onRefreshPatients: () => void;
-}
-
 interface AppointmentInvoiceInfo {
   invoiceId: number;
   invoiceDate: string;
 }
-const MAX_PATIENT_SELECT_OPTIONS = 10;
-
 // Generate invoice number in format YY-MM (e.g., 25-01 for January 2025)
 function _generateInvoiceNumber(invoiceDate?: string): string {
   const date = invoiceDate ? new Date(invoiceDate) : new Date();
@@ -57,6 +60,9 @@ function _generateInvoiceNumber(invoiceDate?: string): string {
 }
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string;
+
+const BILLING_SESSIONS_PAGE_SIZE = 100;
+const BILLING_INVOICE_LINKS_PAGE_SIZE = 100;
 
 // Generate payment conditions text from sessions
 // Returns an array of payment strings, one per payment method (merged)
@@ -143,14 +149,26 @@ function generatePaymentConditions(
   return paymentStrings;
 }
 
-const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }) => {
+const BillingView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
   const [patientSearchQuery, setPatientSearchQuery] = useState<string>('');
+  const {
+    debouncedSearchQuery,
+    optionPatients,
+    filteredSelectPatients,
+    selectedPatient,
+    directoryTotalCount,
+    refreshPatientOptions,
+  } = useDebouncedPatientOptions(patientSearchQuery, selectedPatientId);
   const [periodStart, setPeriodStart] = useState<string>('');
   const [periodEnd, setPeriodEnd] = useState<string>('');
   const [allAppointments, setAllAppointments] = useState<BillingSession[]>([]);
+  const [billingSessionsPage, setBillingSessionsPage] = useState(0);
+  const [billingSessionsTotalCount, setBillingSessionsTotalCount] = useState(0);
+  const [invoiceLinksTruncated, setInvoiceLinksTruncated] = useState(false);
+  const [invoiceLinksTotalCount, setInvoiceLinksTotalCount] = useState(0);
   const [selectedSessions, setSelectedSessions] = useState<BillingSession[]>([]);
   const [practitioner, setPractitioner] = useState<Practitioner | undefined>(undefined);
   const [signaturePreview, setSignaturePreview] = useState<string>('');
@@ -208,13 +226,13 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
   const loadPractitioner = async () => {
     try {
-      const loadedPractitioner = await window.electronAPI.practitioner.get();
+      const loadedPractitioner = await getPractitioner();
       setPractitioner(loadedPractitioner);
 
       // Load signature if available
       if (loadedPractitioner?.signaturePath) {
         try {
-          const signatureData = await window.electronAPI.practitioner.getSignature();
+          const signatureData = await getPractitionerSignature();
           if (signatureData) {
             setSignaturePreview(signatureData);
           }
@@ -231,7 +249,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
   const loadPreviewInvoiceIdentifier = async () => {
     try {
-      const identifier = await window.electronAPI.invoices.getNextIdentifier();
+      const identifier = await getNextInvoiceIdentifier();
       console.log('BillingView - Loaded preview invoice identifier:', identifier);
       setPreviewInvoiceIdentifier(identifier);
     } catch (error) {
@@ -239,41 +257,57 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     }
   };
 
-  const loadSessionsForPatient = async (patientId: number) => {
-    try {
-      const appointments = await window.electronAPI.billing.getByPatient(patientId);
-      setAllAppointments(appointments);
-      setSelectedSessions([]);
-    } catch (error) {
-      console.error('Error loading sessions:', error);
-      showError(t('appointments.loadError'));
-    }
-  };
+  const refreshBillingSessions = useCallback(
+    async (pageOverride?: number): Promise<void> => {
+      const patientIdToUse = recipientMode === 'patient' ? selectedPatientId : createdPatientId;
+      if (!patientIdToUse) {
+        return;
+      }
+      const page = pageOverride ?? billingSessionsPage;
+      try {
+        const pageResult = await listBillingSessionsPage({
+          patientId: patientIdToUse,
+          patientNameQuery: '',
+          dateFrom: periodStart.trim(),
+          dateTo: periodEnd.trim(),
+          page,
+          pageSize: BILLING_SESSIONS_PAGE_SIZE,
+        });
+        setAllAppointments(
+          pageResult.sessions.map(({ patient: _patient, ...session }) => session as BillingSession)
+        );
+        setBillingSessionsTotalCount(pageResult.totalCount);
+      } catch (error) {
+        console.error('Error loading sessions:', error);
+        showError(t('appointments.loadError'));
+      }
+    },
+    [
+      billingSessionsPage,
+      recipientMode,
+      selectedPatientId,
+      createdPatientId,
+      periodStart,
+      periodEnd,
+      showError,
+      t,
+    ]
+  );
 
   const loadInvoicesForPatient = async (patientId: number) => {
     try {
-      const pageSize = 100;
-      let page = 0;
-      let totalCount = 0;
-      const patientInvoices: Invoice[] = [];
-      do {
-        const pageResult = await window.electronAPI.invoices.listPage({
-          patientId,
-          patientNameQuery: '',
-          createdFrom: '',
-          createdTo: '',
-          page,
-          pageSize,
-        });
-        totalCount = pageResult.totalCount;
-        patientInvoices.push(...pageResult.invoices);
-        page += 1;
-      } while (patientInvoices.length < totalCount);
-
-      // Create a map of appointment ID to invoices that contain it
+      const pageResult = await listInvoicesPage({
+        patientId,
+        patientNameQuery: '',
+        createdFrom: '',
+        createdTo: '',
+        page: 0,
+        pageSize: BILLING_INVOICE_LINKS_PAGE_SIZE,
+      });
+      setInvoiceLinksTruncated(pageResult.totalCount > pageResult.invoices.length);
+      setInvoiceLinksTotalCount(pageResult.totalCount);
       const appointmentToInvoices = new Map<number, AppointmentInvoiceInfo[]>();
-
-      patientInvoices.forEach(invoice => {
+      pageResult.invoices.forEach(invoice => {
         invoice.sessions.forEach(session => {
           if (session.id) {
             const existing = appointmentToInvoices.get(session.id) || [];
@@ -285,7 +319,6 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           }
         });
       });
-
       setAppointmentInvoices(appointmentToInvoices);
     } catch (error) {
       console.error('Error loading invoices:', error);
@@ -298,15 +331,37 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   }, []);
 
   useEffect(() => {
+    setBillingSessionsPage(0);
+  }, [selectedPatientId, createdPatientId, recipientMode, periodStart, periodEnd]);
+
+  useEffect(() => {
     const patientIdToUse = recipientMode === 'patient' ? selectedPatientId : createdPatientId;
-    if (patientIdToUse) {
-      loadSessionsForPatient(patientIdToUse);
-      loadInvoicesForPatient(patientIdToUse);
-    } else {
+    if (!patientIdToUse) {
       setAllAppointments([]);
+      setBillingSessionsTotalCount(0);
       setSelectedSessions([]);
       setAppointmentInvoices(new Map());
+      setInvoiceLinksTruncated(false);
+      setInvoiceLinksTotalCount(0);
+      return;
     }
+    void refreshBillingSessions();
+  }, [
+    billingSessionsPage,
+    selectedPatientId,
+    createdPatientId,
+    recipientMode,
+    periodStart,
+    periodEnd,
+    refreshBillingSessions,
+  ]);
+
+  useEffect(() => {
+    const patientIdToUse = recipientMode === 'patient' ? selectedPatientId : createdPatientId;
+    if (!patientIdToUse) {
+      return;
+    }
+    void loadInvoicesForPatient(patientIdToUse);
   }, [selectedPatientId, createdPatientId, recipientMode]);
 
   const toggleAppointment = (appointmentId: number) => {
@@ -350,9 +405,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       prev.map(s => (s.id === updatedAppointment.id ? updatedAppointment : s))
     );
 
-    // Reload appointments to ensure consistency
-    if (selectedPatientId) {
-      await loadSessionsForPatient(selectedPatientId);
+    const patientIdToUse = recipientMode === 'patient' ? selectedPatientId : createdPatientId;
+    if (patientIdToUse) {
+      await refreshBillingSessions();
     }
   };
 
@@ -369,7 +424,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       }
 
       // Create appointment with the patient ID
-      await window.electronAPI.billing.create({
+      await createBillingSession({
         ...appointmentData,
         patientId: patientIdToUse,
       });
@@ -377,8 +432,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       setShowCreateModal(false);
       showSuccess(t('appointments.createSuccess'));
 
-      // Reload appointments to show the new one
-      await loadSessionsForPatient(patientIdToUse);
+      setBillingSessionsPage(0);
+      await refreshBillingSessions(0);
     } catch (error) {
       console.error('Error creating appointment:', error);
       showError(t('appointments.createError'));
@@ -386,19 +441,23 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
   };
 
   const filteredAppointments = React.useMemo((): BillingSession[] => {
-    return allAppointments.filter(appointment => {
-      if (appointment.cancelled) {
-        return false;
-      }
-      if (periodStart && appointment.date < periodStart) {
-        return false;
-      }
-      if (periodEnd && appointment.date > periodEnd) {
-        return false;
-      }
-      return true;
-    });
-  }, [allAppointments, periodStart, periodEnd]);
+    return allAppointments.filter(appointment => !appointment.cancelled);
+  }, [allAppointments]);
+
+  const billingSessionsTotalPages = Math.max(
+    1,
+    Math.ceil(billingSessionsTotalCount / BILLING_SESSIONS_PAGE_SIZE)
+  );
+  const billingSessionsClampedPage = Math.min(
+    billingSessionsPage,
+    Math.max(0, billingSessionsTotalPages - 1)
+  );
+
+  useEffect(() => {
+    if (billingSessionsPage !== billingSessionsClampedPage) {
+      setBillingSessionsPage(billingSessionsClampedPage);
+    }
+  }, [billingSessionsPage, billingSessionsClampedPage]);
 
   const toggleSelectAll = (checked: boolean) => {
     const filtered = filteredAppointments;
@@ -422,7 +481,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
         const firstName = nameParts.length > 1 ? nameParts[0] : '';
         const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : manualRecipient.name;
 
-        const newPatient = await window.electronAPI.patients.create({
+        const newPatient = await createPatient({
           firstName: firstName || 'N/A',
           lastName,
           address: manualRecipient.address,
@@ -431,7 +490,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
         });
 
         setCreatedPatientId(newPatient.id!);
-        await onRefreshPatients();
+        await refreshPatientOptions();
         setRecipientMode('patient');
         setSelectedPatientId(newPatient.id!);
         showSuccess(t('patients.createSuccess'));
@@ -454,21 +513,18 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
       return;
     }
 
-    let patient =
-      recipientMode === 'patient' && selectedPatientId
-        ? patients.find(p => p.id === selectedPatientId)
-        : undefined;
+    let patient: Patient | undefined =
+      recipientMode === 'patient' && selectedPatientId != null ? selectedPatient : undefined;
 
     // If manual mode and we have manual recipient info, create or get patient
     if (recipientMode === 'manual' && manualRecipient.name) {
       try {
         // Check if we already created a patient for this manual recipient
         if (createdPatientId) {
-          patient = patients.find(p => p.id === createdPatientId);
-          if (!patient) {
-            // Patient was created but not in current list, fetch it
-            patient = await window.electronAPI.patients.getById(createdPatientId);
-          }
+          patient =
+            selectedPatient?.id === createdPatientId
+              ? selectedPatient
+              : await getPatientById(createdPatientId);
         } else {
           // Create a new patient from manual recipient info
           // Parse name: if it contains a space, split it; otherwise use as lastName
@@ -477,7 +533,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           const lastName =
             nameParts.length > 1 ? nameParts.slice(1).join(' ') : manualRecipient.name;
 
-          const newPatient = await window.electronAPI.patients.create({
+          const newPatient = await createPatient({
             firstName: firstName || 'N/A',
             lastName: lastName,
             address: manualRecipient.address,
@@ -488,8 +544,8 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           setCreatedPatientId(newPatient.id!);
           patient = newPatient;
 
-          // Refresh patients list and switch to patient mode
-          await onRefreshPatients();
+          // Refresh picker page and switch to patient mode
+          await refreshPatientOptions();
           setRecipientMode('patient');
           setSelectedPatientId(newPatient.id!);
 
@@ -500,6 +556,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
         showError(t('patients.saveError'));
         return;
       }
+    }
+
+    if (recipientMode === 'patient' && patient == null && selectedPatientId != null) {
+      patient = await getPatientById(selectedPatientId);
     }
 
     if (recipientMode === 'patient' && !patient) {
@@ -525,7 +585,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     let invoiceIdentifier = previewInvoiceIdentifier;
     if (!invoiceIdentifier) {
       try {
-        invoiceIdentifier = await window.electronAPI.invoices.getNextIdentifier();
+        invoiceIdentifier = await getNextInvoiceIdentifier();
         setPreviewInvoiceIdentifier(invoiceIdentifier);
         console.log(
           'BillingView - Loaded invoice identifier just before PDF generation:',
@@ -541,7 +601,12 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
     // Use the created patient if available, otherwise use manual recipient
     const finalPatientForPDF =
-      patient || (createdPatientId ? patients.find(p => p.id === createdPatientId) : undefined);
+      patient ||
+      (createdPatientId
+        ? selectedPatient?.id === createdPatientId
+          ? selectedPatient
+          : await getPatientById(createdPatientId)
+        : undefined);
 
     const recipientTopInfoSegments = recipientTopInfo.trim()
       ? parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo))
@@ -572,7 +637,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
 
     try {
       console.log('BillingView: Starting PDF generation...');
-      const result = await window.electronAPI.pdf.generate(billingInfo);
+      const result = await generatePdf(billingInfo);
       console.log('BillingView: PDF generation result:', JSON.stringify(result, null, 2));
       console.log('BillingView: Result type:', typeof result);
       console.log('BillingView: Result success:', result?.success);
@@ -601,7 +666,12 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
         }
         // Use the created patient if we're in manual mode and created one
         const finalPatient =
-          patient || (createdPatientId ? patients.find(p => p.id === createdPatientId) : undefined);
+          patient ||
+          (createdPatientId
+            ? selectedPatient?.id === createdPatientId
+              ? selectedPatient
+              : await getPatientById(createdPatientId)
+            : undefined);
 
         const invoiceData = {
           patientId: finalPatient ? finalPatient.id : undefined,
@@ -627,10 +697,9 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           paidAt: allSessionsPaid ? new Date().toISOString() : undefined,
         };
 
-        const saveResult = await window.electronAPI.pdf.save(result.path, invoiceData);
+        const saveResult = await savePdf(result.path, invoiceData);
         if (saveResult.success && !saveResult.cancelled && saveResult.path) {
           showSuccess(t('billing.generateSuccess'), saveResult.path);
-          onRefreshPatients();
           // Reload invoice info to update the billed appointments display
           const patientIdToReload =
             recipientMode === 'patient' ? selectedPatientId : createdPatientId;
@@ -643,7 +712,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
           // Prompt to send invoice by email (only if checkbox is checked)
           if (sendByEmail)
             try {
-              const emailConfig = await window.electronAPI.email.getConfig();
+              const emailConfig = await getEmailConfig();
               if (emailConfig?.connected) {
                 const patientName = finalPatient
                   ? `${finalPatient.firstName} ${finalPatient.lastName}`
@@ -700,51 +769,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
     }
   };
 
-  // Filter patients based on search query. Always keep the selected patient in options so
-  // MUI Autocomplete does not clear the value when the query no longer matches them.
-  const filteredPatients = React.useMemo(() => {
-    const queryRaw = patientSearchQuery.trim();
-    const baseList = !queryRaw
-      ? patients.slice(0, MAX_PATIENT_SELECT_OPTIONS)
-      : (() => {
-          const query = queryRaw.toLowerCase();
-          return patients
-            .filter(patient => {
-              const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-              const phone = patient.phone?.toLowerCase() || '';
-              const email = patient.email?.toLowerCase() || '';
-              const city = patient.city?.toLowerCase() || '';
-              const address = patient.address?.toLowerCase() || '';
-
-              return (
-                fullName.includes(query) ||
-                phone.includes(query) ||
-                email.includes(query) ||
-                city.includes(query) ||
-                address.includes(query)
-              );
-            })
-            .slice(0, MAX_PATIENT_SELECT_OPTIONS);
-        })();
-
-    if (selectedPatientId == null) {
-      return baseList;
-    }
-    const selected = patients.find(p => p.id === selectedPatientId);
-    if (!selected) {
-      return baseList;
-    }
-    if (baseList.some(p => p.id === selectedPatientId)) {
-      return baseList;
-    }
-    return [selected, ...baseList];
-  }, [patients, patientSearchQuery, selectedPatientId]);
-
   const recipientTopInfoPreviewLines = React.useMemo(
     () => parseRecipientTopInfoHtml(sanitizeRecipientTopInfoHtml(recipientTopInfo)),
     [recipientTopInfo]
   );
-  const selectedPatient = patients.find(p => p.id === selectedPatientId);
   const totalAmount = selectedSessions.reduce((sum, s) => sum + s.price, 0);
   const _totalDuration = selectedSessions.reduce((sum, s) => sum + s.duration, 0);
   const sortedSessions = [...selectedSessions].sort(
@@ -818,7 +846,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     placeholder={t('billing.selectPatient')}
                     searchPlaceholder={t('patients.searchPlaceholder')}
                     value={selectedPatientId}
-                    options={filteredPatients.map(p => ({
+                    options={filteredSelectPatients.map(p => ({
                       value: p.id!,
                       label: `${p.firstName} ${p.lastName}`,
                     }))}
@@ -831,7 +859,7 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                     required
                     skipBuiltInOptionFilter
                     emptyMessage={
-                      patients.length === 0
+                      directoryTotalCount === 0 && debouncedSearchQuery === ''
                         ? t('patients.noPatients')
                         : t('patients.noPatientsFound', { query: patientSearchQuery.trim() || '…' })
                     }
@@ -994,6 +1022,14 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                 >
                   {t('billing.appointmentsPeriodTitle')}
                 </Typography>
+                {invoiceLinksTruncated ? (
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ m: 0 }}>
+                    {t('billing.invoiceLinksPartialNote', {
+                      shown: BILLING_INVOICE_LINKS_PAGE_SIZE,
+                      total: invoiceLinksTotalCount,
+                    })}
+                  </Typography>
+                ) : null}
                 {(recipientMode === 'patient' && selectedPatientId) ||
                 (recipientMode === 'manual' && Boolean(manualRecipient.name?.trim())) ? (
                   <Button
@@ -1140,6 +1176,55 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
                   </>
                 )}
               </Box>
+              {(recipientMode === 'patient' ? selectedPatientId : createdPatientId) &&
+              billingSessionsTotalCount > 0 ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 1,
+                    mt: 1,
+                    flexShrink: 0,
+                  }}
+                >
+                  <Typography variant="caption" color="text.secondary">
+                    {t('billing.sessionsPaginationSummary', {
+                      total: billingSessionsTotalCount,
+                      page: billingSessionsClampedPage + 1,
+                      pages: billingSessionsTotalPages,
+                    })}
+                  </Typography>
+                  {billingSessionsTotalPages > 1 ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        color="secondary"
+                        size="small"
+                        onClick={() => setBillingSessionsPage(prev => Math.max(0, prev - 1))}
+                        disabled={billingSessionsClampedPage === 0}
+                      >
+                        {t('appointments.paginationPrev')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        color="secondary"
+                        size="small"
+                        onClick={() =>
+                          setBillingSessionsPage(prev =>
+                            Math.min(billingSessionsTotalPages - 1, prev + 1)
+                          )
+                        }
+                        disabled={billingSessionsClampedPage >= billingSessionsTotalPages - 1}
+                      >
+                        {t('appointments.paginationNext')}
+                      </Button>
+                    </>
+                  ) : null}
+                </Box>
+              ) : null}
               {filteredAppointments.length > 0 &&
               (recipientMode === 'patient'
                 ? selectedPatientId != null
@@ -1489,19 +1574,10 @@ const BillingView: React.FC<BillingViewProps> = ({ patients, onRefreshPatients }
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onSave={handleCreateAppointment}
-        patients={patients}
+        patients={[...optionPatients]}
         defaultPatientId={selectedPatientId || createdPatientId || undefined}
         defaultPatientName={
-          selectedPatient
-            ? `${selectedPatient.firstName} ${selectedPatient.lastName}`
-            : createdPatientId
-              ? (() => {
-                  const createdPatient = patients.find(p => p.id === createdPatientId);
-                  return createdPatient
-                    ? `${createdPatient.firstName} ${createdPatient.lastName}`
-                    : undefined;
-                })()
-              : undefined
+          selectedPatient ? `${selectedPatient.firstName} ${selectedPatient.lastName}` : undefined
         }
       />
 

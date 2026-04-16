@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { deletePatient, listPatientsPage } from '@/application-client/patients-client';
 import { FeatureListPageCard } from '@/components/layout/FeatureListPageCard';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx } from '@/lib/layout-sx';
@@ -23,7 +24,6 @@ const PATIENTS_FOOTER_PAGE_SIZE_WIDTH_PX = 72;
 const MAX_PATIENT_SELECT_OPTIONS = 10;
 
 interface PatientsViewProps {
-  patients?: readonly unknown[];
   onRefresh: () => void;
   onNewPatient: () => void;
   onViewPatient: (id: number) => void;
@@ -31,7 +31,6 @@ interface PatientsViewProps {
 }
 
 const PatientsView: React.FC<PatientsViewProps> = ({
-  patients: _patients,
   onRefresh,
   onNewPatient,
   onViewPatient,
@@ -53,7 +52,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
 
   const loadPatientsPage = React.useCallback(async () => {
     try {
-      const page = await window.electronAPI.patients.listPage({
+      const page = await listPatientsPage({
         searchQuery,
         sortBy,
         page: currentPage,
@@ -101,7 +100,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
   const confirmDeletePatient = async () => {
     if (!confirmDelete) return;
     try {
-      await window.electronAPI.patients.delete(confirmDelete.patientId);
+      await deletePatient(confirmDelete.patientId);
       await onRefresh();
       await loadPatientsPage();
       setConfirmDelete(null);

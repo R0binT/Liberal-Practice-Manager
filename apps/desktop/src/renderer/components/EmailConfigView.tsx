@@ -6,6 +6,21 @@ import Typography from '@mui/material/Typography';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  getCalendarSyncStatus,
+  saveCalendarSyncConfig,
+  syncUpcomingCalendarAppointments,
+} from '@/application-client/calendar-sync-client';
+import {
+  connectEmail,
+  disconnectEmail,
+  getEmailConfig,
+  getEmailTemplates,
+  saveEmailTemplates,
+  setEmailCustomSignature,
+  setEmailUseGmailSignature,
+  testEmail,
+} from '@/application-client/email-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
@@ -46,8 +61,8 @@ const EmailConfigView: React.FC = () => {
 
   const loadEmailConfig = useCallback(async () => {
     try {
-      const config = await window.electronAPI.email.getConfig();
-      const calendarStatus = await window.electronAPI.calendarSync.getStatus();
+      const config = await getEmailConfig();
+      const calendarStatus = await getCalendarSyncStatus();
       if (config) {
         setEmailConnected(config.connected);
         setEmailAddress(config.email || '');
@@ -69,7 +84,7 @@ const EmailConfigView: React.FC = () => {
   const handleUseGmailSignatureChange = async (checked: boolean) => {
     setUseGmailSignatureState(checked);
     try {
-      await window.electronAPI.email.setUseGmailSignature(checked);
+      await setEmailUseGmailSignature(checked);
       showSuccess(t('emailConfig.signatureSettingSaved'));
     } catch (error) {
       console.error('Error saving signature setting:', error);
@@ -81,7 +96,7 @@ const EmailConfigView: React.FC = () => {
   const handleSaveCustomSignature = async () => {
     setIsSavingCustomSignature(true);
     try {
-      await window.electronAPI.email.setCustomSignature(customSignature);
+      await setEmailCustomSignature(customSignature);
       showSuccess(t('emailConfig.signatureSettingSaved'));
     } catch (error) {
       console.error('Error saving custom signature:', error);
@@ -93,7 +108,7 @@ const EmailConfigView: React.FC = () => {
 
   const loadTemplates = useCallback(async () => {
     try {
-      const templates = await window.electronAPI.email.getTemplates();
+      const templates = await getEmailTemplates();
       setInvoiceSubject(
         templates.invoice?.subject ??
           t('email.defaultInvoiceSubject', { identifier: '{{identifier}}' })
@@ -134,7 +149,7 @@ const EmailConfigView: React.FC = () => {
   const handleConnectProvider = async () => {
     setIsConnectingEmail(true);
     try {
-      const result = await window.electronAPI.email.connect({
+      const result = await connectEmail({
         provider: selectedProvider,
         ...(selectedProvider === 'icloud' ||
         selectedProvider === 'yahoo' ||
@@ -163,7 +178,7 @@ const EmailConfigView: React.FC = () => {
 
   const handleDisconnectProvider = async () => {
     try {
-      const result = await window.electronAPI.email.disconnect();
+      const result = await disconnectEmail();
       if (result.success) {
         showSuccess(t('email.disconnectSuccess'));
         setEmailConnected(false);
@@ -180,7 +195,7 @@ const EmailConfigView: React.FC = () => {
   const handleTestEmail = async () => {
     setIsTestingEmail(true);
     try {
-      const result = await window.electronAPI.email.test();
+      const result = await testEmail();
       if (result.success) {
         showSuccess(t('email.testSuccess'));
       } else {
@@ -210,7 +225,7 @@ const EmailConfigView: React.FC = () => {
           body: quoteBody.trim(),
         };
       }
-      await window.electronAPI.email.saveTemplates(templates);
+      await saveEmailTemplates(templates);
       showSuccess(t('emailConfig.templatesSaved'));
     } catch (error) {
       console.error('Error saving templates:', error);
@@ -223,7 +238,7 @@ const EmailConfigView: React.FC = () => {
   const handleSaveCalendarSyncConfig = async () => {
     setIsSavingCalendarConfig(true);
     try {
-      const status = await window.electronAPI.calendarSync.saveConfig({
+      const status = await saveCalendarSyncConfig({
         enabled: calendarSyncEnabled,
         defaultCalendarId: calendarDefaultId.trim() || undefined,
       });
@@ -241,7 +256,7 @@ const EmailConfigView: React.FC = () => {
   const handleSyncUpcomingAppointments = async () => {
     setIsSyncingUpcoming(true);
     try {
-      const result = await window.electronAPI.calendarSync.syncUpcoming();
+      const result = await syncUpcomingCalendarAppointments();
       if (result.success) {
         showSuccess(t('emailConfig.calendarSyncSuccess', { count: result.syncedCount ?? 0 }));
       } else {

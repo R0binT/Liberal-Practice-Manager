@@ -2,7 +2,7 @@
  * Logger utility for consistent logging across the application
  */
 
-import { isApplicationLockedError } from '../services/security/context';
+import { isApplicationLockedError } from '../adapters/security/context';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
