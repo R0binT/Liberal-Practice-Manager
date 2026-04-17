@@ -14,6 +14,8 @@ export type FeatureListPageCardProps = {
   readonly scrollResetDeps?: React.DependencyList;
   readonly hideScrollbar?: boolean;
   readonly cardSx?: SxProps<Theme>;
+  /** Optional stable hook for E2E tests (root list card surface). */
+  readonly dataTestId?: string;
 };
 
 const defaultCardSx: SxProps<Theme> = {
@@ -39,6 +41,7 @@ export const FeatureListPageCard: React.FC<FeatureListPageCardProps> = ({
   scrollResetDeps,
   hideScrollbar = true,
   cardSx,
+  dataTestId,
 }) => {
   const hasToolbar = toolbar != null;
   const [isToolbarFloating, setIsToolbarFloating] = useState(false);
@@ -96,7 +99,7 @@ export const FeatureListPageCard: React.FC<FeatureListPageCardProps> = ({
   ] as SxProps<Theme>;
 
   return (
-    <Box sx={rootSx}>
+    <Box sx={rootSx} data-testid={dataTestId}>
       <Box ref={listScrollRef} onScroll={handleListScroll} sx={scrollSx}>
         {hasToolbar ? (
           <Box

@@ -120,6 +120,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
       paginatedPatients.map(patient => (
         <Box
           key={patient.id}
+          data-testid={patient.id != null ? `patient-row-${patient.id}` : undefined}
           sx={layoutSx.patientItem}
           onClick={() => patient.id && onViewPatient(patient.id)}
           onKeyDown={e => {
@@ -183,6 +184,7 @@ const PatientsView: React.FC<PatientsViewProps> = ({
       }
     >
       <FeatureListPageCard
+        dataTestId="patients-page"
         scrollResetDeps={[searchQuery, sortBy, pageSize]}
         toolbar={
           <>

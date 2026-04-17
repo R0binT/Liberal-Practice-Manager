@@ -207,7 +207,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
         </Button>
       }
     >
-      <div id="patient-detail-content">
+      <div id="patient-detail-content" data-testid="patient-detail-page">
         <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.patientDetailInfo]}>
           <Typography component="h3" sx={pageLayoutSx.patientDetailInfoH3}>
             {patient.firstName} {patient.lastName}
