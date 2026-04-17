@@ -37,6 +37,13 @@ jobs:
 
       - name: Tests
         run: npm run test:ci
+
+      - name: Install Playwright Chromium (CDP client for E2E)
+        run: npx playwright install chromium
+
+      - name: End-to-end tests (Electron)
+        run: npm run test:e2e
+        timeout-minutes: 35
       
       - name: Setup WiX Toolset
         shell: pwsh

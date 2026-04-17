@@ -128,3 +128,7 @@ jest-results.json
 packages/mobile/.expo/
 packages/mobile/dist/
 packages/mobile/web-build/
+
+# Playwright (E2E)
+/playwright-report/
+/test-results/

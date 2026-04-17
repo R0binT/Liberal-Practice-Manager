@@ -63,5 +63,13 @@
       }
     }
   },
-  "ignorePatterns": ["node_modules", "dist", "out", ".vite", "*.config.js", "*.config.ts"]
+  "ignorePatterns": [
+    "node_modules",
+    "dist",
+    "out",
+    ".vite",
+    "*.config.js",
+    "*.config.cjs",
+    "*.config.ts"
+  ]
 }
