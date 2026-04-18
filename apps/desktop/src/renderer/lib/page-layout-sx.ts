@@ -32,7 +32,9 @@ export const pageLayoutSx: Record<string, SystemStyleObject<Theme>> = {
     minWidth: 0,
     flex: 1,
     gap: 4,
-    overflow: { xs: 'visible', lg: 'hidden' },
+    /** Avoid `overflow-y: hidden` at `lg`: it clips tall content so the page shell cannot scroll. */
+    overflowX: 'hidden',
+    overflowY: 'visible',
     gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' },
   },
   billingSelectionSidebar: {
@@ -41,7 +43,8 @@ export const pageLayoutSx: Record<string, SystemStyleObject<Theme>> = {
     minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
-    overflow: { xs: 'visible', lg: 'hidden' },
+    overflowX: 'hidden',
+    overflowY: 'visible',
     p: 3,
     maxHeight: { xs: 'none', lg: '100%' },
   },
