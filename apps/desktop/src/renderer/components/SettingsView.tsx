@@ -120,7 +120,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     commercialAccess,
     CommercialFeatureKey.ADVANCED_SYNC
   );
-  const isCommercialPreviewAllowed = import.meta.env.DEV;
+  const isDevelopmentBuild = import.meta.env.DEV;
+  const isCommercialPreviewAllowed = isDevelopmentBuild;
   const showGeneralSections = mode === 'general';
   const showSecuritySections = mode === 'security';
   const showBackupSections = mode === 'backup';
@@ -1360,6 +1361,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 <Typography component="p" sx={layoutSx.settingsDescription}>
                   {t('settings.sync.disabledDescription')}
                 </Typography>
+                {isDevelopmentBuild ? (
+                  <Typography component="p" sx={layoutSx.settingsDescription}>
+                    {t('settings.sync.disabledDescriptionDevHint')}
+                  </Typography>
+                ) : null}
               </Box>
             )}
 

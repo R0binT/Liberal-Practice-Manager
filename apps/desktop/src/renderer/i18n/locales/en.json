@@ -535,7 +535,8 @@
     "sync": {
       "title": "Synchronization",
       "description": "Configure your sync backend and monitor synchronization status.",
-      "disabledDescription": "Backend synchronization is currently disabled for this build. Set VITE_ENABLE_BACKEND_SYNC=1 to enable it in development builds.",
+      "disabledDescription": "Backend synchronization is currently unavailable in this build.",
+      "disabledDescriptionDev": "Enable VITE_ENABLE_BACKEND_SYNC=1 in your local .env to show sync settings during development.",
       "configured": "Configured",
       "configuredYes": "Yes",
       "configuredNo": "No",

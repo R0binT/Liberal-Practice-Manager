@@ -172,6 +172,59 @@ describe('SyncService', () => {
     }
   });
 
+  it('ignores environment configuration when provider is unsupported', () => {
+    process.env.PRACTICE_MANAGER_SYNC_PROVIDER = 'custom-backend';
+    process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = 'https://env-sync.example.test';
+    process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-device';
+    process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = 'env-token';
+    const store = new InMemoryStore();
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    const status = service.getStatus();
+    expect(status.isConfigured).toBe(false);
+    expect(status.provider).toBe('none');
+  });
+
+  it('ignores environment configuration when required values are missing', () => {
+    process.env.PRACTICE_MANAGER_SYNC_PROVIDER = 'http-backend';
+    process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = 'https://env-sync.example.test';
+    process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-device';
+    const store = new InMemoryStore();
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    const status = service.getStatus();
+    expect(status.isConfigured).toBe(false);
+    expect(status.provider).toBe('none');
+  });
+
+  it('treats whitespace-only environment values as missing', () => {
+    process.env.PRACTICE_MANAGER_SYNC_PROVIDER = '   ';
+    process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = '   ';
+    process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = '   ';
+    process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = '   ';
+    const store = new InMemoryStore();
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    const status = service.getStatus();
+    expect(status.isConfigured).toBe(false);
+    expect(status.provider).toBe('none');
+  });
+
   it('push conflict resolved as accept_remote marks local change synced', async () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
     const service = new SyncService(
