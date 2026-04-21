@@ -16,6 +16,10 @@ const META_SYNC_AUTH_TOKEN = 'sync:authToken';
 const META_SYNC_PROVIDER = 'sync:provider';
 const META_SYNC_LAST_SYNC_AT = 'sync:lastSyncAt';
 const META_SYNC_LAST_ERROR = 'sync:lastError';
+const ENV_SYNC_PROVIDER = 'PRACTICE_MANAGER_SYNC_PROVIDER';
+const ENV_SYNC_ENDPOINT_URL = 'PRACTICE_MANAGER_SYNC_ENDPOINT_URL';
+const ENV_SYNC_DEVICE_ID = 'PRACTICE_MANAGER_SYNC_DEVICE_ID';
+const ENV_SYNC_AUTH_TOKEN = 'PRACTICE_MANAGER_SYNC_AUTH_TOKEN';
 
 interface SyncMetaStore {
   getMetaValue(key: string): string | undefined;
@@ -49,7 +53,16 @@ export class SyncService {
     return decryptText(encryptedToken);
   }
 
-  private getConfigOrUndefined(): SyncConfig | undefined {
+  private readEnvironmentValue(variableName: string): string | undefined {
+    const rawValue = process.env[variableName];
+    if (typeof rawValue !== 'string') {
+      return undefined;
+    }
+    const trimmedValue = rawValue.trim();
+    return trimmedValue.length > 0 ? trimmedValue : undefined;
+  }
+
+  private getStoredConfigOrUndefined(): SyncConfig | undefined {
     const provider = this.metaStore.getMetaValue(META_SYNC_PROVIDER);
     const endpointUrl = this.metaStore.getMetaValue(META_SYNC_ENDPOINT);
     const deviceId = this.metaStore.getMetaValue(META_SYNC_DEVICE_ID);
@@ -65,15 +78,36 @@ export class SyncService {
     };
   }
 
+  private getEnvironmentConfigOrUndefined(): SyncConfig | undefined {
+    const providerValue = this.readEnvironmentValue(ENV_SYNC_PROVIDER) ?? 'http-backend';
+    if (providerValue !== 'http-backend') {
+      return undefined;
+    }
+    const endpointUrl = this.readEnvironmentValue(ENV_SYNC_ENDPOINT_URL);
+    const deviceId = this.readEnvironmentValue(ENV_SYNC_DEVICE_ID);
+    const authToken = this.readEnvironmentValue(ENV_SYNC_AUTH_TOKEN);
+    if (!endpointUrl || !deviceId || !authToken) {
+      return undefined;
+    }
+    return {
+      provider: 'http-backend',
+      endpointUrl,
+      deviceId,
+      authToken,
+    };
+  }
+
+  private getConfigOrUndefined(): SyncConfig | undefined {
+    return this.getStoredConfigOrUndefined() ?? this.getEnvironmentConfigOrUndefined();
+  }
+
   public getStatus(): SyncStatus {
-    const provider = this.metaStore.getMetaValue(META_SYNC_PROVIDER) ?? 'none';
-    const endpointUrl = this.metaStore.getMetaValue(META_SYNC_ENDPOINT);
-    const authToken = this.getAuthToken();
+    const config = this.getConfigOrUndefined();
     const pendingChanges = this.metaStore.getPendingSyncChangesCount();
     const lastError = this.metaStore.getMetaValue(META_SYNC_LAST_ERROR) ?? undefined;
     return {
-      isConfigured: Boolean(endpointUrl && authToken),
-      provider: provider === 'http-backend' ? 'http-backend' : 'none',
+      isConfigured: config != null,
+      provider: config?.provider ?? 'none',
       lastSyncAt: this.metaStore.getMetaValue(META_SYNC_LAST_SYNC_AT) ?? null,
       pendingChanges,
       state: lastError ? 'error' : 'idle',

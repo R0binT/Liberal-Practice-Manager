@@ -70,8 +70,8 @@ interface SettingsViewProps {
 const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = 'general' }) => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
-  // Backend sync is not available yet; hide the whole section until it's ready.
-  const isBackendSyncAvailable = false;
+  // Rollout flag for backend sync settings while Sync 1.0 is progressively delivered.
+  const isBackendSyncAvailable = import.meta.env.VITE_ENABLE_BACKEND_SYNC === '1';
   const [darkMode, setDarkMode] = useState(false);
   const [language, setLanguage] = useState('fr');
   const [idleLockMinutes, setIdleLockMinutes] = useState<SessionIdleLockMinutes>(() =>
@@ -425,7 +425,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   const handleRefreshSyncStatus = useCallback(async () => {
-    if (!canAccessIntegrations) {
+    if (!isBackendSyncAvailable || !canAccessIntegrations) {
       return;
     }
     setIsSyncStatusLoading(true);
@@ -438,13 +438,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     } finally {
       setIsSyncStatusLoading(false);
     }
-  }, [canAccessIntegrations, showError, t]);
+  }, [canAccessIntegrations, isBackendSyncAvailable, showError, t]);
 
   useEffect(() => {
     void handleRefreshSyncStatus();
   }, [handleRefreshSyncStatus]);
 
   const handleSaveSyncConfig = async () => {
+    if (!isBackendSyncAvailable) {
+      return;
+    }
     if (!canAccessIntegrations) {
       showError(t('commercialAccess.lockedDescription'));
       return;
@@ -482,6 +485,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   const handleTriggerSync = async () => {
+    if (!isBackendSyncAvailable) {
+      return;
+    }
     if (!canAccessIntegrations) {
       showError(t('commercialAccess.lockedDescription'));
       return;
@@ -1346,7 +1352,16 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                   </Button>
                 </Box>
               </Box>
-            ) : null}
+            ) : (
+              <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
+                <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
+                  {t('settings.sync.title')}
+                </Typography>
+                <Typography component="p" sx={layoutSx.settingsDescription}>
+                  {t('settings.sync.disabledDescription')}
+                </Typography>
+              </Box>
+            )}
 
             {/* Data Export/Import Section */}
             <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>

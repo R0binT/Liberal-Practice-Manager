@@ -535,6 +535,7 @@
     "sync": {
       "title": "Synchronisation",
       "description": "Configurez votre backend de synchronisation et suivez l'etat de la synchronisation.",
+      "disabledDescription": "La synchronisation backend est desactivee pour ce build. Definissez VITE_ENABLE_BACKEND_SYNC=1 pour activer la section de configuration.",
       "configured": "Configure",
       "configuredYes": "Oui",
       "configuredNo": "Non",

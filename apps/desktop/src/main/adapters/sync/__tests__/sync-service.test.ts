@@ -3,6 +3,14 @@ import { clearMasterKey, setMasterKey } from '../../security/context';
 import { createMasterKey } from '../../security/crypto';
 import { SyncService } from '../sync-service';
 
+const restoreEnvVar = (name: string, value: string | undefined): void => {
+  if (value == null) {
+    delete process.env[name];
+    return;
+  }
+  process.env[name] = value;
+};
+
 class InMemoryStore {
   private readonly meta = new Map<string, string>();
   private readonly changes: SyncChangeRecord[];
@@ -41,6 +49,10 @@ class InMemoryStore {
 
 describe('SyncService', () => {
   beforeEach(() => {
+    delete process.env.PRACTICE_MANAGER_SYNC_PROVIDER;
+    delete process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL;
+    delete process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID;
+    delete process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN;
     setMasterKey(createMasterKey());
   });
 
@@ -80,6 +92,84 @@ describe('SyncService', () => {
     const result = await service.triggerSync();
     expect(result.success).toBe(false);
     expect(result.error).toContain('not configured');
+  });
+
+  it('reads sync configuration from environment when store is empty', async () => {
+    const previousProvider = process.env.PRACTICE_MANAGER_SYNC_PROVIDER;
+    const previousEndpoint = process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL;
+    const previousDeviceId = process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID;
+    const previousToken = process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN;
+    process.env.PRACTICE_MANAGER_SYNC_PROVIDER = 'http-backend';
+    process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = 'https://env-sync.example.test';
+    process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-desktop-01';
+    process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = 'env-token';
+    try {
+      const store = new InMemoryStore();
+      const pullChanges = jest.fn(async () => ({ changes: [] }));
+      const service = new SyncService(
+        store as never,
+        {
+          pushChanges: jest.fn(),
+          pullChanges,
+        } as never
+      );
+      const status = service.getStatus();
+      expect(status.isConfigured).toBe(true);
+      expect(status.provider).toBe('http-backend');
+      const result = await service.triggerSync();
+      expect(result.success).toBe(true);
+      expect(pullChanges).toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpointUrl: 'https://env-sync.example.test',
+          deviceId: 'env-desktop-01',
+          authToken: 'env-token',
+        }),
+        null
+      );
+    } finally {
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_PROVIDER', previousProvider);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_ENDPOINT_URL', previousEndpoint);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_DEVICE_ID', previousDeviceId);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_AUTH_TOKEN', previousToken);
+    }
+  });
+
+  it('prefers saved sync configuration over environment values', async () => {
+    const previousProvider = process.env.PRACTICE_MANAGER_SYNC_PROVIDER;
+    const previousEndpoint = process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL;
+    const previousDeviceId = process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID;
+    const previousToken = process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN;
+    process.env.PRACTICE_MANAGER_SYNC_PROVIDER = 'http-backend';
+    process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = 'https://env-sync.example.test';
+    process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-device';
+    process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = 'env-token';
+    try {
+      const store = new InMemoryStore();
+      const pullChanges = jest.fn(async () => ({ changes: [] }));
+      const service = new SyncService(
+        store as never,
+        {
+          pushChanges: jest.fn(),
+          pullChanges,
+        } as never
+      );
+      service.saveConfig(config);
+      const result = await service.triggerSync();
+      expect(result.success).toBe(true);
+      expect(pullChanges).toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpointUrl: config.endpointUrl,
+          deviceId: config.deviceId,
+          authToken: config.authToken,
+        }),
+        null
+      );
+    } finally {
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_PROVIDER', previousProvider);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_ENDPOINT_URL', previousEndpoint);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_DEVICE_ID', previousDeviceId);
+      restoreEnvVar('PRACTICE_MANAGER_SYNC_AUTH_TOKEN', previousToken);
+    }
   });
 
   it('push conflict resolved as accept_remote marks local change synced', async () => {
