@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "productName": "Liberal Practice Manager",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Desktop billing app for psychologists: patients, appointments, invoices and quotes with PDF generation",
   "main": ".vite/build/main.js",
   "scripts": {
@@ -52,6 +52,7 @@
     "license-server:start": "npm run start -w @practice-manager/license-server",
     "mobile": "npm run start -w @practice-manager/mobile",
     "mobile:android": "npm run android -w @practice-manager/mobile",
+    "mobile:typecheck": "npm run typecheck -w @practice-manager/mobile",
     "rebuild": "npm run rebuild:electron",
     "rebuild:electron": "electron-rebuild -f -w better-sqlite3,keytar",
     "rebuild:node-cli": "npm rebuild better-sqlite3 keytar",
