@@ -11,3 +11,4 @@ export * from './gdpr';
 export * from './pdf';
 export * from './sync';
 export * from './commercial-access';
+export * from './reminders';

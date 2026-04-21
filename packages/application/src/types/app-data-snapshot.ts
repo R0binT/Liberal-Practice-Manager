@@ -4,6 +4,8 @@ import type {
   Patient,
   Practitioner,
   Quote,
+  ReminderDeliveryLogEntry,
+  ReminderRule,
 } from '@practice-manager/shared';
 
 /**
@@ -15,6 +17,8 @@ export type AppDataSnapshot = {
   readonly invoices: readonly Invoice[];
   readonly quotes: readonly Quote[];
   readonly practitioner?: Practitioner;
+  readonly reminderRules: readonly ReminderRule[];
+  readonly reminderDeliveryLog: readonly ReminderDeliveryLogEntry[];
   readonly nextPatientId: number;
   readonly nextSessionId: number;
   readonly nextInvoiceId: number;

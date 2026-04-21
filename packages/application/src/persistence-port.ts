@@ -23,6 +23,12 @@ import type {
   SyncEntityType,
   SyncOperation,
   UpdatePatientInput,
+  CreateReminderRuleInput,
+  DueReminderTask,
+  RecordReminderDeliveryInput,
+  ReminderDeliveryLogEntry,
+  ReminderRule,
+  UpdateReminderRuleInput,
 } from '@practice-manager/shared';
 
 import type { AppDataSnapshot } from './types/app-data-snapshot';
@@ -113,10 +119,7 @@ export interface PersistencePort {
 
   createBillingSession(session: Omit<BillingSession, 'id' | 'createdAt'>): BillingSession;
   getBillingSessionsByPatient(patientId: number): BillingSession[];
-  findBillingSessionByPatientAndDate(
-    patientId: number,
-    date: string
-  ): BillingSession | undefined;
+  findBillingSessionByPatientAndDate(patientId: number, date: string): BillingSession | undefined;
   getBillingSessionById(id: number): (BillingSession & { patient: Patient }) | undefined;
   getAllBillingSessions(): (BillingSession & { patient: Patient })[];
   listBillingSessionsPage(params: BillingSessionListQuery): BillingSessionListPageResult;
@@ -126,6 +129,18 @@ export interface PersistencePort {
     session: Partial<Omit<BillingSession, 'id' | 'createdAt'>>
   ): BillingSession;
   deleteBillingSession(id: number): boolean;
+
+  listReminderRules(): ReminderRule[];
+  createReminderRule(input: CreateReminderRuleInput): ReminderRule;
+  updateReminderRule(id: number, input: UpdateReminderRuleInput): ReminderRule;
+  deleteReminderRule(id: number): boolean;
+  listDueReminderTasks(atIso: string): DueReminderTask[];
+  hasReminderDeliveryLogEntry(
+    appointmentId: number,
+    reminderRuleId: number,
+    scheduledFor: string
+  ): boolean;
+  recordReminderDeliveryLogEntry(input: RecordReminderDeliveryInput): ReminderDeliveryLogEntry;
 
   getPractitioner(): Practitioner | undefined;
   updatePractitioner(practitioner: Partial<Omit<Practitioner, 'id' | 'updatedAt'>>): Practitioner;

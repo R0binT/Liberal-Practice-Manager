@@ -569,6 +569,75 @@ interface CommercialAccessSnapshot {
 declare const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, CommercialFeatureKey>>>;
 
 /**
+ * Reminder domain types
+ */
+declare const ReminderChannel: {
+    readonly EMAIL: "email";
+};
+type ReminderChannel = (typeof ReminderChannel)[keyof typeof ReminderChannel];
+type ReminderTemplateKind = 'generic';
+interface ReminderRule {
+    readonly id?: number;
+    readonly isEnabled: boolean;
+    readonly minutesBeforeAppointment: number;
+    readonly channel: ReminderChannel;
+    readonly templateKind: ReminderTemplateKind;
+    readonly createdAt?: string;
+    readonly updatedAt?: string;
+}
+interface CreateReminderRuleInput {
+    readonly isEnabled: boolean;
+    readonly minutesBeforeAppointment: number;
+    readonly channel: ReminderChannel;
+    readonly templateKind: ReminderTemplateKind;
+}
+interface UpdateReminderRuleInput {
+    readonly isEnabled?: boolean;
+    readonly minutesBeforeAppointment?: number;
+    readonly channel?: ReminderChannel;
+    readonly templateKind?: ReminderTemplateKind;
+}
+type ReminderDeliveryStatus = 'sent' | 'failed';
+interface ReminderDeliveryLogEntry {
+    readonly id?: number;
+    readonly appointmentId: number;
+    readonly reminderRuleId: number;
+    readonly channel: ReminderChannel;
+    readonly recipient: string;
+    readonly scheduledFor: string;
+    readonly sentAt: string;
+    readonly status: ReminderDeliveryStatus;
+    readonly errorMessage?: string;
+    readonly createdAt?: string;
+}
+interface RecordReminderDeliveryInput {
+    readonly appointmentId: number;
+    readonly reminderRuleId: number;
+    readonly channel: ReminderChannel;
+    readonly recipient: string;
+    readonly scheduledFor: string;
+    readonly sentAt: string;
+    readonly status: ReminderDeliveryStatus;
+    readonly errorMessage?: string;
+}
+interface DueReminderTask {
+    readonly appointmentId: number;
+    readonly reminderRuleId: number;
+    readonly channel: ReminderChannel;
+    readonly scheduledFor: string;
+    readonly patientId: number;
+    readonly patientEmail?: string;
+    readonly patientFirstName: string;
+    readonly patientLastName: string;
+    readonly appointmentDate: string;
+}
+interface ReminderProcessingResult {
+    readonly scannedTasks: number;
+    readonly sentCount: number;
+    readonly failedCount: number;
+}
+
+/**
  * Cross-platform constants (Electron main, renderer, mobile).
  */
 /** Minimum length for the in-app password that wraps the encryption master key. */
@@ -579,7 +648,7 @@ declare const MIN_APP_PASSWORD_LENGTH = 10;
  * Platform-specific path logic stays in each app.
  */
 declare const DB_FILENAME = "facturation.db";
-declare const SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS patients (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  first_name TEXT NOT NULL,\n  last_name TEXT NOT NULL,\n  date_of_birth TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  social_security_number TEXT,\n  doctolib_id TEXT,\n  notes TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS billing_sessions (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER NOT NULL,\n  date TEXT NOT NULL,\n  duration INTEGER NOT NULL,\n  price REAL NOT NULL,\n  quantity INTEGER,\n  notes TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  no_show INTEGER DEFAULT 0,\n  cancelled INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL,\n  FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE\n);\n\nCREATE TABLE IF NOT EXISTS practitioner (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  name TEXT,\n  title TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  siret TEXT,\n  adeli TEXT,\n  signature_path TEXT,\n  updated_at TEXT\n);\n\nCREATE TABLE IF NOT EXISTS invoices (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  recipient_top_info_segments TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  period_start TEXT,\n  period_end TEXT,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  invoice_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS quotes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  quote_validity_days INTEGER,\n  payment_conditions TEXT,\n  quote_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS meta (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS audit_log (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  timestamp TEXT NOT NULL,\n  action TEXT NOT NULL,\n  entity_type TEXT NOT NULL,\n  entity_id INTEGER,\n  details TEXT,\n  created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS sync_changes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  entity_type TEXT NOT NULL,\n  entity_id TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  payload TEXT,\n  base_updated_at TEXT,\n  occurred_at TEXT NOT NULL,\n  status TEXT NOT NULL DEFAULT 'pending',\n  attempt_count INTEGER NOT NULL DEFAULT 0,\n  last_error TEXT\n);\n\nCREATE TABLE IF NOT EXISTS calendar_event_mappings (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  appointment_id INTEGER NOT NULL,\n  provider TEXT NOT NULL,\n  remote_event_id TEXT NOT NULL,\n  synced_at TEXT NOT NULL,\n  UNIQUE(appointment_id, provider)\n);\n\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);\nCREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);\nCREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);\nCREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);\nCREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);\nCREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);\nCREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider);\n";
+declare const SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS patients (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  first_name TEXT NOT NULL,\n  last_name TEXT NOT NULL,\n  date_of_birth TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  social_security_number TEXT,\n  doctolib_id TEXT,\n  notes TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS billing_sessions (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER NOT NULL,\n  date TEXT NOT NULL,\n  duration INTEGER NOT NULL,\n  price REAL NOT NULL,\n  quantity INTEGER,\n  notes TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  no_show INTEGER DEFAULT 0,\n  cancelled INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL,\n  FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE\n);\n\nCREATE TABLE IF NOT EXISTS practitioner (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  name TEXT,\n  title TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  siret TEXT,\n  adeli TEXT,\n  signature_path TEXT,\n  updated_at TEXT\n);\n\nCREATE TABLE IF NOT EXISTS invoices (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  recipient_top_info_segments TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  period_start TEXT,\n  period_end TEXT,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  invoice_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS quotes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  sessions TEXT NOT NULL,\n  total_amount REAL NOT NULL,\n  total_duration INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  quote_validity_days INTEGER,\n  payment_conditions TEXT,\n  quote_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS meta (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS audit_log (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  timestamp TEXT NOT NULL,\n  action TEXT NOT NULL,\n  entity_type TEXT NOT NULL,\n  entity_id INTEGER,\n  details TEXT,\n  created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS sync_changes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  entity_type TEXT NOT NULL,\n  entity_id TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  payload TEXT,\n  base_updated_at TEXT,\n  occurred_at TEXT NOT NULL,\n  status TEXT NOT NULL DEFAULT 'pending',\n  attempt_count INTEGER NOT NULL DEFAULT 0,\n  last_error TEXT\n);\n\nCREATE TABLE IF NOT EXISTS calendar_event_mappings (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  appointment_id INTEGER NOT NULL,\n  provider TEXT NOT NULL,\n  remote_event_id TEXT NOT NULL,\n  synced_at TEXT NOT NULL,\n  UNIQUE(appointment_id, provider)\n);\n\nCREATE TABLE IF NOT EXISTS reminder_rules (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  is_enabled INTEGER NOT NULL DEFAULT 1,\n  minutes_before_appointment INTEGER NOT NULL,\n  channel TEXT NOT NULL,\n  template_kind TEXT NOT NULL DEFAULT 'generic',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS reminder_delivery_log (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  appointment_id INTEGER NOT NULL,\n  reminder_rule_id INTEGER NOT NULL,\n  channel TEXT NOT NULL,\n  recipient TEXT NOT NULL,\n  scheduled_for TEXT NOT NULL,\n  sent_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  error_message TEXT,\n  created_at TEXT NOT NULL,\n  UNIQUE(appointment_id, reminder_rule_id, scheduled_for)\n);\n\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);\nCREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);\nCREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);\nCREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);\nCREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);\nCREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);\nCREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider);\nCREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment);\nCREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);\n";
 declare const SCHEMA_MIGRATIONS: string[];
 
-export { type ApiResponse, type AuditAction, type AuditEntityType, type AuditLogEntry, type AuditLogFilters, type BillingInfo, type BillingSession, type BillingSessionListPageResult, type BillingSessionListQuery, type BillingSessionWithPatient, type CalendarProvider, type CalendarSyncConfig, type CalendarSyncResult, type CalendarSyncStatus, type CommercialAccessSnapshot, CommercialFeatureKey, CommercialPaymentModel, CommercialTier, type ConnectEmailInput, type CreateBillingSessionInput, type CreateInvoiceInput, type CreatePatientInput, type CreateQuoteInput, DB_FILENAME, DEFAULT_RECIPIENT_DISPLAY_FIELDS, DEFAULT_RETENTION_SETTINGS, type DpiaData, type EmailAuthType, type EmailConfigStatus, type EmailConnectionConfig, type EmailProvider, type EmailResult, type EmailTemplates, type FileOperationResult, type ImportResult, type Invoice, type InvoiceListPageResult, type InvoiceListQuery, MIN_APP_PASSWORD_LENGTH, type ManualRecipientInfo, type MissingAppointmentFromImport, type MonthlyRevenueListPageResult, type MonthlyRevenueListQuery, type MonthlyRevenueMonthSummary, type MonthlyRevenueMonthTotals, type MonthlyRevenuePatientSummary, type PDFGenerationResult, type Patient, type PatientDataExport, type PatientImportMatch, type PatientListPageResult, type PatientListQuery, type PatientListSortBy, PaymentMethod, PaymentStatus, type Practitioner, type PractitionerInfo, type Quote, type QuoteListPageResult, type QuoteListQuery, type RecipientDisplayFields, type RecipientTopInfoSegment, type RemoteSyncChange, type RetentionPreview, type RetentionSettings, type RopaActivity, type RopaData, SCHEMA_MIGRATIONS, SCHEMA_SQL, type SendEmailInput, type SyncChangeRecord, type SyncConfig, type SyncEntityType, type SyncOperation, type SyncProvider, type SyncStatus, type TriggerSyncResult, type UpdateBillingSessionInput, type UpdateInvoiceInput, type UpdatePatientInput, type UpdatePractitionerInput, type UpdateQuoteInput, VIEW_FEATURE_REQUIREMENTS, ViewName };
+export { type ApiResponse, type AuditAction, type AuditEntityType, type AuditLogEntry, type AuditLogFilters, type BillingInfo, type BillingSession, type BillingSessionListPageResult, type BillingSessionListQuery, type BillingSessionWithPatient, type CalendarProvider, type CalendarSyncConfig, type CalendarSyncResult, type CalendarSyncStatus, type CommercialAccessSnapshot, CommercialFeatureKey, CommercialPaymentModel, CommercialTier, type ConnectEmailInput, type CreateBillingSessionInput, type CreateInvoiceInput, type CreatePatientInput, type CreateQuoteInput, type CreateReminderRuleInput, DB_FILENAME, DEFAULT_RECIPIENT_DISPLAY_FIELDS, DEFAULT_RETENTION_SETTINGS, type DpiaData, type DueReminderTask, type EmailAuthType, type EmailConfigStatus, type EmailConnectionConfig, type EmailProvider, type EmailResult, type EmailTemplates, type FileOperationResult, type ImportResult, type Invoice, type InvoiceListPageResult, type InvoiceListQuery, MIN_APP_PASSWORD_LENGTH, type ManualRecipientInfo, type MissingAppointmentFromImport, type MonthlyRevenueListPageResult, type MonthlyRevenueListQuery, type MonthlyRevenueMonthSummary, type MonthlyRevenueMonthTotals, type MonthlyRevenuePatientSummary, type PDFGenerationResult, type Patient, type PatientDataExport, type PatientImportMatch, type PatientListPageResult, type PatientListQuery, type PatientListSortBy, PaymentMethod, PaymentStatus, type Practitioner, type PractitionerInfo, type Quote, type QuoteListPageResult, type QuoteListQuery, type RecipientDisplayFields, type RecipientTopInfoSegment, type RecordReminderDeliveryInput, ReminderChannel, type ReminderDeliveryLogEntry, type ReminderDeliveryStatus, type ReminderProcessingResult, type ReminderRule, type ReminderTemplateKind, type RemoteSyncChange, type RetentionPreview, type RetentionSettings, type RopaActivity, type RopaData, SCHEMA_MIGRATIONS, SCHEMA_SQL, type SendEmailInput, type SyncChangeRecord, type SyncConfig, type SyncEntityType, type SyncOperation, type SyncProvider, type SyncStatus, type TriggerSyncResult, type UpdateBillingSessionInput, type UpdateInvoiceInput, type UpdatePatientInput, type UpdatePractitionerInput, type UpdateQuoteInput, type UpdateReminderRuleInput, VIEW_FEATURE_REQUIREMENTS, ViewName };

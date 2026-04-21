@@ -11,6 +11,8 @@ describe('DataBackupUseCases', () => {
       billingSessions: [],
       invoices: [],
       quotes: [],
+      reminderRules: [],
+      reminderDeliveryLog: [],
       nextPatientId: 1,
       nextSessionId: 1,
       nextInvoiceId: 1,

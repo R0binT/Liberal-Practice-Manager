@@ -43,6 +43,13 @@ import {
   type SyncEntityType,
   type SyncOperation,
   type UpdatePatientInput,
+  type CreateReminderRuleInput,
+  type DueReminderTask,
+  ReminderChannel,
+  type ReminderDeliveryLogEntry,
+  type ReminderRule,
+  type RecordReminderDeliveryInput,
+  type UpdateReminderRuleInput,
 } from '@practice-manager/shared';
 import { openDatabaseSync, type SQLiteBindValue, type SQLiteDatabase } from 'expo-sqlite';
 
@@ -441,6 +448,28 @@ export class MobileSqlitePersistence implements PersistencePort {
         no_show INTEGER DEFAULT 0,
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS reminder_rules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        is_enabled INTEGER NOT NULL DEFAULT 1,
+        minutes_before_appointment INTEGER NOT NULL,
+        channel TEXT NOT NULL,
+        template_kind TEXT NOT NULL DEFAULT 'generic',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        appointment_id INTEGER NOT NULL,
+        reminder_rule_id INTEGER NOT NULL,
+        channel TEXT NOT NULL,
+        recipient TEXT NOT NULL,
+        scheduled_for TEXT NOT NULL,
+        sent_at TEXT NOT NULL,
+        status TEXT NOT NULL,
+        error_message TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+      );
       CREATE TABLE IF NOT EXISTS practitioner (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         name TEXT,
@@ -492,6 +521,8 @@ export class MobileSqlitePersistence implements PersistencePort {
       CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
       CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
       CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
+      CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment);
+      CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);
     `);
     this.applyInvoiceQuoteColumnMigrations();
   }
@@ -519,6 +550,44 @@ export class MobileSqlitePersistence implements PersistencePort {
         db.execSync('ALTER TABLE billing_sessions ADD COLUMN no_show INTEGER DEFAULT 0');
       } catch {
         /* column may already exist on race */
+      }
+    }
+    const reminderRuleCols = db.getAllSync<{ name: string }>('PRAGMA table_info(reminder_rules)');
+    if (reminderRuleCols.length === 0) {
+      try {
+        db.execSync(`CREATE TABLE IF NOT EXISTS reminder_rules (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          is_enabled INTEGER NOT NULL DEFAULT 1,
+          minutes_before_appointment INTEGER NOT NULL,
+          channel TEXT NOT NULL,
+          template_kind TEXT NOT NULL DEFAULT 'generic',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`);
+      } catch {
+        /* table may already exist on race */
+      }
+    }
+    const reminderLogCols = db.getAllSync<{ name: string }>(
+      'PRAGMA table_info(reminder_delivery_log)'
+    );
+    if (reminderLogCols.length === 0) {
+      try {
+        db.execSync(`CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          appointment_id INTEGER NOT NULL,
+          reminder_rule_id INTEGER NOT NULL,
+          channel TEXT NOT NULL,
+          recipient TEXT NOT NULL,
+          scheduled_for TEXT NOT NULL,
+          sent_at TEXT NOT NULL,
+          status TEXT NOT NULL,
+          error_message TEXT,
+          created_at TEXT NOT NULL,
+          UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+        )`);
+      } catch {
+        /* table may already exist on race */
       }
     }
     const quoteCols = db.getAllSync<{ name: string }>('PRAGMA table_info(quotes)');
@@ -584,6 +653,10 @@ export class MobileSqlitePersistence implements PersistencePort {
       createdTo: '',
     });
     const practitioner = this.getPractitioner();
+    const reminderRules = this.listReminderRules();
+    const reminderDeliveryRows = this.getDb().getAllSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_delivery_log ORDER BY datetime(created_at) DESC'
+    );
     const nextPatientId = Math.max(1, ...patients.map(patient => patient.id ?? 0)) + 1;
     const nextSessionId = Math.max(1, ...billingSessions.map(session => session.id ?? 0)) + 1;
     const nextInvoiceId = Math.max(1, ...invoices.map(invoice => invoice.id ?? 0)) + 1;
@@ -594,6 +667,19 @@ export class MobileSqlitePersistence implements PersistencePort {
       invoices,
       quotes,
       practitioner,
+      reminderRules,
+      reminderDeliveryLog: reminderDeliveryRows.map(row => ({
+        id: row.id as number,
+        appointmentId: row.appointment_id as number,
+        reminderRuleId: row.reminder_rule_id as number,
+        channel: row.channel as ReminderChannel,
+        recipient: String(row.recipient ?? ''),
+        scheduledFor: String(row.scheduled_for ?? ''),
+        sentAt: String(row.sent_at ?? ''),
+        status: row.status as 'sent' | 'failed',
+        errorMessage: (row.error_message as string) ?? undefined,
+        createdAt: String(row.created_at ?? ''),
+      })),
       nextPatientId,
       nextSessionId,
       nextInvoiceId,
@@ -614,6 +700,8 @@ export class MobileSqlitePersistence implements PersistencePort {
       db.runSync('DELETE FROM quotes');
       db.runSync('DELETE FROM billing_sessions');
       db.runSync('DELETE FROM practitioner');
+      db.runSync('DELETE FROM reminder_delivery_log');
+      db.runSync('DELETE FROM reminder_rules');
       db.runSync('DELETE FROM patients');
       db.runSync('DELETE FROM meta');
 
@@ -758,6 +846,40 @@ export class MobileSqlitePersistence implements PersistencePort {
         );
       }
 
+      for (const rule of data.reminderRules ?? []) {
+        db.runSync(
+          `INSERT INTO reminder_rules (id, is_enabled, minutes_before_appointment, channel, template_kind, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            rule.id ?? null,
+            rule.isEnabled ? 1 : 0,
+            rule.minutesBeforeAppointment,
+            rule.channel,
+            rule.templateKind,
+            rule.createdAt ?? new Date().toISOString(),
+            rule.updatedAt ?? new Date().toISOString(),
+          ]
+        );
+      }
+
+      for (const entry of data.reminderDeliveryLog ?? []) {
+        db.runSync(
+          `INSERT INTO reminder_delivery_log (appointment_id, reminder_rule_id, channel, recipient, scheduled_for, sent_at, status, error_message, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            entry.appointmentId,
+            entry.reminderRuleId,
+            entry.channel,
+            entry.recipient,
+            entry.scheduledFor,
+            entry.sentAt,
+            entry.status,
+            entry.errorMessage ?? null,
+            entry.createdAt ?? new Date().toISOString(),
+          ]
+        );
+      }
+
       this.setMetaValue('invoiceCountersByYear', JSON.stringify(data.invoiceCountersByYear ?? {}));
       this.setMetaValue('quoteCountersByYear', JSON.stringify(data.quoteCountersByYear ?? {}));
 
@@ -808,6 +930,202 @@ export class MobileSqlitePersistence implements PersistencePort {
 
   public setMetaValue(key: string, value: string): void {
     this.getDb().runSync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [key, value]);
+  }
+
+  public listReminderRules(): ReminderRule[] {
+    const rows = this.getDb().getAllSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_rules ORDER BY minutes_before_appointment DESC, id ASC'
+    );
+    return rows.map(row => ({
+      id: row.id as number,
+      isEnabled: Number(row.is_enabled) === 1,
+      minutesBeforeAppointment: Number(row.minutes_before_appointment ?? 0),
+      channel: row.channel as ReminderChannel,
+      templateKind: (row.template_kind as 'generic') ?? 'generic',
+      createdAt: String(row.created_at ?? ''),
+      updatedAt: String(row.updated_at ?? ''),
+    }));
+  }
+
+  public createReminderRule(input: CreateReminderRuleInput): ReminderRule {
+    const now = new Date().toISOString();
+    const result = this.getDb().runSync(
+      `INSERT INTO reminder_rules (is_enabled, minutes_before_appointment, channel, template_kind, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        input.isEnabled ? 1 : 0,
+        input.minutesBeforeAppointment,
+        input.channel,
+        input.templateKind,
+        now,
+        now,
+      ]
+    );
+    const id = Number(result.lastInsertRowId);
+    const row = this.getDb().getFirstSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_rules WHERE id = ?',
+      id
+    );
+    if (!row) {
+      throw new Error('Failed to create reminder rule');
+    }
+    return {
+      id: row.id as number,
+      isEnabled: Number(row.is_enabled) === 1,
+      minutesBeforeAppointment: Number(row.minutes_before_appointment ?? 0),
+      channel: row.channel as ReminderChannel,
+      templateKind: (row.template_kind as 'generic') ?? 'generic',
+      createdAt: String(row.created_at ?? ''),
+      updatedAt: String(row.updated_at ?? ''),
+    };
+  }
+
+  public updateReminderRule(id: number, input: UpdateReminderRuleInput): ReminderRule {
+    const existing = this.getDb().getFirstSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_rules WHERE id = ?',
+      id
+    );
+    if (!existing) {
+      throw new Error(`Reminder rule with id ${id} not found`);
+    }
+    const now = new Date().toISOString();
+    const next = {
+      isEnabled: input.isEnabled ?? Number(existing.is_enabled) === 1,
+      minutesBeforeAppointment:
+        input.minutesBeforeAppointment ?? Number(existing.minutes_before_appointment ?? 0),
+      channel: input.channel ?? (existing.channel as ReminderChannel),
+      templateKind: input.templateKind ?? (existing.template_kind as 'generic') ?? 'generic',
+    };
+    this.getDb().runSync(
+      `UPDATE reminder_rules
+       SET is_enabled = ?, minutes_before_appointment = ?, channel = ?, template_kind = ?, updated_at = ?
+       WHERE id = ?`,
+      [
+        next.isEnabled ? 1 : 0,
+        next.minutesBeforeAppointment,
+        next.channel,
+        next.templateKind,
+        now,
+        id,
+      ]
+    );
+    const row = this.getDb().getFirstSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_rules WHERE id = ?',
+      id
+    );
+    if (!row) {
+      throw new Error(`Reminder rule with id ${id} not found after update`);
+    }
+    return {
+      id: row.id as number,
+      isEnabled: Number(row.is_enabled) === 1,
+      minutesBeforeAppointment: Number(row.minutes_before_appointment ?? 0),
+      channel: row.channel as ReminderChannel,
+      templateKind: (row.template_kind as 'generic') ?? 'generic',
+      createdAt: String(row.created_at ?? ''),
+      updatedAt: String(row.updated_at ?? ''),
+    };
+  }
+
+  public deleteReminderRule(id: number): boolean {
+    const result = this.getDb().runSync('DELETE FROM reminder_rules WHERE id = ?', id);
+    return (result.changes ?? 0) > 0;
+  }
+
+  public listDueReminderTasks(atIso: string): DueReminderTask[] {
+    const rows = this.getDb().getAllSync<Record<string, unknown>>(
+      `SELECT
+         s.id AS appointment_id,
+         rr.id AS reminder_rule_id,
+         rr.channel AS channel,
+         datetime(s.date, '-' || rr.minutes_before_appointment || ' minutes') AS scheduled_for,
+         s.patient_id AS patient_id,
+         p.email AS patient_email,
+         p.first_name AS patient_first_name,
+         p.last_name AS patient_last_name,
+         s.date AS appointment_date
+       FROM billing_sessions s
+       JOIN reminder_rules rr ON rr.is_enabled = 1
+       JOIN patients p ON p.id = s.patient_id
+       WHERE COALESCE(s.cancelled, 0) != 1
+         AND COALESCE(s.no_show, 0) != 1
+         AND datetime(s.date, '-' || rr.minutes_before_appointment || ' minutes') <= datetime(?)
+         AND datetime(s.date) >= datetime(?)`,
+      atIso,
+      atIso
+    );
+
+    return rows
+      .map(row => ({
+        appointmentId: Number(row.appointment_id),
+        reminderRuleId: Number(row.reminder_rule_id),
+        channel: row.channel as ReminderChannel,
+        scheduledFor: new Date(`${String(row.scheduled_for)}Z`).toISOString(),
+        patientId: Number(row.patient_id),
+        patientEmail: String(row.patient_email ?? ''),
+        patientFirstName: String(row.patient_first_name ?? ''),
+        patientLastName: String(row.patient_last_name ?? ''),
+        appointmentDate: String(row.appointment_date ?? ''),
+      }))
+      .filter(task => task.patientEmail.trim().length > 0);
+  }
+
+  public hasReminderDeliveryLogEntry(
+    appointmentId: number,
+    reminderRuleId: number,
+    scheduledFor: string
+  ): boolean {
+    const row = this.getDb().getFirstSync<Record<string, unknown>>(
+      `SELECT id FROM reminder_delivery_log
+       WHERE appointment_id = ? AND reminder_rule_id = ? AND scheduled_for = ?
+       LIMIT 1`,
+      appointmentId,
+      reminderRuleId,
+      scheduledFor
+    );
+    return row != null;
+  }
+
+  public recordReminderDeliveryLogEntry(
+    input: RecordReminderDeliveryInput
+  ): ReminderDeliveryLogEntry {
+    const createdAt = new Date().toISOString();
+    const result = this.getDb().runSync(
+      `INSERT OR REPLACE INTO reminder_delivery_log (
+         appointment_id, reminder_rule_id, channel, recipient, scheduled_for, sent_at, status, error_message, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        input.appointmentId,
+        input.reminderRuleId,
+        input.channel,
+        input.recipient,
+        input.scheduledFor,
+        input.sentAt,
+        input.status,
+        input.errorMessage ?? null,
+        createdAt,
+      ]
+    );
+    const id = Number(result.lastInsertRowId);
+    const row = this.getDb().getFirstSync<Record<string, unknown>>(
+      'SELECT * FROM reminder_delivery_log WHERE id = ?',
+      id
+    );
+    if (!row) {
+      throw new Error('Failed to write reminder delivery log entry');
+    }
+    return {
+      id: row.id as number,
+      appointmentId: Number(row.appointment_id),
+      reminderRuleId: Number(row.reminder_rule_id),
+      channel: row.channel as ReminderChannel,
+      recipient: String(row.recipient ?? ''),
+      scheduledFor: String(row.scheduled_for ?? ''),
+      sentAt: String(row.sent_at ?? ''),
+      status: row.status as 'sent' | 'failed',
+      errorMessage: (row.error_message as string) ?? undefined,
+      createdAt: String(row.created_at ?? ''),
+    };
   }
 
   public hasMeaningfulUserDataBeforeSecurityInit(): boolean {

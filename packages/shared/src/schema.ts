@@ -126,6 +126,30 @@ CREATE TABLE IF NOT EXISTS calendar_event_mappings (
   UNIQUE(appointment_id, provider)
 );
 
+CREATE TABLE IF NOT EXISTS reminder_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  is_enabled INTEGER NOT NULL DEFAULT 1,
+  minutes_before_appointment INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  template_kind TEXT NOT NULL DEFAULT 'generic',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  appointment_id INTEGER NOT NULL,
+  reminder_rule_id INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  scheduled_for TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error_message TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+);
+
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);
 CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
@@ -134,6 +158,8 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);
 CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider);
+CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment);
+CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);
 `;
 
 export const SCHEMA_MIGRATIONS: string[] = [
@@ -163,4 +189,28 @@ export const SCHEMA_MIGRATIONS: string[] = [
     UNIQUE(appointment_id, provider)
   )`,
   `CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider)`,
+  `CREATE TABLE IF NOT EXISTS reminder_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    minutes_before_appointment INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    template_kind TEXT NOT NULL DEFAULT 'generic',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    appointment_id INTEGER NOT NULL,
+    reminder_rule_id INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    scheduled_for TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    error_message TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment)`,
+  `CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for)`,
 ];

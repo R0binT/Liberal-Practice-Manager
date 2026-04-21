@@ -127,6 +127,10 @@ export const IPC_CHANNELS = {
   GDPR_GET_ROPA: 'gdpr:getRopa',
   GDPR_SAVE_ROPA: 'gdpr:saveRopa',
 
+  // Reminders
+  REMINDERS_LIST_RULES: 'reminders:listRules',
+  REMINDERS_PROCESS_DUE: 'reminders:processDue',
+
   // Sync
   SYNC_GET_STATUS: 'sync:getStatus',
   SYNC_SAVE_CONFIG: 'sync:saveConfig',
