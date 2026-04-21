@@ -56,6 +56,9 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
     attachmentPath?: string;
     attachmentName?: string;
     patientId?: number;
+    patientDisplayName?: string;
+    documentType?: 'invoice';
+    documentIdentifier?: string;
   }>({ to: '', subject: '', body: '' });
 
   const handleOpenEmailModal = async () => {
@@ -92,6 +95,9 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         ? `${invoice.invoiceIdentifier}.pdf`
         : `facture-${invoice.patientName || 'document'}.pdf`,
       patientId: invoice.patientId ?? undefined,
+      patientDisplayName: fullName || undefined,
+      documentType: 'invoice',
+      documentIdentifier: invoice.invoiceIdentifier || undefined,
     });
     setShowEmailModal(true);
   };
@@ -443,6 +449,9 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         attachmentPath={emailModalDefaults.attachmentPath}
         attachmentName={emailModalDefaults.attachmentName}
         patientId={emailModalDefaults.patientId}
+        patientDisplayName={emailModalDefaults.patientDisplayName}
+        documentType={emailModalDefaults.documentType}
+        documentIdentifier={emailModalDefaults.documentIdentifier}
       />
       <EditAppointmentModal
         appointment={viewingAppointment}

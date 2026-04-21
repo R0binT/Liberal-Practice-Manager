@@ -206,6 +206,9 @@ const BillingView: React.FC = () => {
     attachmentPath: string;
     attachmentName: string;
     patientId?: number;
+    patientDisplayName?: string;
+    documentType?: 'invoice';
+    documentIdentifier?: string;
   } | null>(null);
   const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
   const canAccessIntegrations = commercialAccess.entitledFeatures.includes(
@@ -745,6 +748,9 @@ const BillingView: React.FC = () => {
                     recipientMode === 'patient'
                       ? (selectedPatientId ?? createdPatientId ?? undefined)
                       : undefined,
+                  patientDisplayName: patientName,
+                  documentType: 'invoice',
+                  documentIdentifier: vars.identifier || undefined,
                 });
                 setShowEmailModal(true);
               }
@@ -1594,6 +1600,9 @@ const BillingView: React.FC = () => {
           attachmentPath={emailModalDefaults.attachmentPath}
           attachmentName={emailModalDefaults.attachmentName}
           patientId={emailModalDefaults.patientId}
+          patientDisplayName={emailModalDefaults.patientDisplayName}
+          documentType={emailModalDefaults.documentType}
+          documentIdentifier={emailModalDefaults.documentIdentifier}
         />
       )}
     </FeaturePageLayout>

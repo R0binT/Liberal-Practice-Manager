@@ -33,6 +33,12 @@ export interface SendEmailInput {
   attachmentPath?: string;
   attachmentName?: string;
   patientId?: number;
+  patientDisplayName?: string;
+  documentType?: 'invoice' | 'quote';
+  documentIdentifier?: string;
+  fromName?: string;
+  replyTo?: string;
+  strictCompatibilityMode?: boolean;
 }
 
 export interface EmailResult {

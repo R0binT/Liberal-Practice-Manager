@@ -23,6 +23,39 @@ class EmailService {
   private currentEmail: string | null = null;
   private currentProvider: EmailProvider | null = null;
 
+  private formatFromAddress(fromName: string | undefined, email: string): string {
+    const trimmedName = fromName?.trim();
+    if (!trimmedName) {
+      return email;
+    }
+    const escapedName = trimmedName.replace(/"/g, '\\"');
+    return `"${escapedName}" <${email}>`;
+  }
+
+  private createMessageId(senderEmail: string): string {
+    const domain = senderEmail.split('@')[1] || 'localhost';
+    const randomPart = Math.random().toString(36).slice(2, 10);
+    return `<${Date.now()}.${randomPart}@${domain}>`;
+  }
+
+  private isStrictRecipientDomain(to: string): boolean {
+    const strictDomains = ['neuf.fr', 'sfr.fr'];
+    const recipients = to
+      .split(',')
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+    return recipients.some(recipient => {
+      const atIndex = recipient.lastIndexOf('@');
+      if (atIndex < 0) {
+        return false;
+      }
+      const domain = recipient.slice(atIndex + 1);
+      return strictDomains.some(
+        strictDomain => domain === strictDomain || domain.endsWith(`.${strictDomain}`)
+      );
+    });
+  }
+
   /**
    * Configure the transporter with OAuth2 credentials.
    */
@@ -157,12 +190,18 @@ class EmailService {
     }
 
     try {
+      const useStrictCompatibility =
+        input.strictCompatibilityMode === true || this.isStrictRecipientDomain(input.to);
       const mailOptions: nodemailer.SendMailOptions = {
-        from: this.currentEmail,
+        from: this.formatFromAddress(input.fromName, this.currentEmail),
         to: input.to,
         subject: input.subject,
         text: input.body,
-        ...(input.html && { html: input.html }),
+        replyTo: input.replyTo?.trim() || this.currentEmail,
+        date: new Date(),
+        messageId: this.createMessageId(this.currentEmail),
+        ...(input.html && !useStrictCompatibility ? { html: input.html } : {}),
+        ...(useStrictCompatibility ? { xMailer: false } : {}),
       };
 
       // Attach PDF if provided
@@ -172,6 +211,7 @@ class EmailService {
           {
             filename,
             path: input.attachmentPath,
+            contentType: 'application/pdf',
           },
         ];
       }

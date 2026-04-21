@@ -79,6 +79,9 @@ const QuotesView: React.FC = () => {
     attachmentPath: string;
     attachmentName: string;
     patientId?: number;
+    patientDisplayName?: string;
+    documentType?: 'quote';
+    documentIdentifier?: string;
   } | null>(null);
   const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
   const canAccessIntegrations = commercialAccess.entitledFeatures.includes(
@@ -307,6 +310,9 @@ const QuotesView: React.FC = () => {
                   attachmentName: pdfFileName,
                   patientId:
                     recipientMode === 'patient' ? (selectedPatientId ?? undefined) : undefined,
+                  patientDisplayName: patientName,
+                  documentType: 'quote',
+                  documentIdentifier: vars.identifier || undefined,
                 });
                 setShowEmailModal(true);
               }
@@ -917,6 +923,9 @@ const QuotesView: React.FC = () => {
           attachmentPath={emailModalDefaults.attachmentPath}
           attachmentName={emailModalDefaults.attachmentName}
           patientId={emailModalDefaults.patientId}
+          patientDisplayName={emailModalDefaults.patientDisplayName}
+          documentType={emailModalDefaults.documentType}
+          documentIdentifier={emailModalDefaults.documentIdentifier}
         />
       )}
     </FeaturePageLayout>

@@ -24,6 +24,12 @@ interface EmailComposeModalProps {
   attachmentName?: string;
   /** When patient had no email, save the address we send to in the patient record */
   patientId?: number;
+  /** Patient display name used for transactional personalization */
+  patientDisplayName?: string;
+  /** Document kind used for deliverability-friendly context */
+  documentType?: 'invoice' | 'quote';
+  /** Invoice/quote identifier shown in the email */
+  documentIdentifier?: string;
 }
 
 const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
@@ -35,6 +41,9 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
   attachmentPath,
   attachmentName,
   patientId,
+  patientDisplayName,
+  documentType,
+  documentIdentifier,
 }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
@@ -81,6 +90,9 @@ const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
         attachmentPath,
         attachmentName,
         patientId: !defaultTo && patientId ? patientId : undefined,
+        patientDisplayName,
+        documentType,
+        documentIdentifier,
       });
 
       if (result.success) {

@@ -69,6 +69,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
     attachmentPath?: string;
     attachmentName?: string;
     patientId?: number;
+    patientDisplayName?: string;
+    documentType?: 'quote';
+    documentIdentifier?: string;
   }>({ to: '', subject: '', body: '' });
 
   const handleOpenEmailModal = async () => {
@@ -105,6 +108,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
         ? `${viewingQuote.quoteIdentifier}.pdf`
         : `devis-${viewingQuote.patientName || 'document'}.pdf`,
       patientId: viewingQuote.patientId ?? undefined,
+      patientDisplayName: fullName || undefined,
+      documentType: 'quote',
+      documentIdentifier: viewingQuote.quoteIdentifier || undefined,
     });
     setShowEmailModal(true);
   };
@@ -871,6 +877,9 @@ const QuotesHistoryView: React.FC<QuotesHistoryViewProps> = ({ onViewPatient }) 
           attachmentPath={emailModalDefaults.attachmentPath}
           attachmentName={emailModalDefaults.attachmentName}
           patientId={emailModalDefaults.patientId}
+          patientDisplayName={emailModalDefaults.patientDisplayName}
+          documentType={emailModalDefaults.documentType}
+          documentIdentifier={emailModalDefaults.documentIdentifier}
         />
       )}
     </FeaturePageLayout>

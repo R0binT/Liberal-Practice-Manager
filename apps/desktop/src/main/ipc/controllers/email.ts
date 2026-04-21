@@ -10,6 +10,61 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const NON_FILENAME_CHARS = /[<>:"/\\|?*]/g;
+const MULTIPLE_SPACES = /\s+/g;
+
+function sanitizeFileNamePart(text: string): string {
+  return text
+    .replace(NON_FILENAME_CHARS, ' ')
+    .replace(MULTIPLE_SPACES, ' ')
+    .trim()
+    .replace(/\s/g, '-')
+    .slice(0, 64);
+}
+
+function ensureAttachmentName(
+  attachmentName: string | undefined,
+  documentType: 'invoice' | 'quote' | undefined,
+  documentIdentifier: string | undefined,
+  patientDisplayName: string | undefined
+): string | undefined {
+  if (!attachmentName?.trim()) {
+    return undefined;
+  }
+  const safeIdentifier = sanitizeFileNamePart(documentIdentifier ?? '');
+  const safePatient = sanitizeFileNamePart(patientDisplayName ?? '');
+  if (!documentType || !safeIdentifier) {
+    return attachmentName;
+  }
+  const prefix = documentType === 'invoice' ? 'invoice' : 'quote';
+  const suffix = safePatient ? `-${safePatient}` : '';
+  return `${prefix}-${safeIdentifier}${suffix}.pdf`;
+}
+
+function appendDeliverabilityContext(
+  body: string,
+  context: {
+    readonly documentType?: 'invoice' | 'quote';
+    readonly documentIdentifier?: string;
+    readonly patientDisplayName?: string;
+  }
+): string {
+  const lines: string[] = [];
+  if (context.documentType && context.documentIdentifier) {
+    const referenceLabel = context.documentType === 'invoice' ? 'Invoice' : 'Quote';
+    lines.push(`Reference: ${referenceLabel} ${context.documentIdentifier}`);
+  }
+  if (context.patientDisplayName) {
+    lines.push(`Patient: ${context.patientDisplayName}`);
+  }
+  lines.push(`Generated on: ${new Date().toLocaleDateString('fr-FR')}`);
+  const contextBlock = lines.join('\n');
+  if (!contextBlock.trim()) {
+    return body.trim();
+  }
+  return `${body.trim()}\n\n---\n${contextBlock}`;
+}
+
 import type {
   ConnectEmailInput,
   EmailConnectionConfig,
@@ -252,6 +307,32 @@ export function registerEmailHandlers(): void {
       }
       const config = mapDbConfigToConnectionConfig(persistence.getEmailOAuth2Config());
       let finalInput: SendEmailInput = input;
+      const practitionerName = persistence.getPractitioner()?.name?.trim();
+      const patientFromId = input.patientId
+        ? persistence.getPatientById(input.patientId)
+        : undefined;
+      const resolvedPatientName =
+        input.patientDisplayName?.trim() ||
+        (patientFromId ? `${patientFromId.firstName} ${patientFromId.lastName}`.trim() : undefined);
+      const enrichedBody = appendDeliverabilityContext(input.body, {
+        documentType: input.documentType,
+        documentIdentifier: input.documentIdentifier,
+        patientDisplayName: resolvedPatientName,
+      });
+      const normalizedAttachmentName = ensureAttachmentName(
+        input.attachmentName,
+        input.documentType,
+        input.documentIdentifier,
+        resolvedPatientName
+      );
+      finalInput = {
+        ...input,
+        body: enrichedBody,
+        attachmentName: normalizedAttachmentName ?? input.attachmentName,
+        patientDisplayName: resolvedPatientName,
+        fromName: input.fromName?.trim() || practitionerName || undefined,
+        replyTo: input.replyTo?.trim() || config?.email,
+      };
 
       const { useGmailSignature, customSignaturePlain } =
         emailPreferencesUseCases.getSignatureSettings();
@@ -274,17 +355,22 @@ export function registerEmailHandlers(): void {
             .replace(/&gt;/g, '>')
             .replace(/&quot;/g, '"');
           finalInput = {
-            ...input,
-            body: `${input.body.trim()}\n\n\n${textSignature}`,
-            html: `<div style="white-space: pre-wrap">${escapeHtml(input.body)}</div><div style="margin-top: 1.5em">${signature}</div>`,
+            ...finalInput,
+            body: `${finalInput.body.trim()}\n\n\n${textSignature}`,
+            html: `<div style="white-space: pre-wrap">${escapeHtml(finalInput.body)}</div><div style="margin-top: 1.5em">${signature}</div>`,
           };
         }
       } else if (customSignature) {
         const safeSignature = escapeHtml(customSignature).replace(/\n/g, '<br>');
         finalInput = {
-          ...input,
-          body: `${input.body.trim()}\n\n\n${customSignature}`,
-          html: `<div style="white-space: pre-wrap">${escapeHtml(input.body)}</div><div style="margin-top: 1.5em; white-space: pre-wrap">${safeSignature}</div>`,
+          ...finalInput,
+          body: `${finalInput.body.trim()}\n\n\n${customSignature}`,
+          html: `<div style="white-space: pre-wrap">${escapeHtml(finalInput.body)}</div><div style="margin-top: 1.5em; white-space: pre-wrap">${safeSignature}</div>`,
+        };
+      } else if (!finalInput.html) {
+        finalInput = {
+          ...finalInput,
+          html: `<div style="white-space: pre-wrap">${escapeHtml(finalInput.body)}</div>`,
         };
       }
 
