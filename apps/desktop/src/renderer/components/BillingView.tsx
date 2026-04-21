@@ -444,7 +444,7 @@ const BillingView: React.FC = () => {
   };
 
   const filteredAppointments = React.useMemo((): BillingSession[] => {
-    return allAppointments.filter(appointment => !appointment.cancelled);
+    return allAppointments.filter(appointment => !appointment.cancelled && !appointment.noShow);
   }, [allAppointments]);
 
   const billingSessionsTotalPages = Math.max(
@@ -1136,6 +1136,7 @@ const BillingView: React.FC = () => {
                                 <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                               )}
                               {!appointment.cancelled &&
+                                !appointment.noShow &&
                                 appointment.paymentStatus === PaymentStatus.PAID && (
                                   <Badge variant="paid">{t('invoices.paid')}</Badge>
                                 )}

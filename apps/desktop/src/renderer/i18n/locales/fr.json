@@ -220,6 +220,7 @@
     "noAppointmentsFiltered": "Aucun rendez-vous trouvé avec ces filtres",
     "calendarPartialResults": "Affichage des {{shown}} rendez-vous les plus récents sur cette période ({{total}} correspondent aux filtres). Utilisez la vue liste ou affinez les filtres pour parcourir tout.",
     "cancelled": "Annulé",
+    "noShow": "Absence non honorée",
     "calendarPrev": "Précédent",
     "calendarNext": "Suivant",
     "calendarToday": "Aujourd'hui",

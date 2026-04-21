@@ -245,10 +245,7 @@ const nullableText = (value: unknown): string | undefined => {
 
 const rowToInvoice = (row: Record<string, unknown>): Invoice => {
   const manualRecipient = row.manual_recipient
-    ? safeJsonParse<ManualRecipientInfo | undefined>(
-        row.manual_recipient as string,
-        undefined
-      )
+    ? safeJsonParse<ManualRecipientInfo | undefined>(row.manual_recipient as string, undefined)
     : undefined;
   const recipientTopInfoSegments = row.recipient_top_info_segments
     ? safeJsonParse<RecipientTopInfoSegment[][] | undefined>(
@@ -295,6 +292,7 @@ const rowToBillingSession = (row: Record<string, unknown>): BillingSession => ({
   paymentMethod: nullableText(row.payment_method) as PaymentMethod | undefined,
   paidAt: nullableText(row.paid_at),
   cancelled: Number(row.cancelled) === 1,
+  noShow: Number(row.no_show) === 1,
   createdAt: String(row.created_at ?? ''),
 });
 
@@ -327,10 +325,7 @@ const rowToPractitioner = (row: Record<string, unknown>): Practitioner => ({
 
 const rowToQuote = (row: Record<string, unknown>): Quote => {
   const manualRecipient = row.manual_recipient
-    ? safeJsonParse<ManualRecipientInfo | undefined>(
-        row.manual_recipient as string,
-        undefined
-      )
+    ? safeJsonParse<ManualRecipientInfo | undefined>(row.manual_recipient as string, undefined)
     : undefined;
   const recipientDisplayFields = row.recipient_display_fields
     ? safeJsonParse<RecipientDisplayFields | undefined>(
@@ -357,14 +352,14 @@ const rowToQuote = (row: Record<string, unknown>): Quote => {
 };
 
 const toVariadicBinds = (params: readonly unknown[]): SQLiteBindValue[] =>
-  params.map((param) => param as SQLiteBindValue);
+  params.map(param => param as SQLiteBindValue);
 
 const quotePatientNamesFromPage = (quotes: readonly Quote[]): string[] =>
   Array.from(
     new Set(
       quotes
-        .map((quote) => (quote.patientName || quote.manualRecipient?.name || '').trim())
-        .filter((name) => name.length > 0)
+        .map(quote => (quote.patientName || quote.manualRecipient?.name || '').trim())
+        .filter(name => name.length > 0)
     )
   )
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
@@ -443,6 +438,7 @@ export class MobileSqlitePersistence implements PersistencePort {
         payment_method TEXT,
         paid_at TEXT,
         cancelled INTEGER DEFAULT 0,
+        no_show INTEGER DEFAULT 0,
         created_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS practitioner (
@@ -506,7 +502,7 @@ export class MobileSqlitePersistence implements PersistencePort {
   private applyInvoiceQuoteColumnMigrations(): void {
     const db = this.getDb();
     const invoiceCols = db.getAllSync<{ name: string }>('PRAGMA table_info(invoices)');
-    const hasInvoiceRecipientDf = invoiceCols.some((c) => c.name === 'recipient_display_fields');
+    const hasInvoiceRecipientDf = invoiceCols.some(c => c.name === 'recipient_display_fields');
     if (!hasInvoiceRecipientDf) {
       try {
         db.execSync('ALTER TABLE invoices ADD COLUMN recipient_display_fields TEXT');
@@ -514,8 +510,19 @@ export class MobileSqlitePersistence implements PersistencePort {
         /* column may already exist on race */
       }
     }
+    const billingSessionCols = db.getAllSync<{ name: string }>(
+      'PRAGMA table_info(billing_sessions)'
+    );
+    const hasNoShowColumn = billingSessionCols.some(c => c.name === 'no_show');
+    if (!hasNoShowColumn) {
+      try {
+        db.execSync('ALTER TABLE billing_sessions ADD COLUMN no_show INTEGER DEFAULT 0');
+      } catch {
+        /* column may already exist on race */
+      }
+    }
     const quoteCols = db.getAllSync<{ name: string }>('PRAGMA table_info(quotes)');
-    const hasQuoteRecipientDf = quoteCols.some((c) => c.name === 'recipient_display_fields');
+    const hasQuoteRecipientDf = quoteCols.some(c => c.name === 'recipient_display_fields');
     if (!hasQuoteRecipientDf) {
       try {
         db.execSync('ALTER TABLE quotes ADD COLUMN recipient_display_fields TEXT');
@@ -557,30 +564,30 @@ export class MobileSqlitePersistence implements PersistencePort {
   public async migrateSensitiveDataToEncrypted(): Promise<void> {}
 
   public exportData(): AppDataSnapshot {
-    const patients = collectAllPatients((params) => this.listPatientsPage(params), {
+    const patients = collectAllPatients(params => this.listPatientsPage(params), {
       searchQuery: '',
       sortBy: 'lastname-asc',
     });
     const billingJoined = collectAllBillingSessionsWithPatient(
-      (params) => this.listBillingSessionsPage(params),
+      params => this.listBillingSessionsPage(params),
       { patientNameQuery: '', dateFrom: '', dateTo: '' }
     );
     const billingSessions = billingJoined.map(({ patient: _ignored, ...session }) => session);
-    const invoices = collectAllInvoices((params) => this.listInvoicesPage(params), {
+    const invoices = collectAllInvoices(params => this.listInvoicesPage(params), {
       patientNameQuery: '',
       createdFrom: '',
       createdTo: '',
     });
-    const quotes = collectAllQuotes((params) => this.listQuotesPage(params), {
+    const quotes = collectAllQuotes(params => this.listQuotesPage(params), {
       patientNameQuery: '',
       createdFrom: '',
       createdTo: '',
     });
     const practitioner = this.getPractitioner();
-    const nextPatientId = Math.max(1, ...patients.map((patient) => patient.id ?? 0)) + 1;
-    const nextSessionId = Math.max(1, ...billingSessions.map((session) => session.id ?? 0)) + 1;
-    const nextInvoiceId = Math.max(1, ...invoices.map((invoice) => invoice.id ?? 0)) + 1;
-    const nextQuoteId = Math.max(1, ...quotes.map((quote) => quote.id ?? 0)) + 1;
+    const nextPatientId = Math.max(1, ...patients.map(patient => patient.id ?? 0)) + 1;
+    const nextSessionId = Math.max(1, ...billingSessions.map(session => session.id ?? 0)) + 1;
+    const nextInvoiceId = Math.max(1, ...invoices.map(invoice => invoice.id ?? 0)) + 1;
+    const nextQuoteId = Math.max(1, ...quotes.map(quote => quote.id ?? 0)) + 1;
     return {
       patients,
       billingSessions,
@@ -669,8 +676,8 @@ export class MobileSqlitePersistence implements PersistencePort {
         }
         db.runSync(
           `INSERT INTO billing_sessions (
-            id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             session.id,
             session.patientId,
@@ -683,6 +690,7 @@ export class MobileSqlitePersistence implements PersistencePort {
             session.paymentMethod ?? null,
             session.paidAt ?? null,
             session.cancelled === true ? 1 : 0,
+            session.noShow === true ? 1 : 0,
             session.createdAt ?? new Date().toISOString(),
           ]
         );
@@ -753,18 +761,25 @@ export class MobileSqlitePersistence implements PersistencePort {
       this.setMetaValue('invoiceCountersByYear', JSON.stringify(data.invoiceCountersByYear ?? {}));
       this.setMetaValue('quoteCountersByYear', JSON.stringify(data.quoteCountersByYear ?? {}));
 
-      const maxPatient = db.getFirstSync<{ m: number }>('SELECT COALESCE(MAX(id), 0) as m FROM patients');
+      const maxPatient = db.getFirstSync<{ m: number }>(
+        'SELECT COALESCE(MAX(id), 0) as m FROM patients'
+      );
       const maxSession = db.getFirstSync<{ m: number }>(
         'SELECT COALESCE(MAX(id), 0) as m FROM billing_sessions'
       );
-      const maxInvoice = db.getFirstSync<{ m: number }>('SELECT COALESCE(MAX(id), 0) as m FROM invoices');
-      const maxQuote = db.getFirstSync<{ m: number }>('SELECT COALESCE(MAX(id), 0) as m FROM quotes');
+      const maxInvoice = db.getFirstSync<{ m: number }>(
+        'SELECT COALESCE(MAX(id), 0) as m FROM invoices'
+      );
+      const maxQuote = db.getFirstSync<{ m: number }>(
+        'SELECT COALESCE(MAX(id), 0) as m FROM quotes'
+      );
       db.runSync("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('patients', ?)", [
         maxPatient?.m ?? 0,
       ]);
-      db.runSync("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('billing_sessions', ?)", [
-        maxSession?.m ?? 0,
-      ]);
+      db.runSync(
+        "INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('billing_sessions', ?)",
+        [maxSession?.m ?? 0]
+      );
       db.runSync("INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('invoices', ?)", [
         maxInvoice?.m ?? 0,
       ]);
@@ -796,9 +811,7 @@ export class MobileSqlitePersistence implements PersistencePort {
   }
 
   public hasMeaningfulUserDataBeforeSecurityInit(): boolean {
-    const row = this.getDb().getFirstSync<{ c: number }>(
-      'SELECT COUNT(*) as c FROM patients'
-    );
+    const row = this.getDb().getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM patients');
     return (row?.c ?? 0) > 0;
   }
 
@@ -1037,7 +1050,10 @@ export class MobileSqlitePersistence implements PersistencePort {
     for (const row of rows) {
       try {
         const nextSessions = anonymizeSessionsJsonPayload(row.sessions);
-        this.getDb().runSync('UPDATE invoices SET sessions = ? WHERE id = ?', [nextSessions, row.id]);
+        this.getDb().runSync('UPDATE invoices SET sessions = ? WHERE id = ?', [
+          nextSessions,
+          row.id,
+        ]);
       } catch (error) {
         console.error(`[GDPR] Failed to anonymize invoice sessions for invoice ${row.id}:`, error);
       }
@@ -1064,7 +1080,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       'SELECT saved_path FROM invoices WHERE patient_id = ? AND saved_path IS NOT NULL',
       patientId
     );
-    return rows.map((r) => r.saved_path);
+    return rows.map(r => r.saved_path);
   }
 
   public getQuoteSavedPathsByPatient(patientId: number): string[] {
@@ -1072,7 +1088,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       'SELECT saved_path FROM quotes WHERE patient_id = ? AND saved_path IS NOT NULL',
       patientId
     );
-    return rows.map((r) => r.saved_path);
+    return rows.map(r => r.saved_path);
   }
 
   public getExpiredPatientIds(_retentionMonths: number): number[] {
@@ -1099,8 +1115,8 @@ export class MobileSqlitePersistence implements PersistencePort {
     const now = new Date().toISOString();
     const result = this.getDb().runSync(
       `INSERT INTO billing_sessions (
-        patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         session.patientId,
         session.date,
@@ -1112,6 +1128,7 @@ export class MobileSqlitePersistence implements PersistencePort {
         session.paymentMethod ?? null,
         session.paidAt ?? null,
         session.cancelled === true ? 1 : 0,
+        session.noShow === true ? 1 : 0,
         now,
       ]
     );
@@ -1124,7 +1141,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       'SELECT * FROM billing_sessions WHERE patient_id = ? ORDER BY date DESC',
       patientId
     );
-    return rows.map((row) => rowToBillingSession(row));
+    return rows.map(row => rowToBillingSession(row));
   }
 
   public findBillingSessionByPatientAndDate(
@@ -1137,7 +1154,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       'SELECT * FROM billing_sessions WHERE patient_id = ?',
       patientId
     );
-    const found = rows.find((row) => {
+    const found = rows.find(row => {
       const sessionDate = new Date(row.date as string);
       return Math.abs(sessionDate.getTime() - targetDate.getTime()) <= toleranceMs;
     });
@@ -1162,7 +1179,7 @@ export class MobileSqlitePersistence implements PersistencePort {
        JOIN patients p ON s.patient_id = p.id
        ORDER BY s.date DESC`
     );
-    return rows.map((row) => mapJoinedBillingRowToSessionWithPatient(row));
+    return rows.map(row => mapJoinedBillingRowToSessionWithPatient(row));
   }
 
   public listBillingSessionsPage(params: BillingSessionListQuery): BillingSessionListPageResult {
@@ -1214,7 +1231,7 @@ export class MobileSqlitePersistence implements PersistencePort {
         pageSize,
         offset
       );
-      const sessions = rows.map((row) => mapJoinedBillingRowToSessionWithPatient(row));
+      const sessions = rows.map(row => mapJoinedBillingRowToSessionWithPatient(row));
       return { sessions, totalCount };
     }
     const rows = this.getDb().getAllSync<Record<string, unknown>>(
@@ -1225,8 +1242,8 @@ export class MobileSqlitePersistence implements PersistencePort {
        ORDER BY datetime(s.date) DESC`,
       ...toVariadicBinds(values)
     );
-    const decrypted = rows.map((row) => mapJoinedBillingRowToSessionWithPatient(row));
-    const filtered = decrypted.filter((entry) =>
+    const decrypted = rows.map(row => mapJoinedBillingRowToSessionWithPatient(row));
+    const filtered = decrypted.filter(entry =>
       `${entry.patient.firstName} ${entry.patient.lastName}`.toLowerCase().includes(nameQ)
     );
     const totalCount = filtered.length;
@@ -1239,7 +1256,7 @@ export class MobileSqlitePersistence implements PersistencePort {
     const offset = page * pageSize;
     const patientNameQuery = params.patientNameQuery.trim().toLowerCase();
     const monthFilterKey = params.monthFilterKey.trim();
-    const whereParts: string[] = ['COALESCE(s.cancelled, 0) != 1'];
+    const whereParts: string[] = ['COALESCE(s.cancelled, 0) != 1', 'COALESCE(s.no_show, 0) != 1'];
     const values: unknown[] = [];
     if (monthFilterKey.length > 0) {
       whereParts.push("strftime('%Y-%m', s.date) = ?");
@@ -1267,7 +1284,7 @@ export class MobileSqlitePersistence implements PersistencePort {
     const filteredRows =
       patientNameQuery.length === 0
         ? rows
-        : rows.filter((row) => {
+        : rows.filter(row => {
             const fullName =
               `${String(row.p_first_name ?? '')} ${String(row.p_last_name ?? '')}`.toLowerCase();
             return fullName.includes(patientNameQuery);
@@ -1289,7 +1306,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       }
     >();
     const patientNameSet = new Set<string>();
-    filteredRows.forEach((row) => {
+    filteredRows.forEach(row => {
       const date = new Date(row.date);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       const patientName = `${String(row.p_first_name ?? '')} ${String(row.p_last_name ?? '')}`;
@@ -1320,7 +1337,7 @@ export class MobileSqlitePersistence implements PersistencePort {
       const startOfToday = new Date();
       startOfToday.setHours(0, 0, 0, 0);
       let totalPast = 0;
-      filteredRows.forEach((row) => {
+      filteredRows.forEach(row => {
         const date = new Date(row.date);
         const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         if (monthKey === mostRecentMonthKey && date < startOfToday) {
@@ -1332,7 +1349,7 @@ export class MobileSqlitePersistence implements PersistencePort {
         monthEntry.totalPastAmount = totalPast;
       }
     }
-    const monthTotals = sortedMonthKeys.map((monthKey) => {
+    const monthTotals = sortedMonthKeys.map(monthKey => {
       const monthEntry = monthMap.get(monthKey)!;
       return {
         monthKey,
@@ -1342,11 +1359,11 @@ export class MobileSqlitePersistence implements PersistencePort {
       };
     });
     const pagedMonthKeys = sortedMonthKeys.slice(offset, offset + pageSize);
-    const months: MonthlyRevenueMonthSummary[] = pagedMonthKeys.map((monthKey) => {
+    const months: MonthlyRevenueMonthSummary[] = pagedMonthKeys.map(monthKey => {
       const monthEntry = monthMap.get(monthKey)!;
-      const patients: MonthlyRevenuePatientSummary[] = Array.from(monthEntry.patientMap.values()).sort(
-        (a, b) => a.patientName.localeCompare(b.patientName)
-      );
+      const patients: MonthlyRevenuePatientSummary[] = Array.from(
+        monthEntry.patientMap.values()
+      ).sort((a, b) => a.patientName.localeCompare(b.patientName));
       return {
         monthKey,
         total: monthEntry.total,
@@ -1385,7 +1402,7 @@ export class MobileSqlitePersistence implements PersistencePort {
     this.getDb().runSync(
       `UPDATE billing_sessions SET
         patient_id = ?, date = ?, duration = ?, price = ?, quantity = ?, notes = ?,
-        payment_status = ?, payment_method = ?, paid_at = ?, cancelled = ?, created_at = ?
+        payment_status = ?, payment_method = ?, paid_at = ?, cancelled = ?, no_show = ?, created_at = ?
       WHERE id = ?`,
       [
         updated.patientId,
@@ -1398,6 +1415,7 @@ export class MobileSqlitePersistence implements PersistencePort {
         updated.paymentMethod ?? null,
         updated.paidAt ?? null,
         updated.cancelled === true ? 1 : 0,
+        updated.noShow === true ? 1 : 0,
         createdAtForRow,
         id,
       ]
@@ -1415,10 +1433,12 @@ export class MobileSqlitePersistence implements PersistencePort {
     updatedSessions: BillingSession[]
   ): void {
     const { totalAmount, totalDuration } = invoiceTotalsFromSessions(updatedSessions);
-    const nonCancelledSessions = updatedSessions.filter((s) => s.cancelled !== true);
+    const nonCancelledSessions = updatedSessions.filter(
+      s => s.cancelled !== true && s.noShow !== true
+    );
     const allPaid =
       nonCancelledSessions.length > 0 &&
-      nonCancelledSessions.every((s) => s.paymentStatus === PaymentStatus.PAID);
+      nonCancelledSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
     let paymentStatus = String(inv.payment_status ?? '');
     let paymentMethod: string | null =
       inv.payment_method == null ? null : String(inv.payment_method);
@@ -1426,7 +1446,7 @@ export class MobileSqlitePersistence implements PersistencePort {
     if (allPaid && paymentStatus !== PaymentStatus.PAID) {
       paymentStatus = PaymentStatus.PAID;
       paidAt = new Date().toISOString();
-      const methods = nonCancelledSessions.map((s) => s.paymentMethod).filter(Boolean);
+      const methods = nonCancelledSessions.map(s => s.paymentMethod).filter(Boolean);
       if (methods.length > 0 && new Set(methods).size === 1) {
         paymentMethod = methods[0] as string;
       }
@@ -1458,10 +1478,10 @@ export class MobileSqlitePersistence implements PersistencePort {
     const invoices = this.getDb().getAllSync<Record<string, unknown>>('SELECT * FROM invoices');
     for (const inv of invoices) {
       const sessions = parseSessionsColumn(inv.sessions);
-      if (!sessions.some((s) => s.id === sessionId)) {
+      if (!sessions.some(s => s.id === sessionId)) {
         continue;
       }
-      const updatedSessions = sessions.map((s) => {
+      const updatedSessions = sessions.map(s => {
         if (s.id === sessionId) {
           const row = this.getDb().getFirstSync<Record<string, unknown>>(
             'SELECT * FROM billing_sessions WHERE id = ?',
@@ -1493,10 +1513,10 @@ export class MobileSqlitePersistence implements PersistencePort {
     const quotes = this.getDb().getAllSync<Record<string, unknown>>('SELECT * FROM quotes');
     for (const quote of quotes) {
       const sessions = parseSessionsColumn(quote.sessions);
-      if (!sessions.some((s) => s.id === sessionId)) {
+      if (!sessions.some(s => s.id === sessionId)) {
         continue;
       }
-      const updatedSessions = sessions.map((s) => {
+      const updatedSessions = sessions.map(s => {
         if (s.id === sessionId) {
           const row = this.getDb().getFirstSync<Record<string, unknown>>(
             'SELECT * FROM billing_sessions WHERE id = ?',
@@ -1518,19 +1538,19 @@ export class MobileSqlitePersistence implements PersistencePort {
     const invoices = this.getDb().getAllSync<Record<string, unknown>>('SELECT * FROM invoices');
     for (const inv of invoices) {
       const sessions = parseSessionsColumn(inv.sessions);
-      if (!sessions.some((s) => s.id === deletedSessionId)) {
+      if (!sessions.some(s => s.id === deletedSessionId)) {
         continue;
       }
-      const updatedSessions = sessions.filter((s) => s.id !== deletedSessionId);
+      const updatedSessions = sessions.filter(s => s.id !== deletedSessionId);
       this.syncInvoicePaymentAfterSessionsChange(inv, updatedSessions);
     }
     const quotes = this.getDb().getAllSync<Record<string, unknown>>('SELECT * FROM quotes');
     for (const quote of quotes) {
       const sessions = parseSessionsColumn(quote.sessions);
-      if (!sessions.some((s) => s.id === deletedSessionId)) {
+      if (!sessions.some(s => s.id === deletedSessionId)) {
         continue;
       }
-      const updatedSessions = sessions.filter((s) => s.id !== deletedSessionId);
+      const updatedSessions = sessions.filter(s => s.id !== deletedSessionId);
       this.syncQuoteRowSessionsAndTotals(quote, updatedSessions);
     }
   }
@@ -1628,14 +1648,14 @@ export class MobileSqlitePersistence implements PersistencePort {
         pageSize,
         offset
       );
-      return { invoices: rows.map((row) => rowToInvoice(row)), totalCount };
+      return { invoices: rows.map(row => rowToInvoice(row)), totalCount };
     }
     const rows = this.getDb().getAllSync<Record<string, unknown>>(
       `SELECT * FROM invoices WHERE ${whereSql} ORDER BY datetime(created_at) DESC`,
       ...toVariadicBinds(values)
     );
-    const decrypted = rows.map((row) => rowToInvoice(row));
-    const filtered = decrypted.filter((invoice) => {
+    const decrypted = rows.map(row => rowToInvoice(row));
+    const filtered = decrypted.filter(invoice => {
       const displayName = (
         invoice.patientName ||
         invoice.manualRecipient?.name ||
@@ -1716,20 +1736,16 @@ export class MobileSqlitePersistence implements PersistencePort {
         pageSize,
         offset
       );
-      const quotes = rows.map((row) => rowToQuote(row));
+      const quotes = rows.map(row => rowToQuote(row));
       return { quotes, totalCount, patientNames: quotePatientNamesFromPage(quotes) };
     }
     const rows = this.getDb().getAllSync<Record<string, unknown>>(
       `SELECT * FROM quotes WHERE ${whereSql} ORDER BY datetime(created_at) DESC`,
       ...toVariadicBinds(values)
     );
-    const decrypted = rows.map((row) => rowToQuote(row));
-    const filtered = decrypted.filter((quote) => {
-      const displayName = (
-        quote.patientName ||
-        quote.manualRecipient?.name ||
-        ''
-      ).toLowerCase();
+    const decrypted = rows.map(row => rowToQuote(row));
+    const filtered = decrypted.filter(quote => {
+      const displayName = (quote.patientName || quote.manualRecipient?.name || '').toLowerCase();
       return displayName.includes(nameQuery);
     });
     const totalCount = filtered.length;
@@ -1768,13 +1784,13 @@ export class MobileSqlitePersistence implements PersistencePort {
     const rows = this.getDb().getAllSync<Record<string, unknown>>(
       'SELECT * FROM invoices ORDER BY datetime(created_at) DESC'
     );
-    return rows.map((row) => rowToInvoice(row));
+    return rows.map(row => rowToInvoice(row));
   }
 
   public getAllQuotes(): Quote[] {
     const rows = this.getDb().getAllSync<Record<string, unknown>>(
       'SELECT * FROM quotes ORDER BY datetime(created_at) DESC'
     );
-    return rows.map((row) => rowToQuote(row));
+    return rows.map(row => rowToQuote(row));
   }
 }

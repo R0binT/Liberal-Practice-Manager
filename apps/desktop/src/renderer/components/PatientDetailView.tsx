@@ -287,6 +287,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                   day: 'numeric',
                 });
                 const isCancelled = appointment.cancelled === true;
+                const isNoShow = appointment.noShow === true;
                 return (
                   <Box
                     key={appointment.id}
@@ -307,6 +308,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                         {isCancelled && (
                           <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                         )}
+                        {isNoShow && <Badge variant="unpaid">{t('appointments.noShow')}</Badge>}
                       </Box>
                       <Box sx={pageLayoutSx.appointmentDetails}>
                         {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}

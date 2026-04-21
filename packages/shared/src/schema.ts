@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS billing_sessions (
   payment_status TEXT,
   payment_method TEXT,
   paid_at TEXT,
+  no_show INTEGER DEFAULT 0,
   cancelled INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
@@ -139,6 +140,7 @@ export const SCHEMA_MIGRATIONS: string[] = [
   `ALTER TABLE patients ADD COLUMN consent_given_at TEXT`,
   `ALTER TABLE invoices ADD COLUMN recipient_display_fields TEXT`,
   `ALTER TABLE quotes ADD COLUMN recipient_display_fields TEXT`,
+  `ALTER TABLE billing_sessions ADD COLUMN no_show INTEGER DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS sync_changes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     entity_type TEXT NOT NULL,

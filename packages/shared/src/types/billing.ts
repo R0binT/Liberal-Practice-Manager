@@ -34,6 +34,7 @@ export interface BillingSession {
   paymentMethod?: PaymentMethod;
   paidAt?: string;
   cancelled?: boolean;
+  noShow?: boolean;
 }
 
 export interface BillingSessionWithPatient extends BillingSession {
