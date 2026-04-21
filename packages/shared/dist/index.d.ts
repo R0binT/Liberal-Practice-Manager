@@ -365,6 +365,12 @@ interface SendEmailInput {
     attachmentPath?: string;
     attachmentName?: string;
     patientId?: number;
+    patientDisplayName?: string;
+    documentType?: 'invoice' | 'quote';
+    documentIdentifier?: string;
+    fromName?: string;
+    replyTo?: string;
+    strictCompatibilityMode?: boolean;
 }
 interface EmailResult {
     success: boolean;
@@ -507,6 +513,7 @@ interface RemoteSyncChange {
 interface SyncStatus {
     readonly isConfigured: boolean;
     readonly provider: SyncProvider;
+    readonly configSource: 'none' | 'stored' | 'env';
     readonly lastSyncAt: string | null;
     readonly pendingChanges: number;
     readonly state: 'idle' | 'syncing' | 'error';

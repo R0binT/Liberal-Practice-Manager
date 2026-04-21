@@ -21,6 +21,8 @@ const ENV_SYNC_ENDPOINT_URL = 'PRACTICE_MANAGER_SYNC_ENDPOINT_URL';
 const ENV_SYNC_DEVICE_ID = 'PRACTICE_MANAGER_SYNC_DEVICE_ID';
 const ENV_SYNC_AUTH_TOKEN = 'PRACTICE_MANAGER_SYNC_AUTH_TOKEN';
 
+type SyncConfigSource = 'stored' | 'env';
+
 interface SyncMetaStore {
   getMetaValue(key: string): string | undefined;
   setMetaValue(key: string, value: string): void;
@@ -101,13 +103,29 @@ export class SyncService {
     return this.getStoredConfigOrUndefined() ?? this.getEnvironmentConfigOrUndefined();
   }
 
+  private getConfigWithSource():
+    | { config: SyncConfig; source: SyncConfigSource }
+    | { config: undefined; source: 'none' } {
+    const storedConfig = this.getStoredConfigOrUndefined();
+    if (storedConfig) {
+      return { config: storedConfig, source: 'stored' };
+    }
+    const environmentConfig = this.getEnvironmentConfigOrUndefined();
+    if (environmentConfig) {
+      return { config: environmentConfig, source: 'env' };
+    }
+    return { config: undefined, source: 'none' };
+  }
+
   public getStatus(): SyncStatus {
-    const config = this.getConfigOrUndefined();
+    const configWithSource = this.getConfigWithSource();
+    const config = configWithSource.config;
     const pendingChanges = this.metaStore.getPendingSyncChangesCount();
     const lastError = this.metaStore.getMetaValue(META_SYNC_LAST_ERROR) ?? undefined;
     return {
       isConfigured: config != null,
       provider: config?.provider ?? 'none',
+      configSource: configWithSource.source,
       lastSyncAt: this.metaStore.getMetaValue(META_SYNC_LAST_SYNC_AT) ?? null,
       pendingChanges,
       state: lastError ? 'error' : 'idle',

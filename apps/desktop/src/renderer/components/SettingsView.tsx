@@ -1217,6 +1217,20 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 <Box sx={layoutSx.settingsItem}>
                   <Box sx={layoutSx.settingsItemContent}>
                     <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.configSource')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.configSource === 'stored'
+                        ? t('settings.sync.configSourceStored')
+                        : syncStatus?.configSource === 'env'
+                          ? t('settings.sync.configSourceEnv')
+                          : t('settings.sync.configSourceNone')}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
                       {t('settings.sync.lastSyncAt')}
                     </Typography>
                     <Typography component="p" sx={layoutSx.settingsDescription}>

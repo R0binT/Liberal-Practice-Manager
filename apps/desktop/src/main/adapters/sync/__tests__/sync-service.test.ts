@@ -116,6 +116,7 @@ describe('SyncService', () => {
       const status = service.getStatus();
       expect(status.isConfigured).toBe(true);
       expect(status.provider).toBe('http-backend');
+      expect(status.configSource).toBe('env');
       const result = await service.triggerSync();
       expect(result.success).toBe(true);
       expect(pullChanges).toHaveBeenCalledWith(
@@ -154,6 +155,8 @@ describe('SyncService', () => {
         } as never
       );
       service.saveConfig(config);
+      const status = service.getStatus();
+      expect(status.configSource).toBe('stored');
       const result = await service.triggerSync();
       expect(result.success).toBe(true);
       expect(pullChanges).toHaveBeenCalledWith(
@@ -188,6 +191,7 @@ describe('SyncService', () => {
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
+    expect(status.configSource).toBe('none');
   });
 
   it('ignores environment configuration when required values are missing', () => {
@@ -205,6 +209,7 @@ describe('SyncService', () => {
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
+    expect(status.configSource).toBe('none');
   });
 
   it('treats whitespace-only environment values as missing', () => {
@@ -223,6 +228,7 @@ describe('SyncService', () => {
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
+    expect(status.configSource).toBe('none');
   });
 
   it('push conflict resolved as accept_remote marks local change synced', async () => {
