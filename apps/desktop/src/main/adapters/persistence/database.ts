@@ -8,7 +8,7 @@ import {
   collectAllInvoices,
   collectAllQuotes,
 } from '@practice-manager/application';
-import Database from 'better-sqlite3';
+import Database from 'better-sqlite3-multiple-ciphers';
 import { app } from 'electron';
 
 import {
@@ -46,7 +46,13 @@ import {
   encryptText,
 } from '../security';
 
+import { excludeDirectoryFromBackup } from './backup-exclusion';
 import { SCHEMA_SQL, SCHEMA_MIGRATIONS } from './schema';
+import { deriveSqlCipherKey } from './sqlcipher-key';
+import {
+  applySqliteSecurityPragmas,
+  restrictSqliteDbFilePermissions,
+} from './sqlite-security-pragmas';
 
 type DatabaseInstance = Database.Database;
 
@@ -59,6 +65,7 @@ class DatabaseManager implements PersistencePort {
   private db: DatabaseInstance | null = null;
   private initializePromise: Promise<void> | null = null;
   private isSyncCaptureSuppressed = false;
+  private isSqlCipherActive = false;
 
   // Cached sorted results (invalidated on mutations)
   private cachedSortedPatients: Patient[] | null = null;
@@ -208,6 +215,28 @@ class DatabaseManager implements PersistencePort {
     );
   }
 
+  /**
+   * Checks if the database file is SQLCipher-encrypted by examining the file header.
+   * SQLite databases start with "SQLite format 3\0"; encrypted databases do not.
+   */
+  private isDatabaseEncrypted(): boolean {
+    if (!fs.existsSync(this.dbPath)) {
+      return false;
+    }
+    const fd = fs.openSync(this.dbPath, 'r');
+    try {
+      const header = Buffer.alloc(16);
+      const bytesRead = fs.readSync(fd, header, 0, 16, 0);
+      if (bytesRead < 16) {
+        return false;
+      }
+      const sqliteHeader = 'SQLite format 3\0';
+      return !header.toString('utf8', 0, 16).startsWith(sqliteHeader);
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
   async initialize(): Promise<void> {
     try {
       const dir = path.dirname(this.dbPath);
@@ -226,9 +255,39 @@ class DatabaseManager implements PersistencePort {
         }
       }
 
+      const dbFileExists = fs.existsSync(this.dbPath);
+      const dbIsEncrypted = dbFileExists && this.isDatabaseEncrypted();
+      const sqlCipherKey = deriveSqlCipherKey();
+
       this.db = new Database(this.dbPath);
-      this.db.pragma('journal_mode = WAL');
-      this.db.pragma('foreign_keys = ON');
+
+      // Configure SQLCipher cipher before any other operations
+      this.db.pragma("cipher='sqlcipher'");
+      this.db.pragma('cipher_compatibility = 4');
+
+      if (dbIsEncrypted) {
+        // Database is encrypted - must provide key to access
+        if (!sqlCipherKey) {
+          this.db.close();
+          this.db = null;
+          throw new Error('Database is encrypted but master key is not available.');
+        }
+        this.db.pragma(`key=${sqlCipherKey}`);
+        this.isSqlCipherActive = true;
+      } else if (sqlCipherKey && dbFileExists) {
+        // Database exists but is not encrypted, and we have a key.
+        // Open without key for now; encryption will be applied via migrateSensitiveDataToEncrypted.
+        this.isSqlCipherActive = false;
+      } else if (sqlCipherKey && !dbFileExists) {
+        // New database with key available - create it encrypted from the start
+        this.db.pragma(`key=${sqlCipherKey}`);
+        this.isSqlCipherActive = true;
+      } else {
+        // No key available (first launch before security setup) - unencrypted
+        this.isSqlCipherActive = false;
+      }
+
+      applySqliteSecurityPragmas(this.db);
 
       this.getDb().exec(SCHEMA_SQL);
 
@@ -242,6 +301,8 @@ class DatabaseManager implements PersistencePort {
       }
 
       this.invalidateCaches();
+      restrictSqliteDbFilePermissions(this.dbPath);
+      excludeDirectoryFromBackup(path.dirname(this.dbPath));
     } catch (error) {
       console.error('Failed to initialize database:', error);
       if (this.db) {
@@ -2993,6 +3054,7 @@ class DatabaseManager implements PersistencePort {
 
   async close(): Promise<void> {
     if (this.db) {
+      restrictSqliteDbFilePermissions(this.dbPath);
       this.db.close();
       this.db = null;
     }
@@ -3104,6 +3166,21 @@ class DatabaseManager implements PersistencePort {
     } catch (error) {
       db.exec('ROLLBACK');
       throw error;
+    }
+
+    // Apply SQLCipher full-database encryption if not already encrypted
+    if (!this.isSqlCipherActive) {
+      const sqlCipherKey = deriveSqlCipherKey();
+      if (sqlCipherKey) {
+        try {
+          // PRAGMA rekey encrypts an unencrypted database in-place
+          db.pragma(`rekey=${sqlCipherKey}`);
+          this.isSqlCipherActive = true;
+        } catch (rekeyError) {
+          console.error('Failed to apply SQLCipher encryption:', rekeyError);
+          // Non-fatal: field-level encryption is still active
+        }
+      }
     }
   }
 }

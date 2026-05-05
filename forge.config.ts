@@ -120,7 +120,7 @@ const config: ForgeConfig = {
     }),
   ],
   plugins: [
-    // Unpack .node native addons (e.g. better-sqlite3, keytar) from asar when packaging
+    // Unpack .node native addons (e.g. better-sqlite3-multiple-ciphers, keytar) from asar when packaging
     new AutoUnpackNativesPlugin({}),
     new VitePlugin({
       // `build` can specify multiple entry builds, which can be Main process, Preload scripts, Worker process, etc.
@@ -154,7 +154,7 @@ const config: ForgeConfig = {
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
       [FuseV1Options.EnableNodeCliInspectArguments]: false,
       [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
-      // Native addons like better-sqlite3/keytar load from app.asar.unpacked.
+      // Native addons like better-sqlite3-multiple-ciphers/keytar load from app.asar.unpacked.
       // Keeping this fuse true can block module resolution in packaged builds.
       [FuseV1Options.OnlyLoadAppFromAsar]: false,
     }),

@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import Database from 'better-sqlite3';
+import Database from 'better-sqlite3-multiple-ciphers';
 
 import type {
   Patient,
@@ -22,6 +22,27 @@ import type {
   Quote,
 } from '../apps/desktop/src/shared/types';
 import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/adapters/persistence/schema';
+import {
+  applySqliteSecurityPragmas,
+  restrictSqliteDbFilePermissions,
+} from '../apps/desktop/src/main/adapters/persistence/sqlite-security-pragmas';
+
+function isDatabaseEncrypted(dbPath: string): boolean {
+  if (!fs.existsSync(dbPath)) {
+    return false;
+  }
+  const fd = fs.openSync(dbPath, 'r');
+  try {
+    const header = Buffer.alloc(16);
+    const bytesRead = fs.readSync(fd, header, 0, 16, 0);
+    if (bytesRead < 16) {
+      return false;
+    }
+    return !header.toString('utf8', 0, 16).startsWith('SQLite format 3\0');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 interface DatabaseData {
   patients?: Patient[];
@@ -101,6 +122,12 @@ function importFromJson() {
   const dbPath = getDbPathForScripts();
   const dbDir = path.dirname(dbPath);
 
+  if (isDatabaseEncrypted(dbPath)) {
+    console.error('❌ Database is SQLCipher-encrypted. CLI scripts cannot access encrypted databases.');
+    console.error('   Use `npm run wipe` to remove the database, or access data through the app.');
+    process.exit(1);
+  }
+
   const jsonPathArg = process.argv[2];
   const jsonPath = jsonPathArg
     ? path.resolve(process.cwd(), jsonPathArg)
@@ -129,8 +156,7 @@ function importFromJson() {
   }
 
   const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  applySqliteSecurityPragmas(db);
   db.exec(SCHEMA_SQL);
 
   try {
@@ -290,14 +316,19 @@ function importFromJson() {
     );
 
     db.exec('COMMIT');
-    db.close();
   } catch (e) {
-    db.exec('ROLLBACK');
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      /* ignore rollback after failed open/transaction */
+    }
+    restrictSqliteDbFilePermissions(dbPath);
     db.close();
     console.error('Import failed:', e);
     process.exit(1);
   }
 
+  restrictSqliteDbFilePermissions(dbPath);
   db.close();
 
   console.log('Import completed successfully.');

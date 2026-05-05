@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
     sourcemap: false, // Disable sourcemaps in production for faster builds
     rollupOptions: {
       // Native modules must be required at runtime, not bundled
-      external: ['better-sqlite3', 'keytar'],
+      external: ['better-sqlite3-multiple-ciphers', 'keytar'],
       output: {
         // Ensure fonts directory is copied
         assetFileNames: assetInfo => {
@@ -113,8 +113,8 @@ EndFontMetrics
 
         // plugin-vite packages only ".vite/*" files into app.asar.
         // Copy native runtime modules into ".vite/build/node_modules" so
-        // require("better-sqlite3") / require("keytar") resolve in production.
-        const runtimeModules = ['better-sqlite3', 'keytar', 'bindings', 'file-uri-to-path'];
+        // require("better-sqlite3-multiple-ciphers") / require("keytar") resolve in production.
+        const runtimeModules = ['better-sqlite3-multiple-ciphers', 'keytar', 'bindings', 'file-uri-to-path'];
         const buildNodeModulesDir = join(__dirname, '.vite', 'build', 'node_modules');
         if (!existsSync(buildNodeModulesDir)) {
           mkdirSync(buildNodeModulesDir, { recursive: true });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import Database from 'better-sqlite3';
+import Database from 'better-sqlite3-multiple-ciphers';
 
 import type {
   Patient,
@@ -12,19 +12,45 @@ import type {
 } from '../apps/desktop/src/shared/types';
 import { PaymentMethod, PaymentStatus } from '../apps/desktop/src/shared/types';
 import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/adapters/persistence/schema';
+import {
+  applySqliteSecurityPragmas,
+  restrictSqliteDbFilePermissions,
+} from '../apps/desktop/src/main/adapters/persistence/sqlite-security-pragmas';
+
+function isDatabaseEncrypted(dbPath: string): boolean {
+  if (!fs.existsSync(dbPath)) {
+    return false;
+  }
+  const fd = fs.openSync(dbPath, 'r');
+  try {
+    const header = Buffer.alloc(16);
+    const bytesRead = fs.readSync(fd, header, 0, 16, 0);
+    if (bytesRead < 16) {
+      return false;
+    }
+    return !header.toString('utf8', 0, 16).startsWith('SQLite format 3\0');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 function seedDatabase() {
   const isScreenshotFakeData = process.env.SCREENSHOT_FAKE_DATA === '1';
   const dbPath = getDbPathForScripts();
   const dir = path.dirname(dbPath);
 
+  if (isDatabaseEncrypted(dbPath)) {
+    console.error('❌ Database is SQLCipher-encrypted. CLI scripts cannot access encrypted databases.');
+    console.error('   Use `npm run wipe` to remove the database, or access data through the app.');
+    process.exit(1);
+  }
+
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
 
   const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  applySqliteSecurityPragmas(db);
   db.exec(SCHEMA_SQL);
 
   try {
@@ -32,6 +58,7 @@ function seedDatabase() {
     if (row.c > 0) {
       console.log('⚠️  Database already contains data. Skipping seed.');
       console.log(`   To reseed, run: npm run wipe, then npm run seed`);
+      restrictSqliteDbFilePermissions(dbPath);
       db.close();
       return;
     }
@@ -524,6 +551,7 @@ function seedDatabase() {
     maxQuoteId
   );
 
+  restrictSqliteDbFilePermissions(dbPath);
   db.close();
 
   console.log('✅ Database seeded successfully!');

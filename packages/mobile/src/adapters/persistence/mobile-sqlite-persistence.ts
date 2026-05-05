@@ -410,6 +410,11 @@ export class MobileSqlitePersistence implements PersistencePort {
     }
     this.db = openDatabaseSync(DATABASE_NAME);
     this.db.execSync(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA foreign_keys = ON;
+      PRAGMA busy_timeout = 10000;
+      PRAGMA synchronous = FULL;
+      PRAGMA secure_delete = ON;
       CREATE TABLE IF NOT EXISTS meta (
         key TEXT PRIMARY KEY NOT NULL,
         value TEXT NOT NULL
@@ -497,6 +502,11 @@ export class MobileSqlitePersistence implements PersistencePort {
       CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
       CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
     `);
+    try {
+      this.db.execSync('PRAGMA trusted_schema = OFF;');
+    } catch {
+      /* Some SQLite builds reject this pragma; ignore. */
+    }
     this.applyInvoiceQuoteColumnMigrations();
   }
 
