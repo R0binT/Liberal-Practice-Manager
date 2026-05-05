@@ -29,6 +29,7 @@ __export(index_exports, {
   MIN_APP_PASSWORD_LENGTH: () => MIN_APP_PASSWORD_LENGTH,
   PaymentMethod: () => PaymentMethod,
   PaymentStatus: () => PaymentStatus,
+  ReminderChannel: () => ReminderChannel,
   SCHEMA_MIGRATIONS: () => SCHEMA_MIGRATIONS,
   SCHEMA_SQL: () => SCHEMA_SQL,
   VIEW_FEATURE_REQUIREMENTS: () => VIEW_FEATURE_REQUIREMENTS,
@@ -115,6 +116,11 @@ var VIEW_FEATURE_REQUIREMENTS = {
   "email-config": CommercialFeatureKey.ADVANCED_SYNC
 };
 
+// src/types/reminders.ts
+var ReminderChannel = {
+  EMAIL: "email"
+};
+
 // src/constants.ts
 var MIN_APP_PASSWORD_LENGTH = 10;
 
@@ -149,6 +155,7 @@ CREATE TABLE IF NOT EXISTS billing_sessions (
   payment_status TEXT,
   payment_method TEXT,
   paid_at TEXT,
+  no_show INTEGER DEFAULT 0,
   cancelled INTEGER DEFAULT 0,
   created_at TEXT NOT NULL,
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
@@ -240,6 +247,30 @@ CREATE TABLE IF NOT EXISTS calendar_event_mappings (
   UNIQUE(appointment_id, provider)
 );
 
+CREATE TABLE IF NOT EXISTS reminder_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  is_enabled INTEGER NOT NULL DEFAULT 1,
+  minutes_before_appointment INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  template_kind TEXT NOT NULL DEFAULT 'generic',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  appointment_id INTEGER NOT NULL,
+  reminder_rule_id INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  scheduled_for TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error_message TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+);
+
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
 CREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);
 CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
@@ -248,11 +279,14 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);
 CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider);
+CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment);
+CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);
 `;
 var SCHEMA_MIGRATIONS = [
   `ALTER TABLE patients ADD COLUMN consent_given_at TEXT`,
   `ALTER TABLE invoices ADD COLUMN recipient_display_fields TEXT`,
   `ALTER TABLE quotes ADD COLUMN recipient_display_fields TEXT`,
+  `ALTER TABLE billing_sessions ADD COLUMN no_show INTEGER DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS sync_changes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     entity_type TEXT NOT NULL,
@@ -274,7 +308,31 @@ var SCHEMA_MIGRATIONS = [
     synced_at TEXT NOT NULL,
     UNIQUE(appointment_id, provider)
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider)`
+  `CREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider ON calendar_event_mappings(appointment_id, provider)`,
+  `CREATE TABLE IF NOT EXISTS reminder_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    minutes_before_appointment INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    template_kind TEXT NOT NULL DEFAULT 'generic',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS reminder_delivery_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    appointment_id INTEGER NOT NULL,
+    reminder_rule_id INTEGER NOT NULL,
+    channel TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    scheduled_for TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    error_message TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment)`,
+  `CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for)`
 ];
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
@@ -287,6 +345,7 @@ var SCHEMA_MIGRATIONS = [
   MIN_APP_PASSWORD_LENGTH,
   PaymentMethod,
   PaymentStatus,
+  ReminderChannel,
   SCHEMA_MIGRATIONS,
   SCHEMA_SQL,
   VIEW_FEATURE_REQUIREMENTS,

@@ -35,6 +35,13 @@ import {
   type SyncChangeRecord,
   type SyncEntityType,
   type SyncOperation,
+  type CreateReminderRuleInput,
+  type DueReminderTask,
+  ReminderChannel,
+  type ReminderDeliveryLogEntry,
+  type ReminderRule,
+  type RecordReminderDeliveryInput,
+  type UpdateReminderRuleInput,
 } from '../../../shared/types';
 import type { AuditLogEntry, AuditLogFilters } from '../../../shared/types/gdpr';
 import type { ManualRecipientInfo, RecipientTopInfoSegment } from '../../../shared/types/pdf';
@@ -366,6 +373,7 @@ class DatabaseManager implements PersistencePort {
       payment_method: s.paymentMethod ?? null,
       paid_at: s.paidAt ?? null,
       cancelled: s.cancelled ? 1 : 0,
+      no_show: s.noShow ? 1 : 0,
       created_at: s.createdAt ?? new Date().toISOString(),
     };
   }
@@ -383,6 +391,34 @@ class DatabaseManager implements PersistencePort {
       paymentMethod: (row.payment_method as PaymentMethod) ?? undefined,
       paidAt: (row.paid_at as string) ?? undefined,
       cancelled: (row.cancelled as number) === 1,
+      noShow: (row.no_show as number) === 1,
+      createdAt: row.created_at as string,
+    };
+  }
+
+  private rowToReminderRule(row: Record<string, unknown>): ReminderRule {
+    return {
+      id: row.id as number,
+      isEnabled: (row.is_enabled as number) === 1,
+      minutesBeforeAppointment: row.minutes_before_appointment as number,
+      channel: row.channel as ReminderChannel,
+      templateKind: (row.template_kind as 'generic') ?? 'generic',
+      createdAt: row.created_at as string,
+      updatedAt: row.updated_at as string,
+    };
+  }
+
+  private rowToReminderDeliveryLogEntry(row: Record<string, unknown>): ReminderDeliveryLogEntry {
+    return {
+      id: row.id as number,
+      appointmentId: row.appointment_id as number,
+      reminderRuleId: row.reminder_rule_id as number,
+      channel: row.channel as ReminderChannel,
+      recipient: row.recipient as string,
+      scheduledFor: row.scheduled_for as string,
+      sentAt: row.sent_at as string,
+      status: row.status as 'sent' | 'failed',
+      errorMessage: (row.error_message as string) ?? undefined,
       createdAt: row.created_at as string,
     };
   }
@@ -497,6 +533,7 @@ class DatabaseManager implements PersistencePort {
         paymentMethod: this.readPaymentMethod(sessionPayload, 'paymentMethod'),
         paidAt: this.readString(sessionPayload, 'paidAt'),
         cancelled: this.readBoolean(sessionPayload, 'cancelled'),
+        noShow: this.readBoolean(sessionPayload, 'noShow'),
       });
     }
     return sessions;
@@ -595,8 +632,8 @@ class DatabaseManager implements PersistencePort {
     const row = this.sessionToRow(session);
     this.getDb()
       .prepare(
-        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            patient_id=excluded.patient_id,
            date=excluded.date,
@@ -608,6 +645,7 @@ class DatabaseManager implements PersistencePort {
            payment_method=excluded.payment_method,
            paid_at=excluded.paid_at,
            cancelled=excluded.cancelled,
+           no_show=excluded.no_show,
            created_at=excluded.created_at`
       )
       .run(
@@ -622,6 +660,7 @@ class DatabaseManager implements PersistencePort {
         row.payment_method,
         row.paid_at,
         row.cancelled,
+        row.no_show,
         row.created_at
       );
     return session;
@@ -880,6 +919,7 @@ class DatabaseManager implements PersistencePort {
                 paymentMethod: this.readPaymentMethod(payload, 'paymentMethod'),
                 paidAt: this.readString(payload, 'paidAt'),
                 cancelled: this.readBoolean(payload, 'cancelled') ?? false,
+                noShow: this.readBoolean(payload, 'noShow') ?? false,
                 createdAt: this.readString(payload, 'createdAt') ?? incomingUpdatedAt ?? now,
               });
               applied += 1;
@@ -899,6 +939,7 @@ class DatabaseManager implements PersistencePort {
                   this.readPaymentMethod(payload, 'paymentMethod') ?? existing.paymentMethod,
                 paidAt: this.readString(payload, 'paidAt') ?? existing.paidAt,
                 cancelled: this.readBoolean(payload, 'cancelled') ?? existing.cancelled,
+                noShow: this.readBoolean(payload, 'noShow') ?? existing.noShow,
               });
               applied += 1;
             }
@@ -1286,6 +1327,155 @@ class DatabaseManager implements PersistencePort {
       this.getDb().prepare("DELETE FROM meta WHERE key = 'emailTemplateQuoteSubject'").run();
       this.getDb().prepare("DELETE FROM meta WHERE key = 'emailTemplateQuoteBody'").run();
     }
+  }
+
+  listReminderRules(): ReminderRule[] {
+    const rows = this.getDb()
+      .prepare('SELECT * FROM reminder_rules ORDER BY minutes_before_appointment DESC, id ASC')
+      .all() as Record<string, unknown>[];
+    return rows.map(row => this.rowToReminderRule(row));
+  }
+
+  createReminderRule(input: CreateReminderRuleInput): ReminderRule {
+    const now = new Date().toISOString();
+    const result = this.getDb()
+      .prepare(
+        `INSERT INTO reminder_rules (is_enabled, minutes_before_appointment, channel, template_kind, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.isEnabled ? 1 : 0,
+        input.minutesBeforeAppointment,
+        input.channel,
+        input.templateKind,
+        now,
+        now
+      );
+    const created = this.getDb()
+      .prepare('SELECT * FROM reminder_rules WHERE id = ?')
+      .get(result.lastInsertRowid) as Record<string, unknown>;
+    return this.rowToReminderRule(created);
+  }
+
+  updateReminderRule(id: number, input: UpdateReminderRuleInput): ReminderRule {
+    const existing = this.getDb().prepare('SELECT * FROM reminder_rules WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!existing) {
+      throw new Error(`Reminder rule with id ${id} not found`);
+    }
+    const next = {
+      isEnabled: input.isEnabled ?? (existing.is_enabled as number) === 1,
+      minutesBeforeAppointment:
+        input.minutesBeforeAppointment ?? (existing.minutes_before_appointment as number),
+      channel: input.channel ?? (existing.channel as ReminderChannel),
+      templateKind: input.templateKind ?? (existing.template_kind as 'generic') ?? 'generic',
+    };
+    const updatedAt = new Date().toISOString();
+    this.getDb()
+      .prepare(
+        `UPDATE reminder_rules
+         SET is_enabled = ?, minutes_before_appointment = ?, channel = ?, template_kind = ?, updated_at = ?
+         WHERE id = ?`
+      )
+      .run(
+        next.isEnabled ? 1 : 0,
+        next.minutesBeforeAppointment,
+        next.channel,
+        next.templateKind,
+        updatedAt,
+        id
+      );
+    const updated = this.getDb()
+      .prepare('SELECT * FROM reminder_rules WHERE id = ?')
+      .get(id) as Record<string, unknown>;
+    return this.rowToReminderRule(updated);
+  }
+
+  deleteReminderRule(id: number): boolean {
+    const result = this.getDb().prepare('DELETE FROM reminder_rules WHERE id = ?').run(id);
+    return result.changes > 0;
+  }
+
+  listDueReminderTasks(atIso: string): DueReminderTask[] {
+    const rows = this.getDb()
+      .prepare(
+        `SELECT
+           s.id AS appointment_id,
+           rr.id AS reminder_rule_id,
+           rr.channel AS channel,
+           datetime(s.date, '-' || rr.minutes_before_appointment || ' minutes') AS scheduled_for,
+           s.patient_id AS patient_id,
+           p.email AS patient_email,
+           p.first_name AS patient_first_name,
+           p.last_name AS patient_last_name,
+           s.date AS appointment_date
+         FROM billing_sessions s
+         JOIN reminder_rules rr ON rr.is_enabled = 1
+         JOIN patients p ON p.id = s.patient_id
+         WHERE s.cancelled != 1
+           AND COALESCE(s.no_show, 0) != 1
+           AND datetime(s.date, '-' || rr.minutes_before_appointment || ' minutes') <= datetime(?)
+           AND datetime(s.date) >= datetime(?)`
+      )
+      .all(atIso, atIso) as Record<string, unknown>[];
+
+    return rows
+      .map(row => ({
+        appointmentId: row.appointment_id as number,
+        reminderRuleId: row.reminder_rule_id as number,
+        channel: row.channel as ReminderChannel,
+        scheduledFor: new Date(`${row.scheduled_for as string}Z`).toISOString(),
+        patientId: row.patient_id as number,
+        patientEmail: this.decryptNullableString(row.patient_email),
+        patientFirstName: decryptText(row.patient_first_name as string),
+        patientLastName: decryptText(row.patient_last_name as string),
+        appointmentDate: row.appointment_date as string,
+      }))
+      .filter(task => task.patientEmail && task.patientEmail.trim().length > 0);
+  }
+
+  hasReminderDeliveryLogEntry(
+    appointmentId: number,
+    reminderRuleId: number,
+    scheduledFor: string
+  ): boolean {
+    const row = this.getDb()
+      .prepare(
+        `SELECT id FROM reminder_delivery_log
+         WHERE appointment_id = ? AND reminder_rule_id = ? AND scheduled_for = ?
+         LIMIT 1`
+      )
+      .get(appointmentId, reminderRuleId, scheduledFor) as { id: number } | undefined;
+    return row !== undefined;
+  }
+
+  recordReminderDeliveryLogEntry(input: RecordReminderDeliveryInput): ReminderDeliveryLogEntry {
+    const createdAt = new Date().toISOString();
+    const result = this.getDb()
+      .prepare(
+        `INSERT OR REPLACE INTO reminder_delivery_log (
+           appointment_id, reminder_rule_id, channel, recipient, scheduled_for, sent_at, status, error_message, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.appointmentId,
+        input.reminderRuleId,
+        input.channel,
+        this.encryptNullableString(input.recipient) ?? '',
+        input.scheduledFor,
+        input.sentAt,
+        input.status,
+        input.errorMessage ?? null,
+        createdAt
+      );
+    const row = this.getDb()
+      .prepare('SELECT * FROM reminder_delivery_log WHERE id = ?')
+      .get(result.lastInsertRowid) as Record<string, unknown>;
+    return this.rowToReminderDeliveryLogEntry({
+      ...row,
+      recipient: decryptText(row.recipient as string),
+    });
   }
 
   // --- Public meta accessors (used by auth/gdpr handlers) ---
@@ -1889,8 +2079,8 @@ class DatabaseManager implements PersistencePort {
     const s: BillingSession = { ...session, createdAt: now };
     const row = this.sessionToRow(s);
     const stmt = this.getDb().prepare(
-      `INSERT INTO billing_sessions (patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO billing_sessions (patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     const res = stmt.run(
       row.patient_id,
@@ -1903,6 +2093,7 @@ class DatabaseManager implements PersistencePort {
       row.payment_method,
       row.paid_at,
       row.cancelled,
+      row.no_show,
       row.created_at
     );
     const newSession: BillingSession = {
@@ -2069,7 +2260,7 @@ class DatabaseManager implements PersistencePort {
     const patientNameQuery = params.patientNameQuery.trim().toLowerCase();
     const monthFilterKey = params.monthFilterKey.trim();
 
-    const whereParts: string[] = ['s.cancelled != 1'];
+    const whereParts: string[] = ['s.cancelled != 1', 'COALESCE(s.no_show, 0) != 1'];
     const values: unknown[] = [];
     if (monthFilterKey.length > 0) {
       whereParts.push("strftime('%Y-%m', s.date) = ?");
@@ -2224,7 +2415,7 @@ class DatabaseManager implements PersistencePort {
     const row = this.sessionToRow(updated);
     this.getDb()
       .prepare(
-        `UPDATE billing_sessions SET patient_id=?, date=?, duration=?, price=?, quantity=?, notes=?, payment_status=?, payment_method=?, paid_at=?, cancelled=?, created_at=? WHERE id=?`
+        `UPDATE billing_sessions SET patient_id=?, date=?, duration=?, price=?, quantity=?, notes=?, payment_status=?, payment_method=?, paid_at=?, cancelled=?, no_show=?, created_at=? WHERE id=?`
       )
       .run(
         row.patient_id,
@@ -2237,6 +2428,7 @@ class DatabaseManager implements PersistencePort {
         row.payment_method,
         row.paid_at,
         row.cancelled,
+        row.no_show,
         row.created_at,
         id
       );
@@ -2270,7 +2462,9 @@ class DatabaseManager implements PersistencePort {
         }
         return s;
       });
-      const nonCancelledSessions = updatedSessions.filter(s => s.cancelled !== true);
+      const nonCancelledSessions = updatedSessions.filter(
+        s => s.cancelled !== true && s.noShow !== true
+      );
       const allPaid =
         nonCancelledSessions.length > 0 &&
         nonCancelledSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
@@ -2857,6 +3051,10 @@ class DatabaseManager implements PersistencePort {
       createdTo: '',
     });
     const practitioner = this.getPractitioner();
+    const reminderRules = this.listReminderRules();
+    const reminderDeliveryLog = this.getDb()
+      .prepare('SELECT * FROM reminder_delivery_log ORDER BY datetime(created_at) DESC')
+      .all() as Record<string, unknown>[];
     const nextPatientId = Math.max(1, ...patients.map(p => p.id ?? 0)) + 1;
     const nextSessionId = Math.max(1, ...billingSessions.map(s => s.id ?? 0)) + 1;
     const nextInvoiceId = Math.max(1, ...invoices.map(i => i.id ?? 0)) + 1;
@@ -2874,6 +3072,13 @@ class DatabaseManager implements PersistencePort {
       invoices,
       quotes,
       practitioner,
+      reminderRules,
+      reminderDeliveryLog: reminderDeliveryLog.map(row =>
+        this.rowToReminderDeliveryLogEntry({
+          ...row,
+          recipient: decryptText(row.recipient as string),
+        })
+      ),
       nextPatientId,
       nextSessionId,
       nextInvoiceId,
@@ -2896,6 +3101,8 @@ class DatabaseManager implements PersistencePort {
       db.prepare('DELETE FROM invoices').run();
       db.prepare('DELETE FROM quotes').run();
       db.prepare('DELETE FROM practitioner').run();
+      db.prepare('DELETE FROM reminder_delivery_log').run();
+      db.prepare('DELETE FROM reminder_rules').run();
       db.prepare('DELETE FROM meta').run();
 
       const insPatient = db.prepare(
@@ -2922,7 +3129,7 @@ class DatabaseManager implements PersistencePort {
       }
 
       const insSession = db.prepare(
-        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
       for (const s of data.billingSessions ?? []) {
         const r = this.sessionToRow(s);
@@ -2938,6 +3145,7 @@ class DatabaseManager implements PersistencePort {
           r.payment_method,
           r.paid_at,
           r.cancelled,
+          r.no_show,
           r.created_at
         );
       }
@@ -3006,6 +3214,40 @@ class DatabaseManager implements PersistencePort {
           q.quoteValidityDays ?? null,
           q.paymentConditions ?? null,
           q.quoteIdentifier ?? null
+        );
+      }
+
+      const insReminderRule = db.prepare(
+        `INSERT INTO reminder_rules (id, is_enabled, minutes_before_appointment, channel, template_kind, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      );
+      for (const rule of data.reminderRules ?? []) {
+        insReminderRule.run(
+          rule.id,
+          rule.isEnabled ? 1 : 0,
+          rule.minutesBeforeAppointment,
+          rule.channel,
+          rule.templateKind,
+          rule.createdAt ?? new Date().toISOString(),
+          rule.updatedAt ?? new Date().toISOString()
+        );
+      }
+
+      const insReminderLog = db.prepare(
+        `INSERT INTO reminder_delivery_log (appointment_id, reminder_rule_id, channel, recipient, scheduled_for, sent_at, status, error_message, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      for (const entry of data.reminderDeliveryLog ?? []) {
+        insReminderLog.run(
+          entry.appointmentId,
+          entry.reminderRuleId,
+          entry.channel,
+          this.encryptNullableString(entry.recipient) ?? '',
+          entry.scheduledFor,
+          entry.sentAt,
+          entry.status,
+          entry.errorMessage ?? null,
+          entry.createdAt ?? new Date().toISOString()
         );
       }
 

@@ -754,6 +754,7 @@ const AppointmentsView: React.FC = () => {
                       `${appointment.patient?.firstName ?? ''} ${appointment.patient?.lastName ?? ''}`.trim();
                     const isPaid = appointment.paymentStatus === PaymentStatus.PAID;
                     const isCancelled = appointment.cancelled === true;
+                    const isNoShow = appointment.noShow === true;
                     const paymentMethodLabels: Record<PaymentMethod, string> = {
                       [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
                       [PaymentMethod.CREDIT_CARD]: t('invoices.paymentMethods.credit_card'),
@@ -789,10 +790,13 @@ const AppointmentsView: React.FC = () => {
                               {isCancelled && (
                                 <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                               )}
-                              {!isCancelled && isPaid && (
+                              {isNoShow && (
+                                <Badge variant="unpaid">{t('appointments.noShow')}</Badge>
+                              )}
+                              {!isCancelled && !isNoShow && isPaid && (
                                 <Badge variant="paid">{t('invoices.paid')}</Badge>
                               )}
-                              {!isCancelled && isPaid && appointment.paymentMethod && (
+                              {!isCancelled && !isNoShow && isPaid && appointment.paymentMethod && (
                                 <Badge variant="payment-method">
                                   {paymentMethodLabels[appointment.paymentMethod]}
                                 </Badge>

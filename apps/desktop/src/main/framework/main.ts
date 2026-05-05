@@ -10,6 +10,7 @@ import {
   migrateLegacyUserDataDirIfNeeded,
 } from '../adapters/persistence/user-data-locations';
 import { registerOsTriggeredSessionLock } from '../adapters/security/os-session-lock';
+import { reminderUseCases } from '../composition/reminder-use-cases-instance';
 import { registerAllHandlers, setMainWindowForHandlers } from '../ipc';
 import { persistence } from '../persistence';
 import { logger } from '../utils/logger';
@@ -100,6 +101,17 @@ async function initializeApp(): Promise<void> {
 
     // Register critical handlers first (needed for window to function)
     registerAllHandlers();
+
+    // Minimal periodic reminders loop; full scheduler controls come in subsequent increments.
+    const reminderIntervalMs = 60 * 1000;
+    setInterval(() => {
+      void persistence
+        .ensureInitialized()
+        .then(() => reminderUseCases.processDueReminders(new Date().toISOString()))
+        .catch(error => {
+          logger.error('Reminder background tick failed', error);
+        });
+    }, reminderIntervalMs);
 
     if (screenshotMode) {
       if (mainWindow && !mainWindow.isDestroyed()) {

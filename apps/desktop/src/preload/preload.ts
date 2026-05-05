@@ -44,6 +44,8 @@ import type {
   SyncConfig,
   SyncStatus,
   TriggerSyncResult,
+  ReminderRule,
+  ReminderProcessingResult,
 } from '../shared/types';
 import type {
   AuditLogEntry,
@@ -231,6 +233,11 @@ interface ElectronAPI {
     saveConfig: (config: SyncConfig) => Promise<SyncStatus>;
     trigger: () => Promise<TriggerSyncResult>;
   };
+
+  reminders: {
+    listRules: () => Promise<ReminderRule[]>;
+    processDue: () => Promise<ReminderProcessingResult>;
+  };
 }
 
 // Expose protected methods that allow the renderer process to use
@@ -410,6 +417,11 @@ const electronAPI: ElectronAPI = {
     getStatus: () => ipcRenderer.invoke('sync:getStatus'),
     saveConfig: (config: SyncConfig) => ipcRenderer.invoke('sync:saveConfig', config),
     trigger: () => ipcRenderer.invoke('sync:trigger'),
+  },
+
+  reminders: {
+    listRules: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_LIST_RULES),
+    processDue: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_PROCESS_DUE),
   },
 
   // Lifecycle events

@@ -16,6 +16,7 @@ import { registerPatientHandlers } from './controllers/patients';
 import { registerPDFHandlers, setMainWindow } from './controllers/pdf';
 import { registerPractitionerHandlers } from './controllers/practitioner';
 import { registerQuoteHandlers } from './controllers/quotes';
+import { registerReminderHandlers } from './controllers/reminders';
 import { registerShellHandlers } from './controllers/shell';
 import { registerSyncHandlers } from './controllers/sync';
 
@@ -37,6 +38,7 @@ export function registerAllHandlers(): void {
   registerEmailHandlers();
   registerGdprHandlers();
   registerSyncHandlers();
+  registerReminderHandlers();
 }
 
 /**

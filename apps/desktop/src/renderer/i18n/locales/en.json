@@ -220,6 +220,7 @@
     "noAppointmentsFiltered": "No appointments found with these filters",
     "calendarPartialResults": "Showing the {{shown}} most recent appointments in this range ({{total}} match your filters). Use list view or narrower filters to page through all results.",
     "cancelled": "Cancelled",
+    "noShow": "No-show",
     "calendarPrev": "Previous",
     "calendarNext": "Next",
     "calendarToday": "Today",

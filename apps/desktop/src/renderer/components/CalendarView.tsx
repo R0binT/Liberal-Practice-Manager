@@ -183,7 +183,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                   e.stopPropagation();
                   onAppointmentClick(apt);
                 }}
-                title={`${apt.patient.firstName} ${apt.patient.lastName} - ${time} - ${apt.duration}min - ${apt.price.toFixed(2)}€${apt.cancelled ? ` (${t('appointments.cancelled')})` : ''}`}
+                title={`${apt.patient.firstName} ${apt.patient.lastName} - ${time} - ${apt.duration}min - ${apt.price.toFixed(2)}€${apt.cancelled ? ` (${t('appointments.cancelled')})` : ''}${apt.noShow ? ` (${t('appointments.noShow')})` : ''}`}
               >
                 <Box component="span" sx={pageLayoutSx.calendarAppointmentTime}>
                   {time}
@@ -438,6 +438,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
                         {apt.cancelled && (
                           <Box component="span" sx={{ ml: 1, color: '#dc3545' }}>
                             ({t('appointments.cancelled')})
+                          </Box>
+                        )}
+                        {apt.noShow && (
+                          <Box component="span" sx={{ ml: 1, color: '#dc3545' }}>
+                            ({t('appointments.noShow')})
                           </Box>
                         )}
                       </Box>
