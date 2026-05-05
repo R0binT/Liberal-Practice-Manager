@@ -1,0 +1,70 @@
+{
+  "common": {
+    "ok": "OK"
+  },
+  "mobile": {
+    "gate": {
+      "welcome": "Welcome",
+      "title": "Private practice",
+      "subtitle": "Authenticate to access patients, billing, and quotes on this device.",
+      "unlock": "Unlock",
+      "footnote": "Face ID, fingerprint, or device passcode",
+      "retryUnlockA11y": "Retry unlock",
+      "biometricPrompt": "Unlock",
+      "biometricCancel": "Cancel",
+      "biometricFallback": "Device passcode"
+    },
+    "drawer": {
+      "brandTitle": "Private practice",
+      "brandSubtitle": "Practice manager",
+      "lock": "Lock",
+      "lockA11y": "Lock and return to the unlock screen",
+      "proTitle": "Pro feature",
+      "proMessage": "This section requires a license with advanced features. Open Settings to activate a license or use dev preview mode.",
+      "settingsButton": "Settings"
+    },
+    "appearance": {
+      "system": "Match device",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "settings": {
+      "heroKicker": "Application",
+      "versionPrefix": "Version",
+      "languageHint": "Language applies across the mobile app: lock screen, drawer, main screens, and alerts.",
+      "sectionLicense": "License",
+      "currentOffer": "Current plan:",
+      "tierFree": "Free",
+      "tierPro": "Pro",
+      "devKeySuffix": " (dev key)",
+      "licensePlaceholder": "License key",
+      "licenseKeyA11y": "License key",
+      "activate": "Activate",
+      "verify": "Verify",
+      "activateA11y": "Activate license",
+      "verifyA11y": "Verify license",
+      "clearLicenseLocal": "Clear local license",
+      "clearLicenseA11y": "Clear local license",
+      "sectionDev": "Development",
+      "devPreviewHint": "Toggle commercial preview (AsyncStorage), like the Free / Pro buttons on desktop in dev mode.",
+      "previewFree": "Free preview",
+      "previewPro": "Pro preview",
+      "previewFreeA11y": "Free preview",
+      "previewProA11y": "Pro preview",
+      "alerts": {
+        "licenseTitle": "License",
+        "enterKey": "Enter a license key.",
+        "activationOk": "Activation successful.",
+        "verificationOk": "Verification complete.",
+        "clearOk": "License data cleared.",
+        "activationFailed": "Activation failed.",
+        "verificationFailed": "Verification failed.",
+        "errorGeneric": "Something went wrong.",
+        "errorTitle": "Error",
+        "resetLicenseTitle": "Reset license",
+        "resetLicenseMessage": "Remove the license stored on this device?",
+        "delete": "Delete"
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "common": {
+    "ok": "OK"
+  },
+  "mobile": {
+    "gate": {
+      "welcome": "Bienvenue",
+      "title": "Cabinet libéral",
+      "subtitle": "Authentifiez-vous pour accéder aux patients, à la facturation et aux devis sur cet appareil.",
+      "unlock": "Déverrouiller",
+      "footnote": "Face ID, empreinte digitale ou code du téléphone",
+      "retryUnlockA11y": "Réessayer le déverrouillage",
+      "biometricPrompt": "Déverrouiller",
+      "biometricCancel": "Annuler",
+      "biometricFallback": "Code du téléphone"
+    },
+    "drawer": {
+      "brandTitle": "Cabinet libéral",
+      "brandSubtitle": "Gestionnaire de cabinet",
+      "lock": "Verrouiller",
+      "lockA11y": "Verrouiller et revenir à l'écran de déverrouillage",
+      "proTitle": "Fonction Pro",
+      "proMessage": "Cette section nécessite une licence incluant les fonctionnalités avancées. Ouvrez Réglages pour activer une licence ou utiliser le mode aperçu en développement.",
+      "settingsButton": "Réglages"
+    },
+    "appearance": {
+      "system": "Comme le téléphone",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "settings": {
+      "heroKicker": "Application",
+      "versionPrefix": "Version",
+      "languageHint": "La langue s’applique à toute l’interface mobile : verrouillage, menu, écrans principaux et messages.",
+      "sectionLicense": "Licence",
+      "currentOffer": "Offre actuelle :",
+      "tierFree": "Gratuit",
+      "tierPro": "Pro",
+      "devKeySuffix": " (clé dev)",
+      "licensePlaceholder": "Clé de licence",
+      "licenseKeyA11y": "Clé de licence",
+      "activate": "Activer",
+      "verify": "Vérifier",
+      "activateA11y": "Activer la licence",
+      "verifyA11y": "Vérifier la licence",
+      "clearLicenseLocal": "Effacer la licence locale",
+      "clearLicenseA11y": "Effacer la licence locale",
+      "sectionDev": "Développement",
+      "devPreviewHint": "Bascule l’aperçu commercial (AsyncStorage), comme les boutons Free / Pro du bureau en mode dev.",
+      "previewFree": "Aperçu Free",
+      "previewPro": "Aperçu Pro",
+      "previewFreeA11y": "Aperçu gratuit",
+      "previewProA11y": "Aperçu Pro",
+      "alerts": {
+        "licenseTitle": "Licence",
+        "enterKey": "Saisissez une clé de licence.",
+        "activationOk": "Activation réussie.",
+        "verificationOk": "Vérification terminée.",
+        "clearOk": "Données de licence effacées.",
+        "activationFailed": "Activation impossible.",
+        "verificationFailed": "Vérification impossible.",
+        "errorGeneric": "Échec.",
+        "errorTitle": "Erreur",
+        "resetLicenseTitle": "Réinitialiser la licence",
+        "resetLicenseMessage": "Supprimer la licence enregistrée sur cet appareil ?",
+        "delete": "Supprimer"
+      }
+    }
+  }
+}
