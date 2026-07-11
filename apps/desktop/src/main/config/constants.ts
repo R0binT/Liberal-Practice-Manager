@@ -92,6 +92,8 @@ export const IPC_CHANNELS = {
   DOCTOLIB_IMPORT_PATIENTS: 'doctolib:importPatients',
   DOCTOLIB_IMPORT_APPOINTMENTS: 'doctolib:importAppointments',
   DOCTOLIB_PROCESS_PATIENT: 'doctolib:processPatient',
+  DOCTOLIB_VALIDATE_CSV: 'doctolib:validateCSV',
+  DOCTOLIB_CLEANUP_IMPORT: 'doctolib:cleanupImport',
 
   // Shell
   SHELL_SHOW_ITEM_IN_FOLDER: 'shell:showItemInFolder',

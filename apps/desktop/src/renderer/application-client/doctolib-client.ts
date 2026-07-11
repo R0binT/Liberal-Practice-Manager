@@ -12,3 +12,23 @@ export const processDoctolibPatient = async (
   shouldMerge: boolean
 ): Promise<ImportResult> =>
   window.electronAPI.doctolib.processPatient(patient, existingPatientId, shouldMerge);
+
+export interface DoctolibCleanupOptions {
+  deletePatients?: boolean;
+  deleteAppointments?: boolean;
+  deleteInvoices?: boolean;
+  deleteQuotes?: boolean;
+}
+
+export interface DoctolibCleanupResult {
+  success: boolean;
+  deletedPatients: number;
+  deletedAppointments: number;
+  deletedInvoices: number;
+  deletedQuotes: number;
+  error?: string;
+}
+
+export const cleanupDoctolibImport = async (
+  options?: DoctolibCleanupOptions
+): Promise<DoctolibCleanupResult> => window.electronAPI.doctolib.cleanupImport(options);

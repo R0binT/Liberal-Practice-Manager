@@ -9,4 +9,9 @@ export {
   importAppointmentsFromCSV,
   getDoctolibAppointmentImportCutoffDate,
   isAppointmentDateInDoctolibImportWindow,
+  detectCSVType,
+  validateCSVType,
+  type DoctolibCSVType,
+  type CSVTypeDetectionResult,
+  type CSVValidationResult,
 } from './doctolib';

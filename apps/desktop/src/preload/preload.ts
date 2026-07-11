@@ -198,6 +198,19 @@ interface ElectronAPI {
       existingPatientId: number | null,
       shouldMerge: boolean
     ) => Promise<ImportResult>;
+    cleanupImport: (options?: {
+      deletePatients?: boolean;
+      deleteAppointments?: boolean;
+      deleteInvoices?: boolean;
+      deleteQuotes?: boolean;
+    }) => Promise<{
+      success: boolean;
+      deletedPatients: number;
+      deletedAppointments: number;
+      deletedInvoices: number;
+      deletedQuotes: number;
+      error?: string;
+    }>;
   };
 
   // Email operations
@@ -381,6 +394,12 @@ const electronAPI: ElectronAPI = {
     importAppointments: () => ipcRenderer.invoke('doctolib:importAppointments'),
     processPatient: (patient: Patient, existingPatientId: number | null, shouldMerge: boolean) =>
       ipcRenderer.invoke('doctolib:processPatient', patient, existingPatientId, shouldMerge),
+    cleanupImport: (options?: {
+      deletePatients?: boolean;
+      deleteAppointments?: boolean;
+      deleteInvoices?: boolean;
+      deleteQuotes?: boolean;
+    }) => ipcRenderer.invoke('doctolib:cleanupImport', options),
   },
 
   // Shell operations

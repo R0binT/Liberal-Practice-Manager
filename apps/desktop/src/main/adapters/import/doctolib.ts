@@ -6,16 +6,17 @@ interface CSVRow {
 }
 
 /**
- * Start of the previous calendar month in local time. Doctolib appointment sync only
- * imports and reconciles rows from that instant onward (current month, future, and
- * the full previous month as a buffer).
+ * Start of the reconciliation window in local time (12 months back).
+ *
+ * Note: this window does NOT filter which CSV rows get imported (all rows are
+ * imported regardless of age). It only bounds the reconciliation step that
+ * flags existing sessions absent from the CSV as candidates for deletion,
+ * which the user then confirms or rejects in the UI.
  */
 export function getDoctolibAppointmentImportCutoffDate(reference: Date = new Date()): Date {
   const y = reference.getFullYear();
   const m = reference.getMonth();
-  const prevMonth = m === 0 ? 11 : m - 1;
-  const prevYear = m === 0 ? y - 1 : y;
-  return new Date(prevYear, prevMonth, 1, 0, 0, 0, 0);
+  return new Date(y - 1, m, 1, 0, 0, 0, 0);
 }
 
 export function isAppointmentDateInDoctolibImportWindow(
@@ -276,16 +277,22 @@ export function importPatientsFromCSV(csvContent: string): Patient[] {
 
 /**
  * Import appointments from CSV (Doctolib format)
- * Note: Requires patients to be imported first to match by name
+ * Note: Requires patients to be imported first to match by name or Doctolib ID
  */
+export interface ImportAppointmentsFromCSVResult {
+  appointments: Omit<BillingSession, 'id' | 'createdAt'>[];
+  skippedNoPatient: number;
+  skippedInvalidRow: number;
+}
+
 export function importAppointmentsFromCSV(
   csvContent: string,
   existingPatients: Patient[]
-): Omit<BillingSession, 'id' | 'createdAt'>[] {
+): ImportAppointmentsFromCSVResult {
   const rows = parseCSV(csvContent);
   if (rows.length === 0) {
     console.log('No rows found in CSV');
-    return [];
+    return { appointments: [], skippedNoPatient: 0, skippedInvalidRow: 0 };
   }
 
   const columns = Object.keys(rows[0]);
@@ -335,7 +342,8 @@ export function importAppointmentsFromCSV(
   console.log('Patient map by Doctolib ID size:', patientMapByDoctolibId.size);
   console.log('Patient map by name size:', patientMapByName.size);
 
-  let skippedCount = 0;
+  let skippedNoPatient = 0;
+  let skippedInvalidRow = 0;
   let matchedCount = 0;
 
   for (const row of rows) {
@@ -396,7 +404,7 @@ export function importAppointmentsFromCSV(
     const lastName = lastNameCol ? (row[lastNameCol] || '').trim() : '';
 
     if (!dateStr || !firstName || !lastName) {
-      skippedCount++;
+      skippedInvalidRow++;
       continue;
     }
 
@@ -428,7 +436,7 @@ export function importAppointmentsFromCSV(
     }
 
     if (!patient || !patient.id) {
-      skippedCount++;
+      skippedNoPatient++;
       const idInfo = doctolibPatientId ? ` (Doctolib ID: ${doctolibPatientId})` : '';
       console.log(`Patient not found: ${firstName} ${lastName}${idInfo}`);
       continue;
@@ -437,7 +445,7 @@ export function importAppointmentsFromCSV(
     // Ensure patient.id is a number
     const patientId = patient.id;
     if (typeof patientId !== 'number') {
-      skippedCount++;
+      skippedInvalidRow++;
       console.log(`Patient ID is not a number for: ${firstName} ${lastName}`);
       continue;
     }
@@ -446,7 +454,7 @@ export function importAppointmentsFromCSV(
 
     const dateTime = parseDateTime(dateStr, timeStr);
     if (!dateTime) {
-      skippedCount++;
+      skippedInvalidRow++;
       console.log(`Could not parse date/time for appointment: ${dateStr} ${timeStr}`);
       continue;
     }
@@ -513,13 +521,10 @@ export function importAppointmentsFromCSV(
     appointments.push(appointment);
   }
 
-  const appointmentsInWindow = appointments.filter(a =>
-    isAppointmentDateInDoctolibImportWindow(a.date)
-  );
   console.log(
-    `Import summary: ${matchedCount} matched, ${skippedCount} skipped, ${appointments.length} parsed, ${appointmentsInWindow.length} in sync window (previous month onward)`
+    `Import summary: ${matchedCount} matched, ${skippedNoPatient} skipped (no patient), ${skippedInvalidRow} skipped (invalid row), ${appointments.length} ready to import`
   );
-  return appointmentsInWindow;
+  return { appointments, skippedNoPatient, skippedInvalidRow };
 }
 
 /**
@@ -528,8 +533,283 @@ export function importAppointmentsFromCSV(
 export function importFromDoctolib(
   patientsCSV: string,
   appointmentsCSV: string
-): { patients: Patient[]; appointments: Omit<BillingSession, 'id' | 'createdAt'>[] } {
+): {
+  patients: Patient[];
+  appointments: Omit<BillingSession, 'id' | 'createdAt'>[];
+} {
   const patients = importPatientsFromCSV(patientsCSV);
-  const appointments = importAppointmentsFromCSV(appointmentsCSV, patients);
+  const { appointments } = importAppointmentsFromCSV(appointmentsCSV, patients);
   return { patients, appointments };
+}
+
+/**
+ * Type of CSV file detected
+ */
+export type DoctolibCSVType = 'patients' | 'appointments' | 'unknown';
+
+/**
+ * Result of CSV type detection with confidence level
+ */
+export interface CSVTypeDetectionResult {
+  type: DoctolibCSVType;
+  confidence: 'high' | 'medium' | 'low';
+  reasons: string[];
+  detectedColumns: string[];
+}
+
+/**
+ * Columns that are specific to patient CSV files
+ */
+const PATIENT_SPECIFIC_COLUMNS = [
+  'date de naissance',
+  'birthdate',
+  'birth date',
+  'naissance',
+  'numero securite sociale',
+  'social security',
+  'n° sécurité sociale',
+  'ssn',
+  'adresse',
+  'address',
+  'ville',
+  'city',
+  'code postal',
+  'zipcode',
+  'postal code',
+  'cp',
+];
+
+/**
+ * Columns that are specific to appointment CSV files
+ */
+const APPOINTMENT_SPECIFIC_COLUMNS = [
+  'date de début',
+  'début',
+  'heure',
+  'durée du rdv',
+  'duree',
+  'duration',
+  'durée',
+  'honoraires total réglé',
+  'honoraires espèces',
+  'honoraires cb',
+  'honoraires chèques',
+  'statut',
+  'status',
+  'état',
+  'etat',
+  'doctolib patient id',
+  'id patient',
+  'prénom du patient',
+  'nom du patient',
+];
+
+/**
+ * Columns that are common to both CSV types (not helpful for detection)
+ */
+const _COMMON_COLUMNS = [
+  'id',
+  'email',
+  'e-mail',
+  'telephone',
+  'phone',
+  'téléphone',
+  'prenom',
+  'prénom',
+  'firstname',
+  'first name',
+  'first_name',
+  'nom',
+  'lastname',
+  'last name',
+  'last_name',
+  'name',
+];
+
+/**
+ * Detects whether a CSV file contains patient data or appointment data
+ * based on the column headers present in the file.
+ *
+ * This helps prevent import errors where users accidentally swap the files.
+ */
+export function detectCSVType(csvContent: string): CSVTypeDetectionResult {
+  const lines = csvContent.split('\n').filter(line => line.trim());
+  if (lines.length === 0) {
+    return {
+      type: 'unknown',
+      confidence: 'low',
+      reasons: ['Le fichier CSV est vide'],
+      detectedColumns: [],
+    };
+  }
+
+  const firstLine = lines[0];
+  const delimiter = firstLine.includes(';') ? ';' : ',';
+  const headers = firstLine.split(delimiter).map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+
+  const normalizedHeaders = headers.map(h =>
+    h
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+  );
+
+  const matchedPatientColumns: string[] = [];
+  const matchedAppointmentColumns: string[] = [];
+
+  for (const header of normalizedHeaders) {
+    for (const patientCol of PATIENT_SPECIFIC_COLUMNS) {
+      const normalizedPatientCol = patientCol
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (header.includes(normalizedPatientCol) || normalizedPatientCol.includes(header)) {
+        if (!matchedPatientColumns.includes(header)) {
+          matchedPatientColumns.push(header);
+        }
+      }
+    }
+
+    for (const appointmentCol of APPOINTMENT_SPECIFIC_COLUMNS) {
+      const normalizedAppointmentCol = appointmentCol
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (header.includes(normalizedAppointmentCol) || normalizedAppointmentCol.includes(header)) {
+        if (!matchedAppointmentColumns.includes(header)) {
+          matchedAppointmentColumns.push(header);
+        }
+      }
+    }
+  }
+
+  const patientScore = matchedPatientColumns.length;
+  const appointmentScore = matchedAppointmentColumns.length;
+  const reasons: string[] = [];
+
+  if (patientScore === 0 && appointmentScore === 0) {
+    return {
+      type: 'unknown',
+      confidence: 'low',
+      reasons: [
+        'Aucune colonne caractéristique détectée',
+        `Colonnes présentes: ${headers.slice(0, 5).join(', ')}${headers.length > 5 ? '...' : ''}`,
+      ],
+      detectedColumns: headers,
+    };
+  }
+
+  if (patientScore > appointmentScore) {
+    const scoreDiff = patientScore - appointmentScore;
+    const confidence: 'high' | 'medium' | 'low' =
+      scoreDiff >= 3 ? 'high' : scoreDiff >= 1 ? 'medium' : 'low';
+
+    reasons.push(`${patientScore} colonne(s) spécifique(s) aux patients détectée(s)`);
+    if (matchedPatientColumns.length > 0) {
+      reasons.push(`Colonnes patients: ${matchedPatientColumns.join(', ')}`);
+    }
+    if (appointmentScore > 0) {
+      reasons.push(`Attention: ${appointmentScore} colonne(s) de rendez-vous aussi présente(s)`);
+    }
+
+    return {
+      type: 'patients',
+      confidence,
+      reasons,
+      detectedColumns: headers,
+    };
+  }
+
+  if (appointmentScore > patientScore) {
+    const scoreDiff = appointmentScore - patientScore;
+    const confidence: 'high' | 'medium' | 'low' =
+      scoreDiff >= 3 ? 'high' : scoreDiff >= 1 ? 'medium' : 'low';
+
+    reasons.push(`${appointmentScore} colonne(s) spécifique(s) aux rendez-vous détectée(s)`);
+    if (matchedAppointmentColumns.length > 0) {
+      reasons.push(`Colonnes RDV: ${matchedAppointmentColumns.join(', ')}`);
+    }
+    if (patientScore > 0) {
+      reasons.push(`Attention: ${patientScore} colonne(s) de patients aussi présente(s)`);
+    }
+
+    return {
+      type: 'appointments',
+      confidence,
+      reasons,
+      detectedColumns: headers,
+    };
+  }
+
+  return {
+    type: 'unknown',
+    confidence: 'low',
+    reasons: [
+      `Scores égaux: ${patientScore} colonnes patients, ${appointmentScore} colonnes RDV`,
+      'Impossible de déterminer le type de fichier avec certitude',
+    ],
+    detectedColumns: headers,
+  };
+}
+
+/**
+ * Validates that a CSV file matches the expected type.
+ * Returns validation result with warnings or errors.
+ */
+export interface CSVValidationResult {
+  isValid: boolean;
+  expectedType: DoctolibCSVType;
+  detectedType: DoctolibCSVType;
+  confidence: 'high' | 'medium' | 'low';
+  message: string;
+  warnings: string[];
+}
+
+export function validateCSVType(
+  csvContent: string,
+  expectedType: 'patients' | 'appointments'
+): CSVValidationResult {
+  const detection = detectCSVType(csvContent);
+  const warnings: string[] = [];
+
+  if (detection.type === 'unknown') {
+    return {
+      isValid: false,
+      expectedType,
+      detectedType: detection.type,
+      confidence: detection.confidence,
+      message: `Impossible de déterminer le type de fichier CSV. ${detection.reasons.join('. ')}`,
+      warnings: detection.reasons,
+    };
+  }
+
+  if (detection.type !== expectedType) {
+    const typeLabels = {
+      patients: 'patients',
+      appointments: 'rendez-vous',
+    };
+    return {
+      isValid: false,
+      expectedType,
+      detectedType: detection.type,
+      confidence: detection.confidence,
+      message: `ERREUR: Vous essayez d'importer un fichier de ${typeLabels[detection.type]} comme fichier de ${typeLabels[expectedType]}. Veuillez vérifier que vous avez sélectionné le bon fichier.`,
+      warnings: detection.reasons,
+    };
+  }
+
+  if (detection.confidence === 'low') {
+    warnings.push(
+      'Confiance faible dans la détection du type de fichier. Veuillez vérifier les données.'
+    );
+  }
+
+  return {
+    isValid: true,
+    expectedType,
+    detectedType: detection.type,
+    confidence: detection.confidence,
+    message: `Fichier de ${expectedType === 'patients' ? 'patients' : 'rendez-vous'} détecté correctement.`,
+    warnings,
+  };
 }

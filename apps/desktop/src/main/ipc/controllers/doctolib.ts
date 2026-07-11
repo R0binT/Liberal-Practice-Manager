@@ -19,12 +19,32 @@ import {
   importPatientsFromCSV,
   importAppointmentsFromCSV,
   isAppointmentDateInDoctolibImportWindow,
+  validateCSVType,
+  type CSVValidationResult,
 } from '../../adapters/import';
 import { ensureUnlocked } from '../../adapters/security';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
 import { getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+
+export interface DoctolibCleanupOptions {
+  deletePatients?: boolean;
+  deleteAppointments?: boolean;
+  deleteInvoices?: boolean;
+  deleteQuotes?: boolean;
+}
+
+export interface DoctolibCleanupResult {
+  success: boolean;
+  deletedPatients: number;
+  deletedAppointments: number;
+  deletedInvoices: number;
+  deletedQuotes: number;
+  deletedCalendarMappings: number;
+  deletedReminderLogs: number;
+  error?: string;
+}
 
 export function registerDoctolibHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.DOCTOLIB_IMPORT_PATIENTS, async () => {
@@ -66,6 +86,26 @@ export function registerDoctolibHandlers(): void {
           success: false,
           error: 'Le fichier CSV est vide.',
         } as ImportResult;
+      }
+
+      // Validate CSV type before parsing
+      const validation = validateCSVType(csvContent, 'patients');
+      if (!validation.isValid) {
+        logger.warn('CSV validation failed for patients import', {
+          detectedType: validation.detectedType,
+          message: validation.message,
+        });
+        return {
+          success: false,
+          error: validation.message,
+          csvValidation: validation,
+        } as ImportResult & { csvValidation: CSVValidationResult };
+      }
+
+      if (validation.warnings.length > 0) {
+        logger.info('CSV validation warnings for patients import', {
+          warnings: validation.warnings,
+        });
       }
 
       // Parse patients from CSV
@@ -206,6 +246,44 @@ export function registerDoctolibHandlers(): void {
         } as ImportResult;
       }
 
+      // Validate CSV type before parsing
+      const validation = validateCSVType(csvContent, 'appointments');
+      if (!validation.isValid) {
+        logger.warn('CSV validation failed for appointments import', {
+          detectedType: validation.detectedType,
+          message: validation.message,
+        });
+        return {
+          success: false,
+          error: validation.message,
+          csvValidation: validation,
+        } as ImportResult & { csvValidation: CSVValidationResult };
+      }
+
+      if (validation.warnings.length > 0) {
+        logger.info('CSV validation warnings for appointments import', {
+          warnings: validation.warnings,
+        });
+      }
+
+      // Remove orphan sessions (e.g. after incomplete cleanup) so they do not block re-import.
+      // Orphans reference a deleted patient and are invisible in the UI (all queries JOIN patients).
+      const removedOrphans = persistence.runRawUpdate(
+        'DELETE FROM billing_sessions WHERE patient_id NOT IN (SELECT id FROM patients)',
+        []
+      );
+      if (removedOrphans > 0) {
+        logger.info('Removed orphan billing sessions before Doctolib import', {
+          count: removedOrphans,
+        });
+        auditService.log(
+          'delete',
+          'billing_session',
+          undefined,
+          `Doctolib import - removed ${removedOrphans} orphan session(s)`
+        );
+      }
+
       // Get all existing patients from database
       const existingPatients = persistence.getAllPatients();
 
@@ -219,8 +297,13 @@ export function registerDoctolibHandlers(): void {
 
       // Parse appointments from CSV
       let appointments: Omit<BillingSession, 'id' | 'createdAt'>[];
+      let skippedNoPatient = 0;
+      let skippedInvalidRow = 0;
       try {
-        appointments = importAppointmentsFromCSV(csvContent, existingPatients);
+        const parsed = importAppointmentsFromCSV(csvContent, existingPatients);
+        appointments = parsed.appointments;
+        skippedNoPatient = parsed.skippedNoPatient;
+        skippedInvalidRow = parsed.skippedInvalidRow;
       } catch (error) {
         logger.error('Failed to parse appointments from CSV', error);
         return {
@@ -229,12 +312,18 @@ export function registerDoctolibHandlers(): void {
         } as ImportResult;
       }
 
+      const totalSkipped = skippedNoPatient + skippedInvalidRow;
+
       if (appointments.length === 0) {
-        logger.info('No appointments found in CSV file');
+        logger.info('No appointments found in CSV file', {
+          skippedNoPatient,
+          skippedInvalidRow,
+        });
         return {
           success: true,
           imported: 0,
           updated: 0,
+          ...(totalSkipped > 0 && { skipped: totalSkipped }),
         } as ImportResult;
       }
 
@@ -363,12 +452,16 @@ export function registerDoctolibHandlers(): void {
         imported: importedCount,
         updated: updatedCount,
         errors: errorCount > 0 ? errorCount : undefined,
+        ...(totalSkipped > 0 && { skipped: totalSkipped }),
         ...(missingFromImport.length > 0 && { missingFromImport }),
       };
 
       logger.info('Doctolib appointments import completed', {
         imported: importResult.imported,
         updated: importResult.updated,
+        skipped: totalSkipped,
+        skippedNoPatient,
+        skippedInvalidRow,
         errors: importResult.errors,
         missingFromImportCount: missingFromImport.length,
       });
@@ -455,6 +548,171 @@ export function registerDoctolibHandlers(): void {
         });
         return {
           success: false,
+          error: getErrorMessage(error),
+        };
+      }
+    }
+  );
+
+  // Handler to validate CSV type before import
+  ipcMain.handle(
+    IPC_CHANNELS.DOCTOLIB_VALIDATE_CSV,
+    async (_event, csvContent: string, expectedType: 'patients' | 'appointments') => {
+      try {
+        ensureUnlocked();
+        logger.info('Validating CSV type', { expectedType });
+
+        if (!csvContent || csvContent.trim().length === 0) {
+          return {
+            isValid: false,
+            expectedType,
+            detectedType: 'unknown',
+            confidence: 'low',
+            message: 'Le fichier CSV est vide.',
+            warnings: [],
+          } as CSVValidationResult;
+        }
+
+        const validation = validateCSVType(csvContent, expectedType);
+        logger.info('CSV validation result', {
+          isValid: validation.isValid,
+          expectedType,
+          detectedType: validation.detectedType,
+          confidence: validation.confidence,
+        });
+
+        return validation;
+      } catch (error) {
+        logger.error('CSV validation error', error);
+        return {
+          isValid: false,
+          expectedType,
+          detectedType: 'unknown',
+          confidence: 'low',
+          message: `Erreur lors de la validation: ${getErrorMessage(error)}`,
+          warnings: [],
+        } as CSVValidationResult;
+      }
+    }
+  );
+
+  // Handler to cleanup patient and appointment data for re-import (with selective options)
+  ipcMain.handle(
+    IPC_CHANNELS.DOCTOLIB_CLEANUP_IMPORT,
+    async (_event, options?: DoctolibCleanupOptions) => {
+      const emptyResult: DoctolibCleanupResult = {
+        success: false,
+        deletedPatients: 0,
+        deletedAppointments: 0,
+        deletedInvoices: 0,
+        deletedQuotes: 0,
+        deletedCalendarMappings: 0,
+        deletedReminderLogs: 0,
+      };
+      try {
+        ensureUnlocked();
+        await persistence.ensureInitialized();
+
+        // Destructive operation: require explicit options (no delete-everything default).
+        const deletePatients = options?.deletePatients === true;
+        const deleteAppointments = options?.deleteAppointments === true;
+        const deleteInvoices = options?.deleteInvoices === true;
+        const deleteQuotes = options?.deleteQuotes === true;
+
+        if (!deletePatients && !deleteAppointments && !deleteInvoices && !deleteQuotes) {
+          return {
+            ...emptyResult,
+            error: 'Aucune donnée sélectionnée pour la suppression.',
+          };
+        }
+
+        logger.info('Starting Doctolib import cleanup', {
+          deletePatients,
+          deleteAppointments,
+          deleteInvoices,
+          deleteQuotes,
+        });
+
+        // Deleting patients cascades to appointments/invoices/quotes to avoid orphan rows.
+        const shouldDeleteAppointments = deleteAppointments || deletePatients;
+        const shouldDeleteInvoices = deleteInvoices || deletePatients;
+        const shouldDeleteQuotes = deleteQuotes || deletePatients;
+
+        const result: DoctolibCleanupResult = persistence.runInTransaction(() => {
+          const counts = { ...emptyResult };
+          if (shouldDeleteAppointments) {
+            counts.deletedCalendarMappings = persistence.runRawUpdate(
+              'DELETE FROM calendar_event_mappings',
+              []
+            );
+            counts.deletedReminderLogs = persistence.runRawUpdate(
+              'DELETE FROM reminder_delivery_log',
+              []
+            );
+            counts.deletedAppointments = persistence.runRawUpdate(
+              'DELETE FROM billing_sessions',
+              []
+            );
+          }
+          if (shouldDeleteInvoices) {
+            counts.deletedInvoices = persistence.runRawUpdate('DELETE FROM invoices', []);
+          }
+          if (shouldDeleteQuotes) {
+            counts.deletedQuotes = persistence.runRawUpdate('DELETE FROM quotes', []);
+          }
+          if (deletePatients) {
+            counts.deletedPatients = persistence.runRawUpdate('DELETE FROM patients', []);
+          }
+          counts.success = true;
+          return counts;
+        });
+
+        // Audit outside the transaction so a failed cleanup leaves no misleading log entries.
+        if (result.deletedAppointments > 0) {
+          auditService.log(
+            'delete',
+            'billing_session',
+            undefined,
+            `Doctolib cleanup - ${result.deletedAppointments} session(s)`
+          );
+        }
+        if (result.deletedInvoices > 0) {
+          auditService.log(
+            'delete',
+            'invoice',
+            undefined,
+            `Doctolib cleanup - ${result.deletedInvoices} invoice(s)`
+          );
+        }
+        if (result.deletedQuotes > 0) {
+          auditService.log(
+            'delete',
+            'quote',
+            undefined,
+            `Doctolib cleanup - ${result.deletedQuotes} quote(s)`
+          );
+        }
+        if (result.deletedPatients > 0) {
+          auditService.log(
+            'delete',
+            'patient',
+            undefined,
+            `Doctolib cleanup - ${result.deletedPatients} patient(s)`
+          );
+        }
+
+        logger.info('Doctolib import cleanup completed', {
+          deletedPatients: result.deletedPatients,
+          deletedAppointments: result.deletedAppointments,
+          deletedInvoices: result.deletedInvoices,
+          deletedQuotes: result.deletedQuotes,
+        });
+
+        return result;
+      } catch (error) {
+        logger.error('Doctolib import cleanup failed', error);
+        return {
+          ...emptyResult,
           error: getErrorMessage(error),
         };
       }
