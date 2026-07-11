@@ -58,7 +58,13 @@ When work is done **in several steps** (migrations, multi-file refactors), prefe
 - `apps/desktop/src/preload/` — Preload script (exposes safe API to renderer).
 - `apps/desktop/src/renderer/` — React UI (components, views, i18n, styles).
 - `apps/desktop/src/shared/` — Desktop-only helpers/types being phased toward `packages/shared`.
-- `packages/mobile/` — Expo app; same shared contracts; adapters (e.g. SQLite) live under `src/` (see `packages/mobile/src/hexagonal/README.md`).
+- `packages/mobile/` — Expo app; routes under `app/(main)/` only (see ADR 0018); adapters under `src/`
+
+### Architecture decisions (ADR)
+
+Structural choices (monorepo layout, IPC boundaries, persistence, security, commercial gating, etc.) are documented as **Architecture Decision Records** in [`docs/adr/`](docs/adr/README.md). Before introducing a new package, security boundary, or cross-app contract, read the relevant ADR and add a new one if the decision is not covered.
+
+Project-wide analysis (current state, identified problems, action plan) lives in [`docs/superpowers/`](docs/superpowers/README.md).
 
 ## License
 
