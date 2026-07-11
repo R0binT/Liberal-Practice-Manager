@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
-import { copyFileSync, cpSync, mkdirSync, existsSync, writeFileSync } from 'fs';
+import { copyFileSync, cpSync, mkdirSync, existsSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 
 // https://vitejs.dev/config
@@ -123,6 +123,9 @@ EndFontMetrics
           const srcModuleDir = join(__dirname, 'node_modules', moduleName);
           const destModuleDir = join(buildNodeModulesDir, moduleName);
           if (existsSync(srcModuleDir)) {
+            if (existsSync(destModuleDir)) {
+              rmSync(destModuleDir, { recursive: true, force: true });
+            }
             cpSync(srcModuleDir, destModuleDir, { recursive: true });
             console.log(`Copied runtime module ${moduleName} to build directory`);
           }

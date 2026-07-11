@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerWix } from '@electron-forge/maker-wix';
@@ -21,9 +22,13 @@ const PACKAGER_ICON_BASE = existsSync(WINDOWS_ICON_PATH) || existsSync(MAC_ICON_
 const WIX_ICON_PATH = existsSync(WINDOWS_ICON_PATH) ? WINDOWS_ICON_PATH : undefined;
 const DMG_ICON_PATH = existsSync(MAC_ICON_PATH) ? MAC_ICON_PATH : undefined;
 
+const requireCjs = createRequire(import.meta.url);
+const { assertNotWslForElectronDev } = requireCjs('./scripts/assert-not-wsl-electron.cjs');
+
 const config: ForgeConfig = {
   hooks: {
     preStart: async () => {
+      assertNotWslForElectronDev();
       // Forge's "Preparing native dependencies" can rebuild for system Node; re-align to Electron ABI.
       execSync('npm run rebuild:electron', { stdio: 'inherit' });
     },
