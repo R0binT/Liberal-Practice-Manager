@@ -13,7 +13,9 @@ This Expo app should mirror the desktop split:
 
 **Current wiring:** `MobileSqlitePersistence` implements the full `PersistencePort`: **patients**, **`meta`**, and **invoices / quotes** (reads + GDPR + `exportData` snapshot fields; invoice/quote **creates** still `notImplemented`). **`InvoiceUseCases` / `QuoteUseCases`** are composed in `root.ts`; **`invoices-gateway`** / **`quotes-gateway`** back read-only **Factures** / **Devis** lists and **detail** routes (`[id]`). Patient flows use **`PatientUseCases`** as before. UI talks to `@practice-manager/application` only through `src/application-client/` gateways and `expo-router` + **`@react-navigation/native`**. `babel-plugin-module-resolver` + `tsconfig` `paths` map `@/*` → `src/*`.
 
-**Desktop → mobile data:** use a **JSON full export** from the desktop app (decrypted snapshot). See `docs/desktop-snapshot-import.md` and the **Sauvegarde** route (`app/backup`). Import restores **patients, billing sessions, practitioner, invoices, quotes** (+ counters). Raw `facturation.db` is not supported on mobile.
+**Desktop → mobile data:** use a **JSON full export** from the desktop app (decrypted snapshot). See `docs/desktop-snapshot-import.md` and **Sauvegarde** at route `/backup-restore` (`app/(main)/backup-restore`). Raw `facturation.db` is not supported on mobile.
+
+**Routing:** feature screens live only under `app/(main)/` (ADR 0018). `app/index.tsx` is the lockscreen; after unlock, navigation goes to `/patients`.
 
 **Next:** flesh out billing / practitioner / sync tables or introduce a narrower port if the full interface becomes heavy.
 
