@@ -14,6 +14,9 @@ export interface AppShellContextValue {
   readonly patientModalOpen: boolean;
   readonly editingPatientId: number | null;
   readonly refreshDetailKey: number;
+  /** Bumps when patient data changes globally (create/edit/import/delete). */
+  readonly patientsListRefreshKey: number;
+  readonly refreshPatientsList: () => void;
   readonly handleLockSession: () => Promise<void>;
   readonly isSessionLockDisabled: boolean;
   readonly isViewportNarrow: boolean;

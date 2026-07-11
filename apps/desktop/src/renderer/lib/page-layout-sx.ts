@@ -185,7 +185,8 @@ export const pageLayoutSx: Record<string, SystemStyleObject<Theme>> = {
     flexDirection: 'column',
     gap: 2,
     overflowX: 'hidden',
-    overflowY: 'hidden',
+    /** Let nested `appointmentsContent` / calendar regions own vertical scroll. */
+    overflowY: 'visible',
   },
   /** Same rhythm as invoice / quote history filter rows. */
   appointmentsFilterToolbar: {
@@ -884,10 +885,17 @@ export const pageLayoutSx: Record<string, SystemStyleObject<Theme>> = {
     '& p': { my: 1 },
     '& strong': { color: 'text.primary' },
   },
-  invoiceDetailSessions: { mt: 2 },
+  invoiceDetailSessions: { mt: 2, overflowX: 'auto' },
   invoiceDetailTable: { mt: 2, width: '100%', borderCollapse: 'collapse' },
   invoiceDetailThead: { bgcolor: '#2c3e50', color: '#fff' },
-  invoiceDetailTh: { px: 1.5, py: 1.5, textAlign: 'left', fontSize: '0.9rem', fontWeight: 600 },
+  invoiceDetailTh: {
+    px: 1.5,
+    py: 1.5,
+    textAlign: 'left',
+    fontSize: '0.9rem',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+  },
   invoiceDetailTd: { borderBottom: '1px solid', borderColor: 'divider', px: 1.5, py: 1.5 },
   invoiceDetailTbodyRow: {
     '&:hover': { bgcolor: 'var(--color-gray-50)' },

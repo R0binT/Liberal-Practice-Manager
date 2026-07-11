@@ -1,6 +1,8 @@
 import ClearIcon from '@mui/icons-material/Clear';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
@@ -25,6 +27,7 @@ import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { BillingSession, BillingSessionListPageResult, Patient } from '../../shared/types';
 import { PaymentStatus, PaymentMethod } from '../../shared/types';
+import { useAppShell } from '../contexts/AppShellContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CalendarView from './CalendarView';
@@ -236,6 +239,7 @@ const AppointmentFilterToolbar: React.FC<AppointmentFilterToolbarProps> = ({
 
 const AppointmentsView: React.FC = () => {
   const { t } = useTranslation();
+  const { navigateToPatientDetail } = useAppShell();
   const theme = useTheme();
   const isMobileViewport = useMediaQuery(theme.breakpoints.down('md'));
   const { showSuccess, showError } = useNotificationContext();
@@ -256,7 +260,9 @@ const AppointmentsView: React.FC = () => {
   const [patientSearch, setPatientSearch] = useState('');
   const [filterDateStart, setFilterDateStart] = useState('');
   const [filterDateEnd, setFilterDateEnd] = useState('');
-  const [editingAppointment, setEditingAppointment] = useState<BillingSession | null>(null);
+  const [editingAppointment, setEditingAppointment] = useState<
+    (BillingSession & { patient?: Patient }) | null
+  >(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('calendar');
   const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
@@ -266,6 +272,11 @@ const AppointmentsView: React.FC = () => {
     isOpen: boolean;
     appointmentId: number;
   } | null>(null);
+  const [selectedAppointmentIds, setSelectedAppointmentIds] = useState<ReadonlySet<number>>(
+    new Set()
+  );
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [isBulkDeleteLoading, setIsBulkDeleteLoading] = useState(false);
 
   const loadCalendarAppointments = async () => {
     try {
@@ -394,6 +405,7 @@ const AppointmentsView: React.FC = () => {
         console.error('Error loading patients for create appointment:', error);
         if (!cancelled) {
           setCreateModalPatients([]);
+          showError(t('patients.loadError'));
         }
       }
     };
@@ -401,7 +413,7 @@ const AppointmentsView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [showCreateModal]);
+  }, [showCreateModal, showError, t]);
 
   useEffect(() => {
     if (viewMode !== 'calendar') {
@@ -425,6 +437,11 @@ const AppointmentsView: React.FC = () => {
     if (!confirmDelete) return;
     try {
       await deleteBillingSession(confirmDelete.appointmentId);
+      setSelectedAppointmentIds(prev => {
+        const next = new Set(prev);
+        next.delete(confirmDelete.appointmentId);
+        return next;
+      });
       await refreshAppointmentsData();
       showSuccess(t('appointments.deleteSuccess'));
       setConfirmDelete(null);
@@ -435,7 +452,47 @@ const AppointmentsView: React.FC = () => {
     }
   };
 
-  const handleEdit = (appointment: BillingSession) => {
+  const confirmBulkDeleteAppointments = async () => {
+    const idsToDelete = Array.from(selectedAppointmentIds);
+    if (idsToDelete.length === 0) {
+      setConfirmBulkDelete(false);
+      return;
+    }
+
+    setIsBulkDeleteLoading(true);
+    const failedIds: number[] = [];
+    try {
+      for (const appointmentId of idsToDelete) {
+        try {
+          const deleted = await deleteBillingSession(appointmentId);
+          if (deleted !== true) {
+            failedIds.push(appointmentId);
+          }
+        } catch {
+          failedIds.push(appointmentId);
+        }
+      }
+
+      if (failedIds.length > 0) {
+        showError(t('appointments.bulkDeleteError', { count: failedIds.length }));
+        setSelectedAppointmentIds(new Set(failedIds));
+      } else {
+        setSelectedAppointmentIds(new Set());
+        showSuccess(t('appointments.bulkDeleteSuccess', { count: idsToDelete.length }));
+      }
+
+      await refreshAppointmentsData();
+      setConfirmBulkDelete(false);
+    } catch (error) {
+      console.error('Error bulk deleting appointments:', error);
+      showError(t('appointments.deleteError'));
+      setConfirmBulkDelete(false);
+    } finally {
+      setIsBulkDeleteLoading(false);
+    }
+  };
+
+  const handleEdit = (appointment: BillingSession & { patient?: Patient }) => {
     setEditingAppointment(appointment);
   };
 
@@ -483,6 +540,48 @@ const AppointmentsView: React.FC = () => {
     setCurrentPage(0);
   }, [patientSearch, filterDateStart, filterDateEnd]);
   const visibleAppointments = appointmentsPage.sessions;
+
+  const pageAppointmentIds = useMemo(
+    () =>
+      visibleAppointments
+        .map(appointment => appointment.id)
+        .filter((id): id is number => typeof id === 'number' && Number.isFinite(id)),
+    [visibleAppointments]
+  );
+
+  const isAllOnPageSelected =
+    pageAppointmentIds.length > 0 && pageAppointmentIds.every(id => selectedAppointmentIds.has(id));
+
+  const isSomeOnPageSelected =
+    pageAppointmentIds.some(id => selectedAppointmentIds.has(id)) && !isAllOnPageSelected;
+
+  const handleToggleAppointmentSelection = (appointmentId: number) => {
+    setSelectedAppointmentIds(prev => {
+      const next = new Set(prev);
+      if (next.has(appointmentId)) {
+        next.delete(appointmentId);
+      } else {
+        next.add(appointmentId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleSelectAllOnPage = (checked: boolean) => {
+    setSelectedAppointmentIds(prev => {
+      const next = new Set(prev);
+      if (checked) {
+        pageAppointmentIds.forEach(id => next.add(id));
+      } else {
+        pageAppointmentIds.forEach(id => next.delete(id));
+      }
+      return next;
+    });
+  };
+
+  const handleClearSelection = () => {
+    setSelectedAppointmentIds(new Set());
+  };
 
   const hasActiveFilters =
     patientSearch.trim().length > 0 ||
@@ -602,10 +701,69 @@ const AppointmentsView: React.FC = () => {
                 ]}
                 cardSx={{ flex: 1, minHeight: 0, mb: 0 }}
                 toolbar={
-                  <AppointmentFilterToolbar
-                    {...filterToolbarProps}
-                    fieldIdPrefix="appointments-list"
-                  />
+                  <>
+                    <AppointmentFilterToolbar
+                      {...filterToolbarProps}
+                      fieldIdPrefix="appointments-list"
+                    />
+                    {totalCount > 0 ? (
+                      <Box
+                        sx={{
+                          mt: 1.5,
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: 1,
+                        }}
+                      >
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={isAllOnPageSelected}
+                              indeterminate={isSomeOnPageSelected}
+                              onChange={e => handleToggleSelectAllOnPage(e.target.checked)}
+                            />
+                          }
+                          label={
+                            <Typography component="span" sx={{ fontWeight: 600 }}>
+                              {t('appointments.selectAllOnPage', {
+                                count: pageAppointmentIds.length,
+                              })}
+                            </Typography>
+                          }
+                          sx={{ m: 0 }}
+                        />
+                        {selectedAppointmentIds.size > 0 ? (
+                          <>
+                            <Typography variant="body2" color="text.secondary">
+                              {t('appointments.selectedCount', {
+                                count: selectedAppointmentIds.size,
+                              })}
+                            </Typography>
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              color="secondary"
+                              size="small"
+                              onClick={handleClearSelection}
+                            >
+                              {t('appointments.clearSelection')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="contained"
+                              color="error"
+                              size="small"
+                              onClick={() => setConfirmBulkDelete(true)}
+                              disabled={isBulkDeleteLoading}
+                            >
+                              {t('appointments.bulkDelete', { count: selectedAppointmentIds.size })}
+                            </Button>
+                          </>
+                        ) : null}
+                      </Box>
+                    ) : null}
+                  </>
                 }
                 footer={
                   totalCount > 0 ? (
@@ -755,6 +913,8 @@ const AppointmentsView: React.FC = () => {
                     const isPaid = appointment.paymentStatus === PaymentStatus.PAID;
                     const isCancelled = appointment.cancelled === true;
                     const isNoShow = appointment.noShow === true;
+                    const isSelected =
+                      appointment.id != null && selectedAppointmentIds.has(appointment.id);
                     const paymentMethodLabels: Record<PaymentMethod, string> = {
                       [PaymentMethod.CASH]: t('invoices.paymentMethods.cash'),
                       [PaymentMethod.CREDIT_CARD]: t('invoices.paymentMethods.credit_card'),
@@ -768,7 +928,8 @@ const AppointmentsView: React.FC = () => {
                         key={appointment.id}
                         sx={[
                           pageLayoutSx.invoiceItem,
-                          { cursor: 'pointer' },
+                          { cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 1 },
+                          isSelected ? pageLayoutSx.appointmentCheckboxItemSelected : null,
                           ...(isCancelled ? [{ opacity: 0.85 }] : []),
                         ]}
                         onClick={() => appointment.id && handleEdit(appointment)}
@@ -781,7 +942,18 @@ const AppointmentsView: React.FC = () => {
                         role="button"
                         tabIndex={0}
                       >
-                        <Box sx={pageLayoutSx.invoiceHeader}>
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() =>
+                            appointment.id && handleToggleAppointmentSelection(appointment.id)
+                          }
+                          onClick={e => e.stopPropagation()}
+                          inputProps={{
+                            'aria-label': `${patientLabel} — ${formattedDate}`,
+                          }}
+                          sx={{ mt: 0.5, flexShrink: 0 }}
+                        />
+                        <Box sx={{ ...pageLayoutSx.invoiceHeader, flex: 1, minWidth: 0 }}>
                           <Box sx={pageLayoutSx.invoiceInfo}>
                             <Box sx={layoutSx.uiCluster}>
                               <Typography component="h3" sx={pageLayoutSx.invoiceInfoH3}>
@@ -956,6 +1128,7 @@ const AppointmentsView: React.FC = () => {
         isOpen={editingAppointment !== null}
         onClose={() => setEditingAppointment(null)}
         onSave={handleAppointmentUpdated}
+        onViewPatient={navigateToPatientDetail}
       />
 
       <ConfirmDialog
@@ -967,6 +1140,17 @@ const AppointmentsView: React.FC = () => {
         variant="danger"
         onConfirm={confirmDeleteAppointment}
         onCancel={() => setConfirmDelete(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmBulkDelete}
+        title={t('appointments.bulkDeleteTitle')}
+        message={t('appointments.bulkDeleteMessage', { count: selectedAppointmentIds.size })}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
+        variant="danger"
+        onConfirm={() => void confirmBulkDeleteAppointments()}
+        onCancel={() => setConfirmBulkDelete(false)}
       />
     </Box>
   );

@@ -4,19 +4,10 @@
   width: 100%;
 }
 
-/* Ensure datepicker popup appears above modals and stays within bounds */
+/* Above MUI dialogs (z-index 1300) so the portaled popper is never hidden.
+   Positioning is left to Popper (flip/shift) so the calendar stays in the viewport. */
 .react-datepicker-popper {
-  z-index: var(--z-modal) !important;
-}
-
-/* Ensure the popper doesn't go off the left edge and is positioned below the input */
-.react-datepicker-popper[data-placement^='bottom-start'] {
-  left: 0 !important;
-  transform: translate3d(0px, 50px, 0px) !important;
-}
-
-.react-datepicker-popper[data-placement^='bottom'] {
-  transform: translate3d(0px, 50px, 0px) !important;
+  z-index: var(--z-popover) !important;
 }
 
 /* Style the input field */

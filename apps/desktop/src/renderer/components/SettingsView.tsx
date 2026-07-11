@@ -18,6 +18,7 @@ import {
 import { deleteBillingSession } from '@/application-client/billing-client';
 import { exportAppData, importAppData } from '@/application-client/data-client';
 import {
+  cleanupDoctolibImport,
   importDoctolibAppointments,
   importDoctolibPatients,
   processDoctolibPatient,
@@ -60,6 +61,7 @@ import { applyDarkModeToDocument } from '../lib/dark-mode-dom';
 import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportModal';
 import PatientMergeModal from './PatientMergeModal';
 import { ConfirmDialog, FormSelect } from './shared';
+import Modal from './shared/Modal';
 import ProBadge from './shared/ProBadge';
 
 interface SettingsViewProps {
@@ -90,6 +92,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     []
   );
   const [showMissingAppointmentsModal, setShowMissingAppointmentsModal] = useState(false);
+  const [showCleanupModal, setShowCleanupModal] = useState(false);
+  const [cleanupConfirmText, setCleanupConfirmText] = useState('');
+  const [isCleanupLoading, setIsCleanupLoading] = useState(false);
+  const [cleanupOptions, setCleanupOptions] = useState({
+    deletePatients: true,
+    deleteAppointments: true,
+    deleteInvoices: true,
+    deleteQuotes: true,
+  });
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   const [syncConfigForm, setSyncConfigForm] = useState<{
     endpointUrl: string;
@@ -721,7 +732,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
           message = t('settings.import.noAppointmentsImportedOrUpdated');
         }
         if (result.errors) {
-          message += ` (${result.errors})`;
+          message += ` ${t('settings.import.errorCount', { count: result.errors })}`;
+        }
+        if (result.skipped && result.skipped > 0) {
+          message += ` ${t('settings.import.appointmentsSkippedNoPatient', { skipped: result.skipped })}`;
         }
         showSuccess(message);
         if (result.missingFromImport && result.missingFromImport.length > 0) {
@@ -777,6 +791,94 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const handleMissingAppointmentsClose = () => {
     setMissingAppointments([]);
     setShowMissingAppointmentsModal(false);
+  };
+
+  const handleCleanupClick = () => {
+    setShowCleanupModal(true);
+    setCleanupConfirmText('');
+    setCleanupOptions({
+      deletePatients: true,
+      deleteAppointments: true,
+      deleteInvoices: true,
+      deleteQuotes: true,
+    });
+  };
+
+  const handleCleanupOptionChange = (option: keyof typeof cleanupOptions) => {
+    setCleanupOptions(prev => ({ ...prev, [option]: !prev[option] }));
+  };
+
+  const isAnyCleanupOptionSelected =
+    cleanupOptions.deletePatients ||
+    cleanupOptions.deleteAppointments ||
+    cleanupOptions.deleteInvoices ||
+    cleanupOptions.deleteQuotes;
+
+  // Locale-aware confirmation keyword ("SUPPRIMER" in French, "DELETE" in English).
+  const cleanupConfirmKeyword = t('settings.doctolib.cleanup.confirmKeyword');
+
+  const handleCleanupConfirm = async () => {
+    if (cleanupConfirmText !== cleanupConfirmKeyword) {
+      showError(t('settings.doctolib.cleanup.confirmTextError'));
+      return;
+    }
+
+    if (!isAnyCleanupOptionSelected) {
+      showError(t('settings.doctolib.cleanup.noSelectionError'));
+      return;
+    }
+
+    setIsCleanupLoading(true);
+    try {
+      const result = await cleanupDoctolibImport(cleanupOptions);
+      if (result.success) {
+        const deletedItems: string[] = [];
+        if (result.deletedPatients > 0) {
+          deletedItems.push(`${result.deletedPatients} ${t('settings.doctolib.cleanup.patients')}`);
+        }
+        if (result.deletedAppointments > 0) {
+          deletedItems.push(
+            `${result.deletedAppointments} ${t('settings.doctolib.cleanup.appointments')}`
+          );
+        }
+        if (result.deletedInvoices > 0) {
+          deletedItems.push(`${result.deletedInvoices} ${t('settings.doctolib.cleanup.invoices')}`);
+        }
+        if (result.deletedQuotes > 0) {
+          deletedItems.push(`${result.deletedQuotes} ${t('settings.doctolib.cleanup.quotes')}`);
+        }
+
+        if (deletedItems.length > 0) {
+          showSuccess(
+            t('settings.doctolib.cleanup.successItems', { items: deletedItems.join(', ') })
+          );
+        } else {
+          showSuccess(t('settings.doctolib.cleanup.nothingToDelete'));
+        }
+
+        setShowCleanupModal(false);
+        setCleanupConfirmText('');
+        if (onRefreshPatients) {
+          onRefreshPatients();
+        }
+      } else {
+        showError(
+          t('settings.doctolib.cleanup.error', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
+      }
+    } catch (error) {
+      console.error('Error during cleanup:', error);
+      showError(t('settings.doctolib.cleanup.error', { error: t('settings.import.unknownError') }));
+    } finally {
+      setIsCleanupLoading(false);
+    }
+  };
+
+  const handleCleanupCancel = () => {
+    setShowCleanupModal(false);
+    setCleanupConfirmText('');
   };
 
   return (
@@ -1457,6 +1559,40 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 >
                   💡 {t('settings.doctolib.importOrderHint')}
                 </Typography>
+
+                {/* Cleanup Section */}
+                <Box
+                  sx={{
+                    mt: 3,
+                    pt: 2,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Typography component="h5" sx={{ mb: 1, color: 'error.main' }}>
+                    🗑️ {t('settings.doctolib.cleanup.title')}
+                  </Typography>
+                  <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 1 }}>
+                    {t('settings.doctolib.cleanup.description')}
+                  </Typography>
+                  <Typography
+                    component="span"
+                    variant="caption"
+                    color="error"
+                    sx={{ display: 'block', mb: 1.5 }}
+                  >
+                    ⚠️ {t('settings.doctolib.cleanup.warning')}
+                  </Typography>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="error"
+                    onClick={handleCleanupClick}
+                    disabled={isCleanupLoading}
+                  >
+                    🗑️ {t('settings.doctolib.cleanup.button')}
+                  </Button>
+                </Box>
               </Box>
               <Typography
                 component="span"
@@ -1500,6 +1636,153 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
         onConfirm={handleMissingAppointmentsConfirm}
         onClose={handleMissingAppointmentsClose}
       />
+
+      {/* Cleanup Modal with selective options */}
+      <Modal
+        isOpen={showCleanupModal}
+        onClose={handleCleanupCancel}
+        title={t('settings.doctolib.cleanup.modalTitle')}
+        maxWidth="550px"
+        footer={
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
+            <Button variant="outlined" color="secondary" onClick={handleCleanupCancel}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={() => void handleCleanupConfirm()}
+              disabled={
+                isCleanupLoading ||
+                cleanupConfirmText !== cleanupConfirmKeyword ||
+                !isAnyCleanupOptionSelected
+              }
+            >
+              {isCleanupLoading
+                ? t('common.loading')
+                : t('settings.doctolib.cleanup.confirmButton')}
+            </Button>
+          </Box>
+        }
+      >
+        <Typography
+          component="p"
+          sx={{ mb: 2, color: 'error.main', fontWeight: 'bold' }}
+          role="alert"
+        >
+          ⚠️ {t('settings.doctolib.cleanup.modalWarning')}
+        </Typography>
+
+        <Typography component="p" sx={{ mb: 2 }}>
+          {t('settings.doctolib.cleanup.selectDescription')}
+        </Typography>
+
+        <Box sx={{ mb: 3, pl: 1 }}>
+          <Box sx={{ mb: 1 }}>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={cleanupOptions.deletePatients}
+                onChange={() => handleCleanupOptionChange('deletePatients')}
+                disabled={isCleanupLoading}
+                style={{ marginRight: '8px', width: '18px', height: '18px' }}
+              />
+              <Typography component="span">
+                👥 {t('settings.doctolib.cleanup.optionPatients')}
+              </Typography>
+            </label>
+            <Typography
+              variant="caption"
+              sx={{ pl: 3.5, display: 'block', color: 'text.secondary' }}
+            >
+              {t('settings.doctolib.cleanup.optionPatientsHint')}
+            </Typography>
+          </Box>
+
+          <Box sx={{ mb: 1 }}>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={cleanupOptions.deleteAppointments}
+                onChange={() => handleCleanupOptionChange('deleteAppointments')}
+                disabled={isCleanupLoading}
+                style={{ marginRight: '8px', width: '18px', height: '18px' }}
+              />
+              <Typography component="span">
+                📅 {t('settings.doctolib.cleanup.optionAppointments')}
+              </Typography>
+            </label>
+            <Typography
+              variant="caption"
+              sx={{ pl: 3.5, display: 'block', color: 'text.secondary' }}
+            >
+              {t('settings.doctolib.cleanup.optionAppointmentsHint')}
+            </Typography>
+          </Box>
+
+          <Box sx={{ mb: 1 }}>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={cleanupOptions.deleteInvoices}
+                onChange={() => handleCleanupOptionChange('deleteInvoices')}
+                disabled={isCleanupLoading}
+                style={{ marginRight: '8px', width: '18px', height: '18px' }}
+              />
+              <Typography component="span">
+                🧾 {t('settings.doctolib.cleanup.optionInvoices')}
+              </Typography>
+            </label>
+            <Typography
+              variant="caption"
+              sx={{ pl: 3.5, display: 'block', color: 'text.secondary' }}
+            >
+              {t('settings.doctolib.cleanup.optionInvoicesHint')}
+            </Typography>
+          </Box>
+
+          <Box sx={{ mb: 1 }}>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={cleanupOptions.deleteQuotes}
+                onChange={() => handleCleanupOptionChange('deleteQuotes')}
+                disabled={isCleanupLoading}
+                style={{ marginRight: '8px', width: '18px', height: '18px' }}
+              />
+              <Typography component="span">
+                📄 {t('settings.doctolib.cleanup.optionQuotes')}
+              </Typography>
+            </label>
+            <Typography
+              variant="caption"
+              sx={{ pl: 3.5, display: 'block', color: 'text.secondary' }}
+            >
+              {t('settings.doctolib.cleanup.optionQuotesHint')}
+            </Typography>
+          </Box>
+        </Box>
+
+        <Typography component="p" sx={{ mb: 1.5, fontWeight: 'medium' }}>
+          {t('settings.doctolib.cleanup.confirmInstruction')}
+        </Typography>
+
+        <TextField
+          fullWidth
+          size="small"
+          label={t('settings.doctolib.cleanup.confirmLabel')}
+          placeholder={cleanupConfirmKeyword}
+          value={cleanupConfirmText}
+          onChange={e => setCleanupConfirmText(e.target.value)}
+          error={cleanupConfirmText !== '' && cleanupConfirmText !== cleanupConfirmKeyword}
+          helperText={
+            cleanupConfirmText !== '' && cleanupConfirmText !== cleanupConfirmKeyword
+              ? t('settings.doctolib.cleanup.confirmHelper')
+              : ''
+          }
+          disabled={isCleanupLoading}
+        />
+      </Modal>
     </FeaturePageLayout>
   );
 };

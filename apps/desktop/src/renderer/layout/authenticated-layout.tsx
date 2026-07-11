@@ -1,3 +1,5 @@
+import type { Theme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker, useMatch, useNavigate, type BlockerFunction } from 'react-router-dom';
@@ -29,18 +31,17 @@ import { ViewName } from '../../shared/types/common';
 
 import { DashboardShell } from './dashboard-shell';
 
-const NARROW_VIEWPORT_BREAKPOINT = 960;
-
 export const AuthenticatedLayout: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [editingPatientId, setEditingPatientId] = useState<number | null>(null);
   const [showPatientEditModal, setShowPatientEditModal] = useState(false);
   const [refreshDetailKey, setRefreshDetailKey] = useState(0);
+  const [patientsListRefreshKey, setPatientsListRefreshKey] = useState(0);
   const [isSessionLockDisabled, setIsSessionLockDisabled] = useState<boolean>(false);
-  const [isViewportNarrow, setIsViewportNarrow] = useState<boolean>(
-    () => window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT
-  );
+  // Same `md` (900px) threshold as DashboardShell's drawer/hamburger switch,
+  // so narrow-mode logic and the visible chrome always agree.
+  const isViewportNarrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
   const [topBarActions, setTopBarActions] = useState<React.ReactNode>(null);
   const [commercialAccess, setCommercialAccess] = useState<CommercialAccessSnapshot>(() =>
@@ -249,6 +250,10 @@ export const AuthenticatedLayout: React.FC = () => {
     setEditingPatientId(null);
   }, []);
 
+  const refreshPatientsList = useCallback(() => {
+    setPatientsListRefreshKey(k => k + 1);
+  }, []);
+
   const onPatientFormSaved = useCallback(() => {
     const onDetail =
       viewingPatientIdFromRoute !== null &&
@@ -257,21 +262,16 @@ export const AuthenticatedLayout: React.FC = () => {
     if (onDetail) {
       setRefreshDetailKey(k => k + 1);
     }
+    refreshPatientsList();
     setShowPatientEditModal(false);
     setEditingPatientId(null);
-  }, [editingPatientId, viewingPatientIdFromRoute]);
+  }, [editingPatientId, refreshPatientsList, viewingPatientIdFromRoute]);
 
   useEffect(() => {
-    const handleResize = (): void => {
-      const nextIsNarrow = window.innerWidth <= NARROW_VIEWPORT_BREAKPOINT;
-      setIsViewportNarrow(nextIsNarrow);
-      if (!nextIsNarrow) {
-        setIsMobileDrawerOpen(false);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    if (!isViewportNarrow) {
+      setIsMobileDrawerOpen(false);
+    }
+  }, [isViewportNarrow]);
 
   useEffect(() => {
     if (!isMobileDrawerOpen) {
@@ -297,6 +297,8 @@ export const AuthenticatedLayout: React.FC = () => {
       patientModalOpen: showPatientEditModal,
       editingPatientId,
       refreshDetailKey,
+      patientsListRefreshKey,
+      refreshPatientsList,
       handleLockSession,
       isSessionLockDisabled,
       isViewportNarrow,
@@ -315,6 +317,8 @@ export const AuthenticatedLayout: React.FC = () => {
       showPatientEditModal,
       editingPatientId,
       refreshDetailKey,
+      patientsListRefreshKey,
+      refreshPatientsList,
       handleLockSession,
       isSessionLockDisabled,
       isViewportNarrow,

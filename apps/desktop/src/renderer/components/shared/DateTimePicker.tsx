@@ -82,6 +82,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         required={required}
         timeCaption={t('common.time')}
         popperPlacement="bottom-start"
+        portalId="datepicker-portal"
         customInput={
           <DateTimePickerTextField id={id} label={label} error={error} required={required} />
         }

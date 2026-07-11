@@ -86,11 +86,17 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
       return;
     }
 
+    const parsedPatientId = parseInt(effectivePatientId, 10);
+    if (!Number.isFinite(parsedPatientId) || parsedPatientId <= 0) {
+      showError(t('appointments.selectPatientError'));
+      return;
+    }
+
     // formData.datetime is already in ISO format from DateTimePicker
     const isoDateTime = formData.datetime;
 
     const appointmentData: Omit<BillingSession, 'id' | 'createdAt'> = {
-      patientId: parseInt(effectivePatientId, 10),
+      patientId: parsedPatientId,
       date: isoDateTime,
       duration: parseInt(formData.duration, 10),
       price: parseFloat(formData.price),
@@ -106,10 +112,15 @@ const CreateAppointmentModal: React.FC<CreateAppointmentModalProps> = ({
 
   const patientOptions =
     patients && patients.length > 0
-      ? patients.map(p => ({
-          value: p.id!,
-          label: `${p.firstName} ${p.lastName}`,
-        }))
+      ? patients
+          .filter(
+            (patient): patient is Patient & { id: number } =>
+              typeof patient.id === 'number' && Number.isFinite(patient.id)
+          )
+          .map(patient => ({
+            value: patient.id,
+            label: `${patient.firstName} ${patient.lastName}`.trim() || `#${patient.id}`,
+          }))
       : [];
 
   const footer = (

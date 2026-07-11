@@ -460,6 +460,7 @@ const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         onSave={async () => {
           /* No refresh needed - invoice stores snapshot of sessions */
         }}
+        onViewPatient={onViewPatient}
       />
     </Box>
   );

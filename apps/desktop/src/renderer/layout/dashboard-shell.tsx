@@ -217,20 +217,26 @@ export const DashboardShell: React.FC = () => {
             variant="h6"
             component="h1"
             noWrap
-            sx={{ fontWeight: 600, color: 'text.primary' }}
+            sx={{ fontWeight: 600, color: 'text.primary', minWidth: 0, flexShrink: 1 }}
           >
             {pageTitle}
           </Typography>
           <Box sx={{ flex: 1 }} />
           {topBarActions ? (
+            // Single row that scrolls horizontally when actions do not fit:
+            // the fixed AppBar must never grow taller than the main content's
+            // top padding, or it would cover the page content.
             <Box
               sx={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'flex-end',
-                flexWrap: 'wrap',
+                flexWrap: 'nowrap',
                 gap: 1.5,
                 minWidth: 0,
+                overflowX: 'auto',
+                maxWidth: '100%',
+                '& > *': { flexShrink: 0 },
               }}
             >
               {topBarActions}

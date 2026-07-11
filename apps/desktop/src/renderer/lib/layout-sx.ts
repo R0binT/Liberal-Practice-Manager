@@ -3,8 +3,6 @@ import type { SystemStyleObject } from '@mui/system';
 
 import { LIGHT_INPUT_SURFACE } from '@/theme/mui-theme';
 
-const sidebarWidth = 'var(--sidebar-width)';
-
 /** Centralized MUI `sx` props mirroring legacy Tailwind layout tokens (CSS variables preserved). */
 export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   viewShell: {
@@ -25,7 +23,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 2,
-    '@media (max-width: 768px)': {
+    '@media (max-width: 900px)': {
       flexDirection: 'column',
       alignItems: 'stretch',
     },
@@ -34,7 +32,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     fontSize: 'var(--font-size-3xl)',
     fontWeight: 600,
     color: 'text.primary',
-    '@media (max-width: 768px)': { fontSize: 'var(--font-size-2xl)' },
+    '@media (max-width: 900px)': { fontSize: 'var(--font-size-2xl)' },
   },
   /** Top row under AppBar: optional intro (left) + actions (right). Used by `FeaturePageLayout`. */
   featurePageHeader: {
@@ -47,7 +45,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     mb: 3,
     minWidth: 0,
     width: '100%',
-    '@media (max-width: 768px)': {
+    '@media (max-width: 900px)': {
       flexDirection: 'column',
       alignItems: 'stretch',
     },
@@ -111,7 +109,11 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     transition: 'background-color 0.2s',
     '&:hover': { bgcolor: 'var(--color-gray-50)' },
     '&:last-child': { borderBottom: 'none' },
-    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start' },
+    '@media (max-width: 900px)': { flexDirection: 'column', alignItems: 'flex-start' },
+  },
+  patientItemSelected: {
+    bgcolor: 'var(--color-info-light)',
+    '&:hover': { bgcolor: 'var(--color-info-light)' },
   },
   patientInfoH3: {
     mb: 1,
@@ -123,11 +125,13 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     fontSize: 'var(--font-size-base)',
     lineHeight: 'var(--line-height-normal)',
     color: 'text.secondary',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
   },
   patientActions: {
     display: 'flex',
     gap: 1,
-    '@media (max-width: 768px)': { width: '100%', justifyContent: 'flex-start' },
+    '@media (max-width: 900px)': { width: '100%', justifyContent: 'flex-start' },
   },
   /** Page form padding only; outer chrome comes from `pageLayoutSx.contentSurface`. */
   formCard: {
@@ -462,6 +466,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   },
   modalFooter: {
     display: 'flex',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: 1,
     borderTop: '2px solid',
@@ -469,7 +474,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     bgcolor: 'var(--color-bg-tertiary)',
     px: 3,
     py: 2,
-    '& button': { minWidth: 120 },
+    '& button': { minWidth: 96, flexShrink: 1 },
   },
   modalBackdrop: {
     position: 'fixed',
@@ -529,7 +534,7 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
   /** Dialog paper base (replaces MODAL_CONTENT + animate). */
   modalContentPaper: {
     display: 'flex',
-    maxHeight: '95vh',
+    maxHeight: 'min(95vh, calc(100vh - 48px))',
     width: '100%',
     maxWidth: 'var(--modal-max-width)',
     flexDirection: 'column',
@@ -603,100 +608,6 @@ export const layoutSx: Record<string, SystemStyleObject<Theme>> = {
     gap: 0.5,
     cursor: 'pointer',
   },
-  appRoot: {
-    display: 'flex',
-    height: '100vh',
-    width: '100%',
-    minHeight: 0,
-    flexDirection: 'row',
-    overflow: 'hidden',
-  },
-  mainContent: {
-    display: 'flex',
-    minHeight: 0,
-    minWidth: 0,
-    width: '100%',
-    flex: 1,
-    overflowX: 'hidden',
-    overflowY: 'auto',
-    px: { xs: 2, md: 3 },
-    pt: { xs: 7, md: 3 },
-    pb: { xs: 2, md: 3 },
-    scrollBehavior: 'smooth',
-    background:
-      'radial-gradient(ellipse 85% 45% at 50% -15%, rgba(52,152,219,0.07), transparent), var(--color-bg-secondary)',
-    '.dark-mode &': {
-      background:
-        'radial-gradient(ellipse 85% 45% at 50% -15%, rgba(0,163,196,0.14), transparent), var(--color-bg-secondary)',
-    },
-    '&:focus': { outline: 'none' },
-    '&:focus-visible': {
-      outlineWidth: 'var(--focus-ring-width)',
-      outlineStyle: 'solid',
-      outlineColor: 'var(--focus-ring-color)',
-      outlineOffset: 4,
-    },
-  },
-  drawerScrim: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 1099,
-    m: 0,
-    cursor: 'pointer',
-    border: 0,
-    p: 0,
-    bgcolor: 'var(--color-bg-overlay)',
-    transition: 'opacity 0.2s',
-    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-  },
 };
 
-export const getSidebarSx = (
-  isViewportNarrow: boolean,
-  isDrawerOpen: boolean
-): SystemStyleObject<Theme> => ({
-  display: 'flex',
-  minHeight: 0,
-  flexDirection: 'column',
-  overflow: 'hidden',
-  bgcolor: 'var(--color-bg-header)',
-  color: 'var(--color-text-inverse)',
-  width: sidebarWidth,
-  minWidth: sidebarWidth,
-  boxShadow: '2px 0 12px rgba(0,0,0,0.12)',
-  ...(isViewportNarrow
-    ? {
-        position: 'fixed',
-        left: 0,
-        top: 0,
-        zIndex: 1200,
-        height: '100dvh',
-        maxHeight: '100vh',
-        width: `min(${sidebarWidth}, 88vw)`,
-        minWidth: 0,
-        maxWidth: '20rem',
-        transition: 'transform 0.2s ease-out, visibility 0.2s, box-shadow 0.2s',
-        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-        transform: isDrawerOpen ? 'translateX(0)' : 'translateX(-100%)',
-        visibility: isDrawerOpen ? 'visible' : 'hidden',
-        pointerEvents: isDrawerOpen ? 'auto' : 'none',
-        boxShadow: isDrawerOpen ? '0 8px 24px rgba(0,0,0,0.2)' : 'none',
-      }
-    : {}),
-});
-
 export { pageLayoutSx } from './page-layout-sx';
-
-export const getDrawerScrimSx = (isDrawerOpen: boolean): SystemStyleObject<Theme> => ({
-  ...layoutSx.drawerScrim,
-  opacity: isDrawerOpen ? 1 : 0,
-  pointerEvents: isDrawerOpen ? 'auto' : 'none',
-});
-
-export const getMainContentSx = (
-  narrow: boolean,
-  drawerOpen: boolean
-): SystemStyleObject<Theme> => ({
-  ...layoutSx.mainContent,
-  ...(narrow && drawerOpen ? { touchAction: 'none', overflow: 'hidden' } : {}),
-});

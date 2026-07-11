@@ -39,6 +39,9 @@ const Modal: React.FC<ModalProps> = ({
       scroll="paper"
       maxWidth={false}
       fullWidth
+      // Third-party poppers (react-datepicker) render in a portal outside the
+      // dialog DOM; enforcing focus would steal focus away from them.
+      disableEnforceFocus
       aria-labelledby={titleId}
       slotProps={{
         backdrop: {
@@ -52,9 +55,11 @@ const Modal: React.FC<ModalProps> = ({
         paper: {
           sx: {
             ...layoutSx.modalContentPaper,
-            maxWidth,
+            maxWidth: `min(${maxWidth}, calc(100vw - 2 * var(--spacing-xl)))`,
             width: '100%',
-            maxHeight: '95vh',
+            // Never taller than the viewport minus the dialog margins,
+            // so header/footer stay reachable on small window heights.
+            maxHeight: 'min(95vh, calc(100vh - 2 * var(--spacing-xl)))',
             display: 'flex',
             flexDirection: 'column',
             margin: 'var(--spacing-xl)',

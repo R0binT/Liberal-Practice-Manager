@@ -15,6 +15,7 @@ import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import type { Patient, BillingSession } from '../../shared/types';
+import { useAppShell } from '../contexts/AppShellContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import CreateAppointmentModal from './CreateAppointmentModal';
@@ -37,6 +38,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
 }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
+  const { refreshPatientsList } = useAppShell();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [appointments, setAppointments] = useState<BillingSession[]>([]);
   const [appointmentsPage, setAppointmentsPage] = useState(0);
@@ -173,6 +175,7 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
       const result = await deleteGdprPatientData(patientId);
       if (result.success) {
         showSuccess(t('gdpr.erasureSuccess'));
+        refreshPatientsList();
         onBack();
       } else {
         showError(result.error || t('gdpr.erasureError'));
