@@ -52,6 +52,7 @@ export interface ImportResult {
   cancelled?: boolean;
   imported?: number;
   updated?: number;
+  skipped?: number;
   errors?: number;
   error?: string;
   missingFromImport?: MissingAppointmentFromImport[];
