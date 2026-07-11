@@ -1143,8 +1143,17 @@ export class MobileSqlitePersistence implements PersistencePort {
     return (row?.c ?? 0) > 0;
   }
 
-  public runRawUpdate(_sql: string, _params: unknown[]): void {
+  public runRawUpdate(_sql: string, _params: unknown[]): number {
     notImplemented('runRawUpdate');
+    return 0;
+  }
+
+  public runInTransaction<T>(callback: () => T): T {
+    let result: T | undefined;
+    this.getDb().withTransactionSync(() => {
+      result = callback();
+    });
+    return result as T;
   }
 
   public insertAuditLog(_entry: AuditLogInsert): void {}

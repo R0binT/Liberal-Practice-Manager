@@ -144,6 +144,32 @@ class DatabaseManager implements PersistencePort {
     return decryptOptionalText(value);
   }
 
+  /** Decrypts a required patient column; never throws (returns empty string on failure). */
+  private decryptPatientRequiredField(value: unknown): string {
+    if (typeof value !== 'string' || value.length === 0) {
+      return '';
+    }
+    try {
+      return decryptText(value);
+    } catch (error) {
+      console.warn('[Persistence] Failed to decrypt required patient field:', error);
+      return '';
+    }
+  }
+
+  /** Decrypts an optional patient column; never throws (returns undefined on failure). */
+  private decryptPatientOptionalField(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+      return undefined;
+    }
+    try {
+      return decryptOptionalText(value);
+    } catch (error) {
+      console.warn('[Persistence] Failed to decrypt optional patient field:', error);
+      return undefined;
+    }
+  }
+
   private encryptNullableString(value: string | undefined): string | null {
     return encryptOptionalText(value);
   }
@@ -343,17 +369,17 @@ class DatabaseManager implements PersistencePort {
   private rowToPatient(row: Record<string, unknown>): Patient {
     return {
       id: row.id as number,
-      firstName: decryptText(row.first_name as string),
-      lastName: decryptText(row.last_name as string),
-      dateOfBirth: this.decryptNullableString(row.date_of_birth),
-      address: this.decryptNullableString(row.address),
-      city: this.decryptNullableString(row.city),
-      postalCode: this.decryptNullableString(row.postal_code),
-      phone: this.decryptNullableString(row.phone),
-      email: this.decryptNullableString(row.email),
-      socialSecurityNumber: this.decryptNullableString(row.social_security_number),
-      doctolibId: this.decryptNullableString(row.doctolib_id),
-      notes: this.decryptNullableString(row.notes),
+      firstName: this.decryptPatientRequiredField(row.first_name),
+      lastName: this.decryptPatientRequiredField(row.last_name),
+      dateOfBirth: this.decryptPatientOptionalField(row.date_of_birth),
+      address: this.decryptPatientOptionalField(row.address),
+      city: this.decryptPatientOptionalField(row.city),
+      postalCode: this.decryptPatientOptionalField(row.postal_code),
+      phone: this.decryptPatientOptionalField(row.phone),
+      email: this.decryptPatientOptionalField(row.email),
+      socialSecurityNumber: this.decryptPatientOptionalField(row.social_security_number),
+      doctolibId: this.decryptPatientOptionalField(row.doctolib_id),
+      notes: this.decryptPatientOptionalField(row.notes),
       consentGivenAt: (row.consent_given_at as string) ?? undefined,
       createdAt: row.created_at as string,
       updatedAt: row.updated_at as string,
@@ -1515,10 +1541,17 @@ class DatabaseManager implements PersistencePort {
   }
 
   // --- Raw SQL helpers ---
-  runRawUpdate(sql: string, params: unknown[]): void {
-    this.getDb()
+  runRawUpdate(sql: string, params: unknown[]): number {
+    const result = this.getDb()
       .prepare(sql)
       .run(...params);
+    this.invalidateCaches();
+    return result.changes;
+  }
+
+  runInTransaction<T>(callback: () => T): T {
+    const transaction = this.getDb().transaction(callback);
+    return transaction();
   }
 
   // --- Audit log ---
@@ -2075,6 +2108,13 @@ class DatabaseManager implements PersistencePort {
 
   // --- Billing session CRUD ---
   createBillingSession(session: Omit<BillingSession, 'id' | 'createdAt'>): BillingSession {
+    const patientId = session.patientId;
+    if (!Number.isInteger(patientId) || patientId <= 0) {
+      throw new Error('Billing session requires a valid patient ID');
+    }
+    if (!this.getPatientById(patientId)) {
+      throw new Error(`Patient with id ${patientId} not found`);
+    }
     const now = new Date().toISOString();
     const s: BillingSession = { ...session, createdAt: now };
     const row = this.sessionToRow(s);

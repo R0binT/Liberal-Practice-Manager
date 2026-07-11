@@ -55,7 +55,9 @@ export interface PersistencePort {
   getMetaValue(key: string): string | undefined;
   setMetaValue(key: string, value: string): void;
   hasMeaningfulUserDataBeforeSecurityInit(): boolean;
-  runRawUpdate(sql: string, params: unknown[]): void;
+  runRawUpdate(sql: string, params: unknown[]): number;
+  /** Runs `callback` inside a single SQL transaction (rolled back if it throws). */
+  runInTransaction<T>(callback: () => T): T;
 
   insertAuditLog(entry: AuditLogInsert): void;
   getAuditLog(filters?: AuditLogFilters): AuditLogEntry[];
