@@ -61,14 +61,23 @@ export function registerBillingHandlers(): void {
       ensureUnlocked();
       await persistence.ensureInitialized();
       const q = raw as Partial<BillingSessionListQuery>;
+      const patientId =
+        typeof q.patientId === 'number' && Number.isFinite(q.patientId) && q.patientId > 0
+          ? Math.floor(q.patientId)
+          : undefined;
       const query: BillingSessionListQuery = {
         patientNameQuery: typeof q.patientNameQuery === 'string' ? q.patientNameQuery : '',
         dateFrom: typeof q.dateFrom === 'string' ? q.dateFrom : '',
         dateTo: typeof q.dateTo === 'string' ? q.dateTo : '',
         page: typeof q.page === 'number' && Number.isFinite(q.page) ? q.page : 0,
         pageSize: typeof q.pageSize === 'number' && Number.isFinite(q.pageSize) ? q.pageSize : 25,
+        ...(patientId !== undefined ? { patientId } : {}),
       };
-      logger.debug('Listing billing sessions page', { page: query.page, pageSize: query.pageSize });
+      logger.debug('Listing billing sessions page', {
+        page: query.page,
+        pageSize: query.pageSize,
+        patientId: query.patientId ?? null,
+      });
       return billingUseCases.listBillingSessionsPage(query);
     } catch (error) {
       logger.error('Failed to list billing sessions page', error);

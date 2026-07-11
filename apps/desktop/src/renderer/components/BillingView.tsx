@@ -33,6 +33,7 @@ import type { Patient, BillingSession, Practitioner } from '../../shared/types';
 import { CommercialFeatureKey, PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
+import { useAppShell } from '../contexts/AppShellContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
 import {
@@ -152,6 +153,7 @@ function generatePaymentConditions(
 const BillingView: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { showSuccess, showError } = useNotificationContext();
+  const { navigateToPatientDetail } = useAppShell();
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
   const [patientSearchQuery, setPatientSearchQuery] = useState<string>('');
   const {
@@ -789,7 +791,13 @@ const BillingView: React.FC = () => {
   return (
     <FeaturePageLayout>
       <Box sx={pageLayoutSx.billingContainer}>
-        <Box sx={[pageLayoutSx.contentSurface, pageLayoutSx.billingSelectionSidebar]}>
+        <Box
+          sx={[
+            pageLayoutSx.contentSurface,
+            pageLayoutSx.billingSelectionSidebar,
+            { maxHeight: 'none' },
+          ]}
+        >
           <Typography component="h2" sx={pageLayoutSx.featurePageSectionTitle}>
             {t('billing.recipient')}
           </Typography>
@@ -800,7 +808,7 @@ const BillingView: React.FC = () => {
               maxWidth: '100%',
               display: 'flex',
               flexDirection: 'column',
-              flex: { xs: '0 0 auto', lg: '1 1 0' },
+              flex: '0 0 auto',
               minHeight: 0,
               minWidth: 0,
             }}
@@ -1008,8 +1016,8 @@ const BillingView: React.FC = () => {
             </Box>
             <Box
               sx={{
-                flex: { xs: '0 0 auto', lg: '1 1 0' },
-                minHeight: 0,
+                flex: '0 0 auto',
+                minHeight: 'auto',
                 mt: 2,
                 mb: 0,
                 borderTop: '1px solid',
@@ -1069,7 +1077,7 @@ const BillingView: React.FC = () => {
                   />
                 ) : null}
               </Box>
-              <Box sx={{ flex: 1, minHeight: 0, overflowY: { xs: 'visible', lg: 'auto' } }}>
+              <Box sx={{ flex: '0 0 auto', minHeight: 'auto', overflowY: 'visible' }}>
                 {recipientMode === 'patient' && !selectedPatientId ? (
                   <EmptyState variant="inline" description={t('billing.selectPatient')} />
                 ) : filteredAppointments.length === 0 ? (
@@ -1575,6 +1583,7 @@ const BillingView: React.FC = () => {
         isOpen={editingAppointment !== null}
         onClose={() => setEditingAppointment(null)}
         onSave={handleAppointmentUpdated}
+        onViewPatient={navigateToPatientDetail}
       />
 
       <CreateAppointmentModal
