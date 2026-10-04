@@ -35,6 +35,13 @@ export interface BillingSession {
   paidAt?: string;
   cancelled?: boolean;
   noShow?: boolean;
+  /** Stable appointment id from a Doctolib export. Survives a reschedule. */
+  doctolibAppointmentId?: string;
+  /**
+   * User chose to keep this session when it was absent from a Doctolib import.
+   * Later imports skip it instead of asking again.
+   */
+  importKeep?: boolean;
 }
 
 export interface BillingSessionWithPatient extends BillingSession {

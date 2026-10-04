@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS billing_sessions (
   paid_at TEXT,
   no_show INTEGER DEFAULT 0,
   cancelled INTEGER DEFAULT 0,
+  doctolib_appointment_id TEXT,
+  import_keep INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
 );
@@ -293,7 +295,12 @@ var SCHEMA_MIGRATIONS = [
     UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
   )`,
   `CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment)`,
-  `CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for)`
+  `CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for)`,
+  `ALTER TABLE billing_sessions ADD COLUMN doctolib_appointment_id TEXT`,
+  `ALTER TABLE billing_sessions ADD COLUMN import_keep INTEGER NOT NULL DEFAULT 0`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_sessions_doctolib_appointment_id
+    ON billing_sessions(doctolib_appointment_id)
+    WHERE doctolib_appointment_id IS NOT NULL`
 ];
 export {
   CommercialFeatureKey,

@@ -300,6 +300,11 @@ const rowToBillingSession = (row: Record<string, unknown>): BillingSession => ({
   paidAt: nullableText(row.paid_at),
   cancelled: Number(row.cancelled) === 1,
   noShow: Number(row.no_show) === 1,
+  doctolibAppointmentId:
+    typeof row.doctolib_appointment_id === 'string' && row.doctolib_appointment_id.length > 0
+      ? row.doctolib_appointment_id
+      : undefined,
+  importKeep: Number(row.import_keep) === 1,
   createdAt: String(row.created_at ?? ''),
 });
 
@@ -451,6 +456,8 @@ export class MobileSqlitePersistence implements PersistencePort {
         paid_at TEXT,
         cancelled INTEGER DEFAULT 0,
         no_show INTEGER DEFAULT 0,
+        doctolib_appointment_id TEXT,
+        import_keep INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS reminder_rules (
@@ -561,6 +568,35 @@ export class MobileSqlitePersistence implements PersistencePort {
       } catch {
         /* column may already exist on race */
       }
+    }
+    const hasDoctolibAppointmentId = billingSessionCols.some(
+      column => column.name === 'doctolib_appointment_id'
+    );
+    if (!hasDoctolibAppointmentId) {
+      try {
+        db.execSync('ALTER TABLE billing_sessions ADD COLUMN doctolib_appointment_id TEXT');
+      } catch {
+        /* column may already exist on race */
+      }
+    }
+    const hasImportKeep = billingSessionCols.some(column => column.name === 'import_keep');
+    if (!hasImportKeep) {
+      try {
+        db.execSync(
+          'ALTER TABLE billing_sessions ADD COLUMN import_keep INTEGER NOT NULL DEFAULT 0'
+        );
+      } catch {
+        /* column may already exist on race */
+      }
+    }
+    try {
+      db.execSync(
+        `CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_sessions_doctolib_appointment_id
+         ON billing_sessions(doctolib_appointment_id)
+         WHERE doctolib_appointment_id IS NOT NULL`
+      );
+    } catch {
+      /* index is created once the appointment id column exists */
     }
     const reminderRuleCols = db.getAllSync<{ name: string }>('PRAGMA table_info(reminder_rules)');
     if (reminderRuleCols.length === 0) {
@@ -774,8 +810,8 @@ export class MobileSqlitePersistence implements PersistencePort {
         }
         db.runSync(
           `INSERT INTO billing_sessions (
-            id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             session.id,
             session.patientId,
@@ -789,6 +825,8 @@ export class MobileSqlitePersistence implements PersistencePort {
             session.paidAt ?? null,
             session.cancelled === true ? 1 : 0,
             session.noShow === true ? 1 : 0,
+            session.doctolibAppointmentId?.trim() || null,
+            session.importKeep === true ? 1 : 0,
             session.createdAt ?? new Date().toISOString(),
           ]
         );
@@ -1452,8 +1490,8 @@ export class MobileSqlitePersistence implements PersistencePort {
     const now = new Date().toISOString();
     const result = this.getDb().runSync(
       `INSERT INTO billing_sessions (
-        patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         session.patientId,
         session.date,
@@ -1466,6 +1504,8 @@ export class MobileSqlitePersistence implements PersistencePort {
         session.paidAt ?? null,
         session.cancelled === true ? 1 : 0,
         session.noShow === true ? 1 : 0,
+        session.doctolibAppointmentId?.trim() || null,
+        session.importKeep === true ? 1 : 0,
         now,
       ]
     );
@@ -1479,6 +1519,21 @@ export class MobileSqlitePersistence implements PersistencePort {
       patientId
     );
     return rows.map(row => rowToBillingSession(row));
+  }
+
+  public markBillingSessionsKeptFromImport(ids: readonly number[]): number {
+    const uniqueIds = [...new Set(ids.filter(id => Number.isInteger(id) && id > 0))];
+    let updatedCount = 0;
+    for (const id of uniqueIds) {
+      const result = this.getDb().runSync(
+        `UPDATE billing_sessions
+         SET import_keep = 1
+         WHERE id = ? AND COALESCE(import_keep, 0) != 1`,
+        id
+      );
+      updatedCount += result.changes ?? 0;
+    }
+    return updatedCount;
   }
 
   public findBillingSessionByPatientAndDate(
@@ -1739,7 +1794,8 @@ export class MobileSqlitePersistence implements PersistencePort {
     this.getDb().runSync(
       `UPDATE billing_sessions SET
         patient_id = ?, date = ?, duration = ?, price = ?, quantity = ?, notes = ?,
-        payment_status = ?, payment_method = ?, paid_at = ?, cancelled = ?, no_show = ?, created_at = ?
+        payment_status = ?, payment_method = ?, paid_at = ?, cancelled = ?, no_show = ?,
+        doctolib_appointment_id = ?, import_keep = ?, created_at = ?
       WHERE id = ?`,
       [
         updated.patientId,
@@ -1753,6 +1809,8 @@ export class MobileSqlitePersistence implements PersistencePort {
         updated.paidAt ?? null,
         updated.cancelled === true ? 1 : 0,
         updated.noShow === true ? 1 : 0,
+        updated.doctolibAppointmentId?.trim() || null,
+        updated.importKeep === true ? 1 : 0,
         createdAtForRow,
         id,
       ]

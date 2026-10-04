@@ -21,7 +21,11 @@ import type {
   Invoice,
   Quote,
 } from '../apps/desktop/src/shared/types';
-import { getDbPathForScripts, SCHEMA_SQL } from '../apps/desktop/src/main/adapters/persistence/schema';
+import {
+  getDbPathForScripts,
+  SCHEMA_MIGRATIONS,
+  SCHEMA_SQL,
+} from '../apps/desktop/src/main/adapters/persistence/schema';
 import {
   applySqliteSecurityPragmas,
   restrictSqliteDbFilePermissions,
@@ -88,6 +92,9 @@ function sessionToRow(s: BillingSession): Record<string, unknown> {
     payment_method: s.paymentMethod ?? null,
     paid_at: s.paidAt ?? null,
     cancelled: s.cancelled ? 1 : 0,
+    no_show: s.noShow ? 1 : 0,
+    doctolib_appointment_id: s.doctolibAppointmentId?.trim() || null,
+    import_keep: s.importKeep === true ? 1 : 0,
     created_at: s.createdAt ?? new Date().toISOString(),
   };
 }
@@ -158,6 +165,13 @@ function importFromJson() {
   const db = new Database(dbPath);
   applySqliteSecurityPragmas(db);
   db.exec(SCHEMA_SQL);
+  for (const migration of SCHEMA_MIGRATIONS) {
+    try {
+      db.exec(migration);
+    } catch {
+      // Column or table already exists on databases created before this script.
+    }
+  }
 
   try {
     db.exec('BEGIN');
@@ -198,7 +212,7 @@ function importFromJson() {
     }
 
     const insSession = db.prepare(
-      `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     for (const s of billingSessions) {
       const r = sessionToRow(s);
@@ -214,6 +228,9 @@ function importFromJson() {
         r.payment_method,
         r.paid_at,
         r.cancelled,
+        r.no_show,
+        r.doctolib_appointment_id,
+        r.import_keep,
         r.created_at
       );
     }

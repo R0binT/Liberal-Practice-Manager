@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS billing_sessions (
   payment_method TEXT,
   paid_at TEXT,
   cancelled SMALLINT DEFAULT 0,
+  doctolib_appointment_id TEXT,
+  import_keep INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -138,4 +140,9 @@ export const POSTGRES_SCHEMA_MIGRATIONS: readonly string[] = [
   `ALTER TABLE patients ADD COLUMN IF NOT EXISTS consent_given_at TEXT`,
   `ALTER TABLE invoices ADD COLUMN IF NOT EXISTS recipient_display_fields TEXT`,
   `ALTER TABLE quotes ADD COLUMN IF NOT EXISTS recipient_display_fields TEXT`,
+  `ALTER TABLE billing_sessions ADD COLUMN IF NOT EXISTS doctolib_appointment_id TEXT`,
+  `ALTER TABLE billing_sessions ADD COLUMN IF NOT EXISTS import_keep INTEGER NOT NULL DEFAULT 0`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_sessions_doctolib_appointment_id
+    ON billing_sessions (doctolib_appointment_id)
+    WHERE doctolib_appointment_id IS NOT NULL`,
 ];

@@ -400,6 +400,8 @@ class DatabaseManager implements PersistencePort {
       paid_at: s.paidAt ?? null,
       cancelled: s.cancelled ? 1 : 0,
       no_show: s.noShow ? 1 : 0,
+      doctolib_appointment_id: s.doctolibAppointmentId?.trim() || null,
+      import_keep: s.importKeep === true ? 1 : 0,
       created_at: s.createdAt ?? new Date().toISOString(),
     };
   }
@@ -418,6 +420,11 @@ class DatabaseManager implements PersistencePort {
       paidAt: (row.paid_at as string) ?? undefined,
       cancelled: (row.cancelled as number) === 1,
       noShow: (row.no_show as number) === 1,
+      doctolibAppointmentId:
+        typeof row.doctolib_appointment_id === 'string' && row.doctolib_appointment_id.length > 0
+          ? row.doctolib_appointment_id
+          : undefined,
+      importKeep: Number(row.import_keep) === 1,
       createdAt: row.created_at as string,
     };
   }
@@ -658,8 +665,8 @@ class DatabaseManager implements PersistencePort {
     const row = this.sessionToRow(session);
     this.getDb()
       .prepare(
-        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            patient_id=excluded.patient_id,
            date=excluded.date,
@@ -672,6 +679,8 @@ class DatabaseManager implements PersistencePort {
            paid_at=excluded.paid_at,
            cancelled=excluded.cancelled,
            no_show=excluded.no_show,
+           doctolib_appointment_id=excluded.doctolib_appointment_id,
+           import_keep=excluded.import_keep,
            created_at=excluded.created_at`
       )
       .run(
@@ -687,6 +696,8 @@ class DatabaseManager implements PersistencePort {
         row.paid_at,
         row.cancelled,
         row.no_show,
+        row.doctolib_appointment_id,
+        row.import_keep,
         row.created_at
       );
     return session;
@@ -946,6 +957,8 @@ class DatabaseManager implements PersistencePort {
                 paidAt: this.readString(payload, 'paidAt'),
                 cancelled: this.readBoolean(payload, 'cancelled') ?? false,
                 noShow: this.readBoolean(payload, 'noShow') ?? false,
+                doctolibAppointmentId: this.readString(payload, 'doctolibAppointmentId'),
+                importKeep: this.readBoolean(payload, 'importKeep') ?? false,
                 createdAt: this.readString(payload, 'createdAt') ?? incomingUpdatedAt ?? now,
               });
               applied += 1;
@@ -966,6 +979,10 @@ class DatabaseManager implements PersistencePort {
                 paidAt: this.readString(payload, 'paidAt') ?? existing.paidAt,
                 cancelled: this.readBoolean(payload, 'cancelled') ?? existing.cancelled,
                 noShow: this.readBoolean(payload, 'noShow') ?? existing.noShow,
+                doctolibAppointmentId:
+                  this.readString(payload, 'doctolibAppointmentId') ??
+                  existing.doctolibAppointmentId,
+                importKeep: this.readBoolean(payload, 'importKeep') ?? existing.importKeep,
               });
               applied += 1;
             }
@@ -2119,8 +2136,8 @@ class DatabaseManager implements PersistencePort {
     const s: BillingSession = { ...session, createdAt: now };
     const row = this.sessionToRow(s);
     const stmt = this.getDb().prepare(
-      `INSERT INTO billing_sessions (patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO billing_sessions (patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     const res = stmt.run(
       row.patient_id,
@@ -2134,6 +2151,8 @@ class DatabaseManager implements PersistencePort {
       row.paid_at,
       row.cancelled,
       row.no_show,
+      row.doctolib_appointment_id,
+      row.import_keep,
       row.created_at
     );
     const newSession: BillingSession = {
@@ -2169,6 +2188,38 @@ class DatabaseManager implements PersistencePort {
       return Math.abs(sessionDate.getTime() - targetDate.getTime()) <= toleranceMs;
     });
     return found ? this.rowToSession(found) : undefined;
+  }
+
+  markBillingSessionsKeptFromImport(ids: readonly number[]): number {
+    const uniqueIds = [...new Set(ids.filter(id => Number.isInteger(id) && id > 0))];
+    if (uniqueIds.length === 0) {
+      return 0;
+    }
+    const update = this.getDb().prepare(
+      `UPDATE billing_sessions
+       SET import_keep = 1
+       WHERE id = ? AND COALESCE(import_keep, 0) != 1`
+    );
+    let updatedCount = 0;
+    const markKept = this.getDb().transaction((sessionIds: readonly number[]) => {
+      for (const id of sessionIds) {
+        const result = update.run(id);
+        if (result.changes <= 0) {
+          continue;
+        }
+        updatedCount += 1;
+        const updatedAt = new Date().toISOString();
+        this.createSyncChange({
+          entityType: 'billing_session',
+          entityId: String(id),
+          operation: 'update',
+          payload: { importKeep: true, updatedAt },
+          baseUpdatedAt: updatedAt,
+        });
+      }
+    });
+    markKept(uniqueIds);
+    return updatedCount;
   }
 
   getBillingSessionById(id: number): (BillingSession & { patient: Patient }) | undefined {
@@ -2455,7 +2506,7 @@ class DatabaseManager implements PersistencePort {
     const row = this.sessionToRow(updated);
     this.getDb()
       .prepare(
-        `UPDATE billing_sessions SET patient_id=?, date=?, duration=?, price=?, quantity=?, notes=?, payment_status=?, payment_method=?, paid_at=?, cancelled=?, no_show=?, created_at=? WHERE id=?`
+        `UPDATE billing_sessions SET patient_id=?, date=?, duration=?, price=?, quantity=?, notes=?, payment_status=?, payment_method=?, paid_at=?, cancelled=?, no_show=?, doctolib_appointment_id=?, import_keep=?, created_at=? WHERE id=?`
       )
       .run(
         row.patient_id,
@@ -2469,6 +2520,8 @@ class DatabaseManager implements PersistencePort {
         row.paid_at,
         row.cancelled,
         row.no_show,
+        row.doctolib_appointment_id,
+        row.import_keep,
         row.created_at,
         id
       );
@@ -3169,7 +3222,7 @@ class DatabaseManager implements PersistencePort {
       }
 
       const insSession = db.prepare(
-        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
       for (const s of data.billingSessions ?? []) {
         const r = this.sessionToRow(s);
@@ -3186,6 +3239,8 @@ class DatabaseManager implements PersistencePort {
           r.paid_at,
           r.cancelled,
           r.no_show,
+          r.doctolib_appointment_id,
+          r.import_keep,
           r.created_at
         );
       }

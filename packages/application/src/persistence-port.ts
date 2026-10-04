@@ -122,6 +122,11 @@ export interface PersistencePort {
   createBillingSession(session: Omit<BillingSession, 'id' | 'createdAt'>): BillingSession;
   getBillingSessionsByPatient(patientId: number): BillingSession[];
   findBillingSessionByPatientAndDate(patientId: number, date: string): BillingSession | undefined;
+  /**
+   * Remembers that the user kept these sessions when they were absent from a Doctolib import.
+   * Returns how many rows changed.
+   */
+  markBillingSessionsKeptFromImport(ids: readonly number[]): number;
   getBillingSessionById(id: number): (BillingSession & { patient: Patient }) | undefined;
   getAllBillingSessions(): (BillingSession & { patient: Patient })[];
   listBillingSessionsPage(params: BillingSessionListQuery): BillingSessionListPageResult;
