@@ -23,6 +23,7 @@ const mainOutletWrapperSx = {
 
 import Navigation from '@/components/Navigation';
 import { useAppShell } from '@/contexts/AppShellContext';
+import { setTopBarActionsHost } from '@/contexts/TopBarActionsHostContext';
 import { canAccessView } from '@/lib/commercial-access';
 import { getRouteTitleKey } from '@/routes/route-title';
 
@@ -40,7 +41,6 @@ export const DashboardShell: React.FC = () => {
     isMobileDrawerOpen,
     setMobileDrawerOpen,
     navigateToView,
-    topBarActions,
   } = useAppShell();
   const pageTitle = t(getRouteTitleKey(location.pathname));
   const handleCloseDrawer = (): void => setMobileDrawerOpen(false);
@@ -222,26 +222,21 @@ export const DashboardShell: React.FC = () => {
             {pageTitle}
           </Typography>
           <Box sx={{ flex: 1 }} />
-          {topBarActions ? (
-            // Single row that scrolls horizontally when actions do not fit:
-            // the fixed AppBar must never grow taller than the main content's
-            // top padding, or it would cover the page content.
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                flexWrap: 'nowrap',
-                gap: 1.5,
-                minWidth: 0,
-                overflowX: 'auto',
-                maxWidth: '100%',
-                '& > *': { flexShrink: 0 },
-              }}
-            >
-              {topBarActions}
-            </Box>
-          ) : null}
+          <Box
+            ref={setTopBarActionsHost}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              flexWrap: 'nowrap',
+              gap: 1.5,
+              minWidth: 0,
+              overflowX: 'auto',
+              maxWidth: '100%',
+              '&:empty': { display: 'none' },
+              '& > *': { flexShrink: 0 },
+            }}
+          />
         </Toolbar>
       </AppBar>
       <MuiDrawer

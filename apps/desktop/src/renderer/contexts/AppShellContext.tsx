@@ -22,8 +22,6 @@ export interface AppShellContextValue {
   readonly isViewportNarrow: boolean;
   readonly isMobileDrawerOpen: boolean;
   readonly setMobileDrawerOpen: (open: boolean) => void;
-  readonly topBarActions: React.ReactNode;
-  readonly setTopBarActions: (actions: React.ReactNode) => void;
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null);

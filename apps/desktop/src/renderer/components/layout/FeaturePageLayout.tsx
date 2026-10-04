@@ -1,7 +1,8 @@
 import Box from '@mui/material/Box';
 import React from 'react';
+import { createPortal } from 'react-dom';
 
-import { useAppShell } from '@/contexts/AppShellContext';
+import { useTopBarActionsHost } from '@/contexts/TopBarActionsHostContext';
 import { layoutSx } from '@/lib/layout-sx';
 
 const isEmptyNode = (node: React.ReactNode): boolean =>
@@ -24,20 +25,20 @@ export const FeaturePageLayout: React.FC<FeaturePageLayoutProps> = ({
   actions,
   children,
 }) => {
-  const { setTopBarActions } = useAppShell();
+  const topBarActionsHost = useTopBarActionsHost();
   const hasHeaderContent = !isEmptyNode(intro);
-
-  React.useEffect(() => {
-    setTopBarActions(actions ?? null);
-    return () => setTopBarActions(null);
-  }, [actions, setTopBarActions]);
+  const topBarActions =
+    topBarActionsHost && !isEmptyNode(actions) ? createPortal(actions, topBarActionsHost) : null;
 
   return (
-    <Box sx={layoutSx.viewShell}>
-      <Box sx={[layoutSx.featurePageHeader, !hasHeaderContent ? { mb: 0, minHeight: 0 } : null]}>
-        <Box sx={layoutSx.featurePageHeaderIntro}>{intro}</Box>
+    <>
+      {topBarActions}
+      <Box sx={layoutSx.viewShell}>
+        <Box sx={[layoutSx.featurePageHeader, !hasHeaderContent ? { mb: 0, minHeight: 0 } : null]}>
+          <Box sx={layoutSx.featurePageHeaderIntro}>{intro}</Box>
+        </Box>
+        <Box sx={layoutSx.featurePageBody}>{children}</Box>
       </Box>
-      <Box sx={layoutSx.featurePageBody}>{children}</Box>
-    </Box>
+    </>
   );
 };

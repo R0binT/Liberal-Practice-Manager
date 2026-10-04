@@ -43,7 +43,6 @@ export const AuthenticatedLayout: React.FC = () => {
   // so narrow-mode logic and the visible chrome always agree.
   const isViewportNarrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
-  const [topBarActions, setTopBarActions] = useState<React.ReactNode>(null);
   const [commercialAccess, setCommercialAccess] = useState<CommercialAccessSnapshot>(() =>
     readCommercialAccessSnapshot()
   );
@@ -304,8 +303,6 @@ export const AuthenticatedLayout: React.FC = () => {
       isViewportNarrow,
       isMobileDrawerOpen,
       setMobileDrawerOpen: setIsMobileDrawerOpen,
-      topBarActions,
-      setTopBarActions,
     }),
     [
       commercialAccess,
@@ -323,7 +320,6 @@ export const AuthenticatedLayout: React.FC = () => {
       isSessionLockDisabled,
       isViewportNarrow,
       isMobileDrawerOpen,
-      topBarActions,
     ]
   );
 
