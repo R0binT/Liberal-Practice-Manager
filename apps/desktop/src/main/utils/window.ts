@@ -60,15 +60,16 @@ export function createMainWindow(): BrowserWindow {
     });
   });
 
-  // Suppress harmless DevTools console errors about Autofill (not available in Electron)
-  mainWindow.webContents.on('console-message', (event, level, message) => {
-    // Filter out Autofill-related errors that are harmless
-    if (
-      typeof message === 'string' &&
-      (message.includes('Autofill.enable') || message.includes('Autofill.setAddresses'))
-    ) {
+  // Electron 40 passes one event object. The old (level, message) arguments
+  // log a deprecation warning on every console message.
+  mainWindow.webContents.on('console-message', event => {
+    const message = event.message;
+    const isHarmlessDevToolsNoise =
+      message.includes('Autofill.enable') ||
+      message.includes('Autofill.setAddresses') ||
+      message.includes('Autofocus processing was blocked');
+    if (isHarmlessDevToolsNoise) {
       event.preventDefault();
-      return;
     }
   });
 
