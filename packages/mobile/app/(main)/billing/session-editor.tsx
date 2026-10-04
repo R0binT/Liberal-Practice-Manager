@@ -144,12 +144,14 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
       return;
     }
     const quantity = parseOptionalInt(quantityText);
+    const nextPaymentStatus = cancelled ? PaymentStatus.UNPAID : paymentStatus;
     let nextPaidAt = paidAt;
-    if (paymentStatus === PaymentStatus.PAID && (nextPaidAt == null || nextPaidAt === '')) {
-      nextPaidAt = new Date().toISOString();
-    }
-    if (paymentStatus === PaymentStatus.UNPAID) {
+    let nextPaymentMethod = paymentMethod;
+    if (nextPaymentStatus === PaymentStatus.UNPAID) {
       nextPaidAt = undefined;
+      nextPaymentMethod = undefined;
+    } else if (nextPaidAt == null || nextPaidAt === '') {
+      nextPaidAt = new Date().toISOString();
     }
     setIsSaving(true);
     try {
@@ -161,8 +163,8 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
           price,
           quantity,
           notes: notes.trim().length > 0 ? notes.trim() : undefined,
-          paymentStatus,
-          paymentMethod,
+          paymentStatus: nextPaymentStatus,
+          paymentMethod: nextPaymentMethod,
           paidAt: nextPaidAt,
           cancelled,
         });
@@ -177,8 +179,8 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
           price,
           quantity,
           notes: notes.trim().length > 0 ? notes.trim() : undefined,
-          paymentStatus,
-          paymentMethod,
+          paymentStatus: nextPaymentStatus,
+          paymentMethod: nextPaymentMethod,
           paidAt: nextPaidAt,
           cancelled,
         });

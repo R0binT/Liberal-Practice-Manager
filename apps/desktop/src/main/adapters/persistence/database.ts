@@ -333,6 +333,19 @@ class DatabaseManager implements PersistencePort {
         }
       }
 
+      this.getDb()
+        .prepare(
+          `UPDATE billing_sessions
+           SET payment_status = ?, payment_method = NULL, paid_at = NULL
+           WHERE cancelled = 1
+             AND (
+               COALESCE(payment_status, '') != ?
+               OR payment_method IS NOT NULL
+               OR paid_at IS NOT NULL
+             )`
+        )
+        .run(PaymentStatus.UNPAID, PaymentStatus.UNPAID);
+
       this.invalidateCaches();
       restrictSqliteDbFilePermissions(this.dbPath);
       excludeDirectoryFromBackup(path.dirname(this.dbPath));

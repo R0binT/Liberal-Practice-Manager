@@ -598,6 +598,17 @@ export class MobileSqlitePersistence implements PersistencePort {
     } catch {
       /* index is created once the appointment id column exists */
     }
+    db.runSync(
+      `UPDATE billing_sessions
+       SET payment_status = ?, payment_method = NULL, paid_at = NULL
+       WHERE cancelled = 1
+         AND (
+           COALESCE(payment_status, '') != ?
+           OR payment_method IS NOT NULL
+           OR paid_at IS NOT NULL
+         )`,
+      [PaymentStatus.UNPAID, PaymentStatus.UNPAID]
+    );
     const reminderRuleCols = db.getAllSync<{ name: string }>('PRAGMA table_info(reminder_rules)');
     if (reminderRuleCols.length === 0) {
       try {
