@@ -2364,8 +2364,11 @@ class DatabaseManager implements PersistencePort {
     const patientNameQuery = params.patientNameQuery.trim().toLowerCase();
     const monthFilterKey = params.monthFilterKey.trim();
 
-    const whereParts: string[] = ['s.cancelled != 1', 'COALESCE(s.no_show, 0) != 1'];
-    const values: unknown[] = [];
+    const whereParts: string[] = [
+      's.cancelled != 1',
+      "(COALESCE(s.no_show, 0) != 1 OR COALESCE(s.payment_status, '') = ?)",
+    ];
+    const values: unknown[] = [PaymentStatus.PAID];
     if (monthFilterKey.length > 0) {
       whereParts.push("strftime('%Y-%m', s.date) = ?");
       values.push(monthFilterKey);
