@@ -6,27 +6,34 @@ import fs from 'node:fs';
 
 import { ipcMain, dialog } from 'electron';
 
+import { PaymentStatus } from '../../../shared/types';
 import type {
   ImportResult,
   Patient,
   BillingSession,
   PatientImportMatch,
-  MissingAppointmentFromImport,
 } from '../../../shared/types';
 import { auditService } from '../../adapters/audit/audit';
 import {
-  getDoctolibAppointmentImportCutoffDate,
   importPatientsFromCSV,
   importAppointmentsFromCSV,
+  getDoctolibImportPeriod,
   isAppointmentDateInDoctolibImportWindow,
+  isDoctolibAppointmentRemovedInImport,
+  matchImportedAppointment,
+  pairUnmatchedMovedAppointments,
+  rememberImportedAppointment,
   validateCSVType,
   type CSVValidationResult,
+  type ExistingAppointmentIdentity,
+  type ImportedAppointmentIdentity,
 } from '../../adapters/import';
 import { ensureUnlocked } from '../../adapters/security';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
 import { getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { DOCTOLIB_CLEANUP_DELETE_SQL, planDoctolibCleanup } from '../doctolib-cleanup-plan';
 
 export interface DoctolibCleanupOptions {
   deletePatients?: boolean;
@@ -299,11 +306,15 @@ export function registerDoctolibHandlers(): void {
       let appointments: Omit<BillingSession, 'id' | 'createdAt'>[];
       let skippedNoPatient = 0;
       let skippedInvalidRow = 0;
+      let importedDoctolibAppointmentIds: ReadonlySet<string> = new Set();
+      let importedAppointmentDates: readonly string[] = [];
       try {
         const parsed = importAppointmentsFromCSV(csvContent, existingPatients);
         appointments = parsed.appointments;
         skippedNoPatient = parsed.skippedNoPatient;
         skippedInvalidRow = parsed.skippedInvalidRow;
+        importedDoctolibAppointmentIds = parsed.importedDoctolibAppointmentIds;
+        importedAppointmentDates = parsed.importedAppointmentDates;
       } catch (error) {
         logger.error('Failed to parse appointments from CSV', error);
         return {
@@ -327,86 +338,137 @@ export function registerDoctolibHandlers(): void {
         } as ImportResult;
       }
 
-      const cutoff = getDoctolibAppointmentImportCutoffDate();
-      const dateFrom = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
-      const pageSize = 100;
-      const existingInImportWindow: (BillingSession & { patient: Patient })[] = [];
-      let scanPage = 0;
-      let scanTotal = 0;
-      for (;;) {
-        const pageResult = persistence.listBillingSessionsPage({
-          patientNameQuery: '',
-          dateFrom,
-          dateTo: '',
-          page: scanPage,
-          pageSize,
+      const allSessions = persistence.getAllBillingSessions();
+      let knownSessions: ExistingAppointmentIdentity[] = [];
+      for (const session of allSessions) {
+        if (typeof session.id !== 'number' || session.id <= 0) {
+          continue;
+        }
+        knownSessions.push({
+          id: session.id,
+          patientId: session.patientId,
+          date: session.date,
+          ...(session.doctolibAppointmentId
+            ? { doctolibAppointmentId: session.doctolibAppointmentId }
+            : {}),
+          ...(session.importKeep === true ? { importKeep: true } : {}),
         });
-        scanTotal = pageResult.totalCount;
-        for (const s of pageResult.sessions) {
-          if (s.date && isAppointmentDateInDoctolibImportWindow(s.date)) {
-            existingInImportWindow.push(s);
-          }
-        }
-        if (pageResult.sessions.length === 0 || (scanPage + 1) * pageSize >= scanTotal) {
-          break;
-        }
-        scanPage += 1;
       }
-      const TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes, same as findBillingSessionByPatientAndDate
-      const importedMatchKey = (patientId: number, dateStr: string) => {
-        const t = new Date(dateStr).getTime();
-        return `${patientId}:${Math.floor(t / TOLERANCE_MS)}`;
-      };
-      const matchedKeys = new Set<string>();
-      for (const appointment of appointments) {
-        if (appointment.patientId && appointment.date) {
-          matchedKeys.add(importedMatchKey(appointment.patientId, appointment.date));
-        }
-      }
+      const matchedSessionIds = new Set<number>();
 
       // Import appointments into database
       let importedCount = 0;
       let updatedCount = 0;
       let errorCount = 0;
+      const pendingCreateIndexes: number[] = [];
+      const identities: ImportedAppointmentIdentity[] = appointments.map(appointment => ({
+        patientId: appointment.patientId,
+        date: appointment.date,
+        ...(appointment.doctolibAppointmentId
+          ? { doctolibAppointmentId: appointment.doctolibAppointmentId }
+          : {}),
+      }));
 
-      for (const appointment of appointments) {
+      const applyImportedUpdate = (
+        sessionId: number,
+        appointment: (typeof appointments)[number],
+        identity: ImportedAppointmentIdentity
+      ): void => {
+        persistence.updateBillingSession(sessionId, {
+          patientId: appointment.patientId,
+          date: appointment.date,
+          duration: appointment.duration,
+          price: appointment.price,
+          cancelled: appointment.cancelled === true,
+          noShow: appointment.noShow === true,
+          paymentStatus: appointment.paymentStatus,
+          paymentMethod: appointment.paymentMethod,
+          paidAt: appointment.paidAt,
+          importKeep: false,
+          ...(appointment.doctolibAppointmentId
+            ? { doctolibAppointmentId: appointment.doctolibAppointmentId }
+            : {}),
+        });
+        auditService.log('update', 'billing_session', sessionId, 'Doctolib import');
+        updatedCount++;
+        matchedSessionIds.add(sessionId);
+        knownSessions = rememberImportedAppointment(knownSessions, sessionId, identity);
+      };
+
+      appointments.forEach((appointment, index) => {
         try {
-          // Validate appointment data
           if (!appointment.patientId || typeof appointment.patientId !== 'number') {
             logger.warn('Invalid appointment: missing or invalid patientId', { appointment });
             errorCount++;
-            continue;
+            return;
           }
-
           if (!appointment.date) {
             logger.warn('Invalid appointment: missing date', { appointment });
             errorCount++;
-            continue;
+            return;
           }
+          const identity = identities[index];
+          if (!identity) {
+            errorCount++;
+            return;
+          }
+          const match = matchImportedAppointment(identity, knownSessions);
+          if (match.action === 'update') {
+            applyImportedUpdate(match.sessionId, appointment, identity);
+            return;
+          }
+          pendingCreateIndexes.push(index);
+        } catch (error) {
+          logger.error('Error importing appointment', error, {
+            patientId: appointment.patientId,
+            date: appointment.date,
+          });
+          errorCount++;
+        }
+      });
 
-          // Check if appointment already exists (same patient and date within 5 minutes)
-          const existingSession = persistence.findBillingSessionByPatientAndDate(
-            appointment.patientId,
-            appointment.date
-          );
+      const movedPairs = pairUnmatchedMovedAppointments({
+        incoming: identities,
+        unmatchedIncomingIndexes: pendingCreateIndexes,
+        sessions: knownSessions,
+        matchedSessionIds,
+        isMovableSession: session => isAppointmentDateInDoctolibImportWindow(session.date),
+      });
+      const movedIncomingIndexes = new Set(movedPairs.map(pair => pair.incomingIndex));
+      for (const pair of movedPairs) {
+        const appointment = appointments[pair.incomingIndex];
+        const identity = identities[pair.incomingIndex];
+        if (!appointment || !identity) {
+          continue;
+        }
+        try {
+          applyImportedUpdate(pair.sessionId, appointment, identity);
+        } catch (error) {
+          logger.error('Error updating moved appointment', error, {
+            patientId: appointment.patientId,
+            date: appointment.date,
+          });
+          errorCount++;
+          movedIncomingIndexes.delete(pair.incomingIndex);
+        }
+      }
 
-          if (existingSession && existingSession.id) {
-            // Update existing appointment
-            persistence.updateBillingSession(existingSession.id, {
-              duration: appointment.duration,
-              price: appointment.price,
-              cancelled: appointment.cancelled,
-              paymentStatus: appointment.paymentStatus,
-              paymentMethod: appointment.paymentMethod,
-              paidAt: appointment.paidAt,
-            });
-            auditService.log('update', 'billing_session', existingSession.id, 'Doctolib import');
-            updatedCount++;
-          } else {
-            // Create new appointment
-            const created = persistence.createBillingSession(appointment);
-            auditService.log('create', 'billing_session', created.id, 'Doctolib import');
-            importedCount++;
+      for (const index of pendingCreateIndexes) {
+        if (movedIncomingIndexes.has(index)) {
+          continue;
+        }
+        const appointment = appointments[index];
+        const identity = identities[index];
+        if (!appointment || !identity) {
+          continue;
+        }
+        try {
+          const created = persistence.createBillingSession(appointment);
+          auditService.log('create', 'billing_session', created.id, 'Doctolib import');
+          importedCount++;
+          if (typeof created.id === 'number' && created.id > 0) {
+            matchedSessionIds.add(created.id);
+            knownSessions = rememberImportedAppointment(knownSessions, created.id, identity);
           }
         } catch (error) {
           logger.error('Error importing appointment', error, {
@@ -417,35 +479,42 @@ export function registerDoctolibHandlers(): void {
         }
       }
 
-      // Sessions in the sync window that existed before import but had no matching row in the CSV
-      const toNumericSessionId = (raw: number | bigint | undefined): number | undefined => {
-        if (raw === undefined) {
-          return undefined;
+      // A stored Doctolib appointment whose date is covered by this file, and whose id
+      // is gone, was cancelled on Doctolib. Cancel it here and do not ask in the modal.
+      const importPeriod = getDoctolibImportPeriod(importedAppointmentDates);
+      const removedSessions = importPeriod
+        ? allSessions.filter(session =>
+            isDoctolibAppointmentRemovedInImport(session, {
+              importedDoctolibIds: importedDoctolibAppointmentIds,
+              period: importPeriod,
+              matchedSessionIds,
+            })
+          )
+        : [];
+      let cancelledFromDoctolibCount = 0;
+      for (const session of removedSessions) {
+        const sessionId = session.id;
+        if (typeof sessionId !== 'number' || session.cancelled === true) {
+          continue;
         }
-        const n = typeof raw === 'bigint' ? Number(raw) : raw;
-        return Number.isFinite(n) && n > 0 ? n : undefined;
-      };
-      const missingFromImport: MissingAppointmentFromImport[] = existingInImportWindow
-        .filter(s => {
-          const id = toNumericSessionId(s.id);
-          if (id === undefined) {
-            return false;
-          }
-          const key = importedMatchKey(s.patientId, s.date);
-          return !matchedKeys.has(key);
-        })
-        .map(s => ({
-          id: toNumericSessionId(s.id)!,
-          patientId: s.patientId,
-          date: s.date,
-          duration: s.duration,
-          price: s.price,
-          patient: {
-            id: s.patient.id ?? 0,
-            firstName: s.patient.firstName,
-            lastName: s.patient.lastName,
-          },
-        }));
+        try {
+          persistence.updateBillingSession(sessionId, {
+            cancelled: true,
+            noShow: false,
+            paymentStatus: PaymentStatus.UNPAID,
+            paymentMethod: undefined,
+            paidAt: undefined,
+          });
+          auditService.log('update', 'billing_session', sessionId, 'Doctolib import - cancelled');
+          updatedCount++;
+          cancelledFromDoctolibCount++;
+        } catch (error) {
+          logger.error('Error cancelling appointment removed from Doctolib', error, {
+            sessionId,
+          });
+          errorCount++;
+        }
+      }
 
       const importResult: ImportResult = {
         success: true,
@@ -453,7 +522,6 @@ export function registerDoctolibHandlers(): void {
         updated: updatedCount,
         errors: errorCount > 0 ? errorCount : undefined,
         ...(totalSkipped > 0 && { skipped: totalSkipped }),
-        ...(missingFromImport.length > 0 && { missingFromImport }),
       };
 
       logger.info('Doctolib appointments import completed', {
@@ -463,7 +531,7 @@ export function registerDoctolibHandlers(): void {
         skippedNoPatient,
         skippedInvalidRow,
         errors: importResult.errors,
-        missingFromImportCount: missingFromImport.length,
+        cancelledFromDoctolibCount,
       });
 
       return importResult;
@@ -633,35 +701,44 @@ export function registerDoctolibHandlers(): void {
           deleteQuotes,
         });
 
-        // Deleting patients cascades to appointments/invoices/quotes to avoid orphan rows.
-        const shouldDeleteAppointments = deleteAppointments || deletePatients;
-        const shouldDeleteInvoices = deleteInvoices || deletePatients;
-        const shouldDeleteQuotes = deleteQuotes || deletePatients;
+        // Patients cascade to appointments. Invoices and quotes follow their own checkbox.
+        const plan = planDoctolibCleanup({
+          deletePatients,
+          deleteAppointments,
+          deleteInvoices,
+          deleteQuotes,
+        });
 
         const result: DoctolibCleanupResult = persistence.runInTransaction(() => {
           const counts = { ...emptyResult };
-          if (shouldDeleteAppointments) {
+          if (plan.deleteAppointments) {
             counts.deletedCalendarMappings = persistence.runRawUpdate(
-              'DELETE FROM calendar_event_mappings',
+              DOCTOLIB_CLEANUP_DELETE_SQL.calendarMappings,
               []
             );
             counts.deletedReminderLogs = persistence.runRawUpdate(
-              'DELETE FROM reminder_delivery_log',
+              DOCTOLIB_CLEANUP_DELETE_SQL.reminderLogs,
               []
             );
             counts.deletedAppointments = persistence.runRawUpdate(
-              'DELETE FROM billing_sessions',
+              DOCTOLIB_CLEANUP_DELETE_SQL.appointments,
               []
             );
           }
-          if (shouldDeleteInvoices) {
-            counts.deletedInvoices = persistence.runRawUpdate('DELETE FROM invoices', []);
+          if (plan.deleteInvoices) {
+            counts.deletedInvoices = persistence.runRawUpdate(
+              DOCTOLIB_CLEANUP_DELETE_SQL.invoices,
+              []
+            );
           }
-          if (shouldDeleteQuotes) {
-            counts.deletedQuotes = persistence.runRawUpdate('DELETE FROM quotes', []);
+          if (plan.deleteQuotes) {
+            counts.deletedQuotes = persistence.runRawUpdate(DOCTOLIB_CLEANUP_DELETE_SQL.quotes, []);
           }
-          if (deletePatients) {
-            counts.deletedPatients = persistence.runRawUpdate('DELETE FROM patients', []);
+          if (plan.deletePatients) {
+            counts.deletedPatients = persistence.runRawUpdate(
+              DOCTOLIB_CLEANUP_DELETE_SQL.patients,
+              []
+            );
           }
           counts.success = true;
           return counts;
@@ -718,4 +795,24 @@ export function registerDoctolibHandlers(): void {
       }
     }
   );
+
+  ipcMain.handle(IPC_CHANNELS.DOCTOLIB_KEEP_MISSING_APPOINTMENTS, async (_event, ids: unknown) => {
+    try {
+      ensureUnlocked();
+      if (!Array.isArray(ids)) {
+        return { success: false, error: 'Invalid appointment ids' };
+      }
+      const sessionIds = ids.filter(
+        (id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0
+      );
+      const kept = persistence.markBillingSessionsKeptFromImport(sessionIds);
+      for (const id of sessionIds) {
+        auditService.log('update', 'billing_session', id, 'Doctolib import kept');
+      }
+      return { success: true, kept };
+    } catch (error) {
+      logger.error('Failed to keep appointments missing from Doctolib import', error);
+      return { success: false, error: getErrorMessage(error) };
+    }
+  });
 }

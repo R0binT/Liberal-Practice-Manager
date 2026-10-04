@@ -193,6 +193,9 @@ interface ElectronAPI {
   doctolib: {
     importPatients: () => Promise<ImportResult>;
     importAppointments: () => Promise<ImportResult>;
+    keepMissingAppointments: (
+      ids: readonly number[]
+    ) => Promise<{ success: boolean; kept?: number; error?: string }>;
     processPatient: (
       patient: Patient,
       existingPatientId: number | null,
@@ -392,6 +395,8 @@ const electronAPI: ElectronAPI = {
   doctolib: {
     importPatients: () => ipcRenderer.invoke('doctolib:importPatients'),
     importAppointments: () => ipcRenderer.invoke('doctolib:importAppointments'),
+    keepMissingAppointments: (ids: readonly number[]) =>
+      ipcRenderer.invoke('doctolib:keepMissingAppointments', ids),
     processPatient: (patient: Patient, existingPatientId: number | null, shouldMerge: boolean) =>
       ipcRenderer.invoke('doctolib:processPatient', patient, existingPatientId, shouldMerge),
     cleanupImport: (options?: {

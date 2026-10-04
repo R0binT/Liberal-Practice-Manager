@@ -574,8 +574,8 @@
       },
       "missingAppointments": {
         "title": "Rendez-vous absents de l'import Doctolib",
-        "message": "Les rendez-vous suivants existent dans l'application mais n'étaient pas dans le fichier importé. Choisissez pour chacun de les conserver ou de les supprimer.",
-        "validateHint": "Cliquez sur « Conserver » ou « Supprimer » pour chaque rendez-vous. Les suppressions ne seront effectuées qu'au clic sur le bouton de validation.",
+        "message": "Ces rendez-vous ont déjà un identifiant Doctolib et leur date est couverte par le fichier importé, mais cet identifiant n'y est plus. Ils ont été annulés ou supprimés sur Doctolib. Un rendez-vous déplacé est mis à jour automatiquement et n'apparaît pas ici. Choisissez pour chacun de les conserver ou de les supprimer. Un rendez-vous conservé ne sera plus reproposé aux prochains imports.",
+        "validateHint": "Cliquez sur « Conserver » ou « Supprimer » pour chaque rendez-vous. Le choix est enregistré au clic sur le bouton de validation.",
         "keep": "Conserver",
         "delete": "Supprimer",
         "choiceKeep": "Conserver",
@@ -583,6 +583,7 @@
         "validateDelete": "Supprimer les {{count}} sélectionné(s)",
         "done": "Terminer",
         "deletedSuccess": "{{count}} rendez-vous supprimé(s)",
+        "keptSuccess": "{{count}} rendez-vous conservé(s). Ils ne seront plus proposés aux prochains imports.",
         "deleteFailed": "Impossible de supprimer {{count}} rendez-vous. Ils ont peut-être déjà été supprimés, ou la base a refusé l'opération. Fermez cette fenêtre et réessayez si nécessaire."
       },
       "noPatientsToImport": "Aucun patient à importer",

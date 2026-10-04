@@ -9,9 +9,9 @@ interface CSVRow {
  * Start of the reconciliation window in local time (12 months back).
  *
  * Note: this window does NOT filter which CSV rows get imported (all rows are
- * imported regardless of age). It only bounds the reconciliation step that
- * flags existing sessions absent from the CSV as candidates for deletion,
- * which the user then confirms or rejects in the UI.
+ * imported regardless of age). It only limits which existing sessions can be
+ * retargeted when a Doctolib appointment moves. The deletion list uses the
+ * date span of the imported file instead.
  */
 export function getDoctolibAppointmentImportCutoffDate(reference: Date = new Date()): Date {
   const y = reference.getFullYear();
@@ -92,6 +92,15 @@ function findColumn(columns: string[], searchTerms: string[]): string | null {
     }
   }
   return null;
+}
+
+/**
+ * Exact column match only. A contains search would treat "Id" as "Doctolib Patient ID".
+ */
+function findExactColumn(columns: string[], columnName: string): string | null {
+  const target = normalizeColumnName(columnName);
+  const index = columns.findIndex(column => normalizeColumnName(column) === target);
+  return index >= 0 ? columns[index] : null;
 }
 
 /**
@@ -283,6 +292,10 @@ export interface ImportAppointmentsFromCSVResult {
   appointments: Omit<BillingSession, 'id' | 'createdAt'>[];
   skippedNoPatient: number;
   skippedInvalidRow: number;
+  /** Every appointment id in the file, including rows whose patient is not in the app. */
+  importedDoctolibAppointmentIds: ReadonlySet<string>;
+  /** Parsed start dates for those rows. Defines the period this file covers. */
+  importedAppointmentDates: readonly string[];
 }
 
 export function importAppointmentsFromCSV(
@@ -292,7 +305,13 @@ export function importAppointmentsFromCSV(
   const rows = parseCSV(csvContent);
   if (rows.length === 0) {
     console.log('No rows found in CSV');
-    return { appointments: [], skippedNoPatient: 0, skippedInvalidRow: 0 };
+    return {
+      appointments: [],
+      skippedNoPatient: 0,
+      skippedInvalidRow: 0,
+      importedDoctolibAppointmentIds: new Set<string>(),
+      importedAppointmentDates: [],
+    };
   }
 
   const columns = Object.keys(rows[0]);
@@ -345,9 +364,12 @@ export function importAppointmentsFromCSV(
   let skippedNoPatient = 0;
   let skippedInvalidRow = 0;
   let matchedCount = 0;
+  const importedDoctolibAppointmentIds = new Set<string>();
+  const importedAppointmentDates: string[] = [];
 
   for (const row of rows) {
     // Find columns (including Doctolib format)
+    const appointmentIdCol = findExactColumn(columns, 'id');
     const dateCol = findColumn(columns, [
       'date de début',
       'date',
@@ -398,6 +420,13 @@ export function importAppointmentsFromCSV(
 
     const dateStr = dateCol ? row[dateCol] : '';
     const timeStr = timeCol ? row[timeCol] : '';
+    const rawAppointmentId = appointmentIdCol ? (row[appointmentIdCol] || '').trim() : '';
+    const doctolibAppointmentId = rawAppointmentId.length > 0 ? rawAppointmentId : undefined;
+    const scopedDate = parseDateTime(dateStr, timeStr);
+    if (doctolibAppointmentId && scopedDate) {
+      importedDoctolibAppointmentIds.add(doctolibAppointmentId);
+      importedAppointmentDates.push(scopedDate);
+    }
 
     // Build patient name from columns
     const firstName = firstNameCol ? (row[firstNameCol] || '').trim() : '';
@@ -452,7 +481,7 @@ export function importAppointmentsFromCSV(
 
     matchedCount++;
 
-    const dateTime = parseDateTime(dateStr, timeStr);
+    const dateTime = scopedDate;
     if (!dateTime) {
       skippedInvalidRow++;
       console.log(`Could not parse date/time for appointment: ${dateStr} ${timeStr}`);
@@ -492,19 +521,20 @@ export function importAppointmentsFromCSV(
       }
     }
 
-    // Check if appointment is cancelled based on status
+    // "Absent excusé" and "Absent non excusé" mean the patient did not attend.
+    // A cancelled appointment is a different Doctolib status and is usually absent from the file.
     const status = statusCol ? (row[statusCol] || '').trim().toLowerCase() : '';
-    const cancelledStatuses = [
-      'absent excusé',
-      'absent non excusé',
-      'annulé',
-      'annule',
-      'cancelled',
-      'canceled',
-    ];
-    const isCancelled = cancelledStatuses.some(cancelledStatus =>
-      status.includes(cancelledStatus.toLowerCase())
-    );
+    const isNoShow =
+      status.includes('absent excusé') ||
+      status.includes('absent non excusé') ||
+      status.includes('absent excuse') ||
+      status.includes('absent non excuse');
+    const isCancelled =
+      !isNoShow &&
+      ['annulé', 'annule', 'cancelled', 'canceled'].some(cancelledStatus =>
+        status.includes(cancelledStatus)
+      );
+    const isUnpaid = isNoShow || isCancelled;
 
     const appointment: Omit<BillingSession, 'id' | 'createdAt'> = {
       patientId: patientId, // Use the validated patientId
@@ -512,10 +542,11 @@ export function importAppointmentsFromCSV(
       duration,
       price,
       cancelled: isCancelled,
-      // If cancelled, mark as unpaid; otherwise default to paid with cash
-      paymentStatus: isCancelled ? PaymentStatus.UNPAID : PaymentStatus.PAID,
-      paymentMethod: isCancelled ? undefined : PaymentMethod.CASH,
-      paidAt: isCancelled ? undefined : dateTime, // Use appointment date as payment date if not cancelled
+      noShow: isNoShow,
+      paymentStatus: isUnpaid ? PaymentStatus.UNPAID : PaymentStatus.PAID,
+      paymentMethod: isUnpaid ? undefined : PaymentMethod.CASH,
+      paidAt: isUnpaid ? undefined : dateTime,
+      ...(doctolibAppointmentId ? { doctolibAppointmentId } : {}),
     };
 
     appointments.push(appointment);
@@ -524,7 +555,13 @@ export function importAppointmentsFromCSV(
   console.log(
     `Import summary: ${matchedCount} matched, ${skippedNoPatient} skipped (no patient), ${skippedInvalidRow} skipped (invalid row), ${appointments.length} ready to import`
   );
-  return { appointments, skippedNoPatient, skippedInvalidRow };
+  return {
+    appointments,
+    skippedNoPatient,
+    skippedInvalidRow,
+    importedDoctolibAppointmentIds,
+    importedAppointmentDates,
+  };
 }
 
 /**

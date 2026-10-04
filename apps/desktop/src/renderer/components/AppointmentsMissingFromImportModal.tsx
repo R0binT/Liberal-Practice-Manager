@@ -10,10 +10,15 @@ import { Modal } from './shared';
 
 type Choice = 'keep' | 'delete';
 
+export type MissingAppointmentDecision = {
+  readonly idsToDelete: readonly number[];
+  readonly idsToKeep: readonly number[];
+};
+
 interface AppointmentsMissingFromImportModalProps {
   isOpen: boolean;
   appointments: MissingAppointmentFromImport[];
-  onConfirm: (idsToDelete: number[]) => void | Promise<void>;
+  onConfirm: (decision: MissingAppointmentDecision) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -54,6 +59,10 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
     () => appointments.filter(a => choices[a.id] === 'delete').map(a => a.id),
     [appointments, choices]
   );
+  const idsToKeep = useMemo(
+    () => appointments.filter(a => (choices[a.id] ?? 'keep') === 'keep').map(a => a.id),
+    [appointments, choices]
+  );
   const deleteCount = idsToDelete.length;
 
   const setChoice = (id: number, choice: Choice) => {
@@ -61,16 +70,12 @@ const AppointmentsMissingFromImportModal: React.FC<AppointmentsMissingFromImport
   };
 
   const handleValidate = async () => {
-    if (deleteCount > 0) {
-      setIsApplying(true);
-      try {
-        await Promise.resolve(onConfirm(idsToDelete));
-      } finally {
-        setIsApplying(false);
-      }
-      return;
+    setIsApplying(true);
+    try {
+      await Promise.resolve(onConfirm({ idsToDelete, idsToKeep }));
+    } finally {
+      setIsApplying(false);
     }
-    onClose();
   };
 
   if (!isOpen || appointments.length === 0) {

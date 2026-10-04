@@ -6,6 +6,11 @@ export const importDoctolibPatients = async (): Promise<ImportResult> =>
 export const importDoctolibAppointments = async (): Promise<ImportResult> =>
   window.electronAPI.doctolib.importAppointments();
 
+export const keepMissingDoctolibAppointments = async (
+  ids: readonly number[]
+): Promise<{ success: boolean; kept?: number; error?: string }> =>
+  window.electronAPI.doctolib.keepMissingAppointments(ids);
+
 export const processDoctolibPatient = async (
   patient: Patient,
   existingPatientId: number | null,

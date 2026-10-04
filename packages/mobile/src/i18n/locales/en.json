@@ -574,8 +574,8 @@
       },
       "missingAppointments": {
         "title": "Appointments missing from Doctolib import",
-        "message": "The following appointments exist in the app but were not in the imported file. For each one, choose to keep it or delete it.",
-        "validateHint": "Click « Keep » or « Delete » for each appointment. Deletions will only be applied when you click the validation button.",
+        "message": "These appointments already have a Doctolib id and their date is covered by the imported file, but that id is no longer in the file. They were cancelled or deleted on Doctolib. A moved appointment is updated automatically and is not listed here. For each one, choose to keep it or delete it. A kept appointment will not be proposed again on later imports.",
+        "validateHint": "Click « Keep » or « Delete » for each appointment. The choice is saved when you click the validation button.",
         "keep": "Keep",
         "delete": "Delete",
         "choiceKeep": "Keep",
@@ -583,6 +583,7 @@
         "validateDelete": "Delete {{count}} selected",
         "done": "Done",
         "deletedSuccess": "{{count}} appointment(s) deleted",
+        "keptSuccess": "{{count}} appointment(s) kept. They will not be proposed again on later imports.",
         "deleteFailed": "Could not delete {{count}} appointment(s). They may have already been removed, or the database rejected the change. Close this dialog and try again if needed."
       },
       "noPatientsToImport": "No patients to import",

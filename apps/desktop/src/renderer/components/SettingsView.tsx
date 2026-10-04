@@ -21,6 +21,7 @@ import {
   cleanupDoctolibImport,
   importDoctolibAppointments,
   importDoctolibPatients,
+  keepMissingDoctolibAppointments,
   processDoctolibPatient,
 } from '@/application-client/doctolib-client';
 import { getSyncStatus, saveSyncConfig, triggerSync } from '@/application-client/sync-client';
@@ -755,10 +756,24 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     }
   };
 
-  const handleMissingAppointmentsConfirm = async (idsToDelete: number[]) => {
+  const handleMissingAppointmentsConfirm = async (decision: {
+    idsToDelete: readonly number[];
+    idsToKeep: readonly number[];
+  }) => {
     try {
+      if (decision.idsToKeep.length > 0) {
+        const keptResult = await keepMissingDoctolibAppointments(decision.idsToKeep);
+        if (!keptResult.success) {
+          showError(
+            t('settings.data.importError', {
+              error: keptResult.error || t('settings.import.unknownError'),
+            })
+          );
+          return;
+        }
+      }
       const failedIds: number[] = [];
-      for (const rawId of idsToDelete) {
+      for (const rawId of decision.idsToDelete) {
         const id = typeof rawId === 'number' ? rawId : Number(rawId);
         if (!Number.isFinite(id)) {
           failedIds.push(rawId as number);
@@ -775,9 +790,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
         );
         return;
       }
-      if (idsToDelete.length > 0) {
+      if (decision.idsToDelete.length > 0) {
         showSuccess(
-          t('settings.import.missingAppointments.deletedSuccess', { count: idsToDelete.length })
+          t('settings.import.missingAppointments.deletedSuccess', {
+            count: decision.idsToDelete.length,
+          })
+        );
+      } else if (decision.idsToKeep.length > 0) {
+        showSuccess(
+          t('settings.import.missingAppointments.keptSuccess', {
+            count: decision.idsToKeep.length,
+          })
         );
       }
       setMissingAppointments([]);
@@ -804,8 +827,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     });
   };
 
-  const handleCleanupOptionChange = (option: keyof typeof cleanupOptions) => {
-    setCleanupOptions(prev => ({ ...prev, [option]: !prev[option] }));
+  const handleCleanupOptionChange = (
+    option: keyof typeof cleanupOptions,
+    checked: boolean
+  ): void => {
+    setCleanupOptions(previous => {
+      if (option === 'deletePatients') {
+        return {
+          ...previous,
+          deletePatients: checked,
+          deleteAppointments: checked ? true : previous.deleteAppointments,
+        };
+      }
+      if (option === 'deleteAppointments' && previous.deletePatients) {
+        return previous;
+      }
+      return { ...previous, [option]: checked };
+    });
   };
 
   const isAnyCleanupOptionSelected =
@@ -1676,6 +1714,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
         <Typography component="p" sx={{ mb: 2 }}>
           {t('settings.doctolib.cleanup.selectDescription')}
         </Typography>
+        <Typography component="p" sx={{ mb: 2 }}>
+          {t('settings.doctolib.cleanup.preservesPractitioner')}
+        </Typography>
 
         <Box sx={{ mb: 3, pl: 1 }}>
           <Box sx={{ mb: 1 }}>
@@ -1683,7 +1724,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               <input
                 type="checkbox"
                 checked={cleanupOptions.deletePatients}
-                onChange={() => handleCleanupOptionChange('deletePatients')}
+                onChange={event =>
+                  handleCleanupOptionChange('deletePatients', event.target.checked)
+                }
                 disabled={isCleanupLoading}
                 style={{ marginRight: '8px', width: '18px', height: '18px' }}
               />
@@ -1704,8 +1747,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               <input
                 type="checkbox"
                 checked={cleanupOptions.deleteAppointments}
-                onChange={() => handleCleanupOptionChange('deleteAppointments')}
-                disabled={isCleanupLoading}
+                onChange={event =>
+                  handleCleanupOptionChange('deleteAppointments', event.target.checked)
+                }
+                disabled={isCleanupLoading || cleanupOptions.deletePatients}
                 style={{ marginRight: '8px', width: '18px', height: '18px' }}
               />
               <Typography component="span">
@@ -1725,7 +1770,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               <input
                 type="checkbox"
                 checked={cleanupOptions.deleteInvoices}
-                onChange={() => handleCleanupOptionChange('deleteInvoices')}
+                onChange={event =>
+                  handleCleanupOptionChange('deleteInvoices', event.target.checked)
+                }
                 disabled={isCleanupLoading}
                 style={{ marginRight: '8px', width: '18px', height: '18px' }}
               />
@@ -1746,7 +1793,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               <input
                 type="checkbox"
                 checked={cleanupOptions.deleteQuotes}
-                onChange={() => handleCleanupOptionChange('deleteQuotes')}
+                onChange={event => handleCleanupOptionChange('deleteQuotes', event.target.checked)}
                 disabled={isCleanupLoading}
                 style={{ marginRight: '8px', width: '18px', height: '18px' }}
               />
