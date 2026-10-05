@@ -95,6 +95,8 @@
     "paidA11y": "Paid",
     "cancelledRow": "Cancelled",
     "cancelledA11y": "Session cancelled",
+    "noShowRow": "Absent",
+    "noShowA11y": "Patient absent",
     "saveSessionA11y": "Save session",
     "modalPickTitle": "Choose a patient",
     "patientRowA11y": "Patient {{name}}",

@@ -95,6 +95,8 @@
     "paidA11y": "Payé",
     "cancelledRow": "Annulée",
     "cancelledA11y": "Séance annulée",
+    "noShowRow": "Absent",
+    "noShowA11y": "Patient absent",
     "saveSessionA11y": "Enregistrer la séance",
     "modalPickTitle": "Choisir un patient",
     "patientRowA11y": "Patient {{name}}",

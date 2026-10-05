@@ -6,7 +6,7 @@ import fs from 'node:fs';
 
 import { ipcMain, dialog } from 'electron';
 
-import { PaymentStatus } from '../../../shared/types';
+import { PaymentStatus, paymentFieldsForReimport } from '../../../shared/types';
 import type {
   ImportResult,
   Patient,
@@ -18,7 +18,6 @@ import {
   importPatientsFromCSV,
   importAppointmentsFromCSV,
   getDoctolibImportPeriod,
-  isAppointmentDateInDoctolibImportWindow,
   isDoctolibAppointmentRemovedInImport,
   matchImportedAppointment,
   pairUnmatchedMovedAppointments,
@@ -374,6 +373,8 @@ export function registerDoctolibHandlers(): void {
         appointment: (typeof appointments)[number],
         identity: ImportedAppointmentIdentity
       ): void => {
+        const existing = allSessions.find(session => session.id === sessionId);
+        const payment = paymentFieldsForReimport(existing, appointment);
         persistence.updateBillingSession(sessionId, {
           patientId: appointment.patientId,
           date: appointment.date,
@@ -381,9 +382,9 @@ export function registerDoctolibHandlers(): void {
           price: appointment.price,
           cancelled: appointment.cancelled === true,
           noShow: appointment.noShow === true,
-          paymentStatus: appointment.paymentStatus,
-          paymentMethod: appointment.paymentMethod,
-          paidAt: appointment.paidAt,
+          paymentStatus: payment.paymentStatus,
+          paymentMethod: payment.paymentMethod,
+          paidAt: payment.paidAt,
           importKeep: false,
           ...(appointment.doctolibAppointmentId
             ? { doctolibAppointmentId: appointment.doctolibAppointmentId }
@@ -413,6 +414,10 @@ export function registerDoctolibHandlers(): void {
             return;
           }
           const match = matchImportedAppointment(identity, knownSessions);
+          if (match.action === 'skip') {
+            matchedSessionIds.add(match.sessionId);
+            return;
+          }
           if (match.action === 'update') {
             applyImportedUpdate(match.sessionId, appointment, identity);
             return;
@@ -432,7 +437,7 @@ export function registerDoctolibHandlers(): void {
         unmatchedIncomingIndexes: pendingCreateIndexes,
         sessions: knownSessions,
         matchedSessionIds,
-        isMovableSession: session => isAppointmentDateInDoctolibImportWindow(session.date),
+        isMovableSession: () => true,
       });
       const movedIncomingIndexes = new Set(movedPairs.map(pair => pair.incomingIndex));
       for (const pair of movedPairs) {

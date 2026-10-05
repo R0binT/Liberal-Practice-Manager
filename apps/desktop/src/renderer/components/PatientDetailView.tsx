@@ -14,7 +14,7 @@ import { getPatientById } from '@/application-client/patients-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
-import type { Patient, BillingSession } from '../../shared/types';
+import { PaymentStatus, type BillingSession, type Patient } from '../../shared/types';
 import { useAppShell } from '../contexts/AppShellContext';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
@@ -312,6 +312,9 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                           <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                         )}
                         {isNoShow && <Badge variant="unpaid">{t('appointments.noShow')}</Badge>}
+                        {!isCancelled && appointment.paymentStatus === PaymentStatus.PAID && (
+                          <Badge variant="paid">{t('invoices.paid')}</Badge>
+                        )}
                       </Box>
                       <Box sx={pageLayoutSx.appointmentDetails}>
                         {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}

@@ -401,7 +401,14 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                   setFormData(prev => ({
                     ...prev,
                     noShow: checked,
-                    ...(checked ? { cancelled: false } : {}),
+                    ...(checked
+                      ? {
+                          cancelled: false,
+                          paymentStatus: PaymentStatus.UNPAID,
+                          paymentMethod: undefined,
+                          paidAt: '',
+                        }
+                      : {}),
                   }));
                 }}
               />

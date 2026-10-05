@@ -132,3 +132,6 @@ packages/mobile/web-build/
 # Playwright (E2E)
 /playwright-report/
 /test-results/
+
+# Local git worktrees
+.worktrees/

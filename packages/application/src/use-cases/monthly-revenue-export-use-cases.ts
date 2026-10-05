@@ -1,4 +1,9 @@
-import type { BillingSession, Invoice, Patient } from '@practice-manager/shared';
+import {
+  isSessionCountedInRevenue,
+  type BillingSession,
+  type Invoice,
+  type Patient,
+} from '@practice-manager/shared';
 
 import type { PersistencePort } from '../persistence-port';
 
@@ -120,7 +125,7 @@ export class MonthlyRevenueExportUseCases {
       });
       appointmentTotalCount = pageResult.totalCount;
       for (const appointment of pageResult.sessions) {
-        if (appointment.cancelled) {
+        if (!isSessionCountedInRevenue(appointment)) {
           continue;
         }
         const date = new Date(appointment.date);

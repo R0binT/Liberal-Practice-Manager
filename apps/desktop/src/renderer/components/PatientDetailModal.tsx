@@ -8,7 +8,7 @@ import { listBillingSessionsPage } from '@/application-client/billing-client';
 import { getPatientById } from '@/application-client/patients-client';
 import { pageLayoutSx } from '@/lib/layout-sx';
 
-import type { Patient, BillingSession } from '../../shared/types';
+import { PaymentStatus, type BillingSession, type Patient } from '../../shared/types';
 import { useNotificationContext } from '../contexts/NotificationContext';
 
 import { Badge, EmptyState, Modal } from './shared';
@@ -203,6 +203,9 @@ const PatientDetailModal: React.FC<PatientDetailModalProps> = ({
                             <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                           )}
                           {isNoShow && <Badge variant="unpaid">{t('appointments.noShow')}</Badge>}
+                          {!isCancelled && appointment.paymentStatus === PaymentStatus.PAID && (
+                            <Badge variant="paid">{t('invoices.paid')}</Badge>
+                          )}
                         </Box>
                         <Box component="div" sx={pageLayoutSx.appointmentDetails}>
                           {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}

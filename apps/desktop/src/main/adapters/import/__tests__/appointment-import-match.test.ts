@@ -1,5 +1,10 @@
-import type { Patient } from '@practice-manager/shared';
+import { PaymentMethod, PaymentStatus, type Patient } from '@practice-manager/shared';
 
+import {
+  isSessionCountedInRevenue,
+  paymentFieldsForReimport,
+  withCancelledSessionUnpaid,
+} from '../../../../../../../packages/shared/src/billing-session-rules';
 import {
   getDoctolibImportPeriod,
   isDoctolibAppointmentRemovedInImport,
@@ -24,6 +29,18 @@ const session = (
 });
 
 describe('matchImportedAppointment', () => {
+  it('ignores an older file that would move the same Doctolib id backwards', () => {
+    const actual = matchImportedAppointment(
+      {
+        patientId: 9,
+        date: '2026-04-13T15:00:00.000Z',
+        doctolibAppointmentId: '7737804780',
+      },
+      [session(4, 9, '2026-04-15T15:00:00.000Z', '7737804780')]
+    );
+    expect(actual).toEqual({ action: 'skip', sessionId: 4 });
+  });
+
   it('updates the same Doctolib appointment when the slot moves by more than 5 minutes', () => {
     const existing = [
       session(4, 9, '2026-04-13T15:00:00.000Z', '7737804780'),
@@ -194,6 +211,17 @@ describe('isDoctolibAppointmentRemovedInImport', () => {
     expect(
       isDoctolibAppointmentRemovedInImport(
         {
+          id: 9,
+          date: '2026-09-28T14:00:00.000Z',
+          doctolibAppointmentId: '7712352280',
+          importKeep: true,
+        },
+        input
+      )
+    ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        {
           id: 8,
           date: '2026-09-28T14:00:00.000Z',
           doctolibAppointmentId: '8188306868',
@@ -252,5 +280,57 @@ describe('importAppointmentsFromCSV', () => {
     const actual = importAppointmentsFromCSV(csv, patients);
     expect(actual.appointments.map(appointment => appointment.noShow)).toEqual([true, true]);
     expect(actual.appointments.map(appointment => appointment.cancelled)).toEqual([false, false]);
+  });
+});
+
+describe('billing session payment rules', () => {
+  it('clears payment when a session is cancelled', () => {
+    const actual = withCancelledSessionUnpaid({
+      cancelled: true,
+      noShow: true,
+      paymentStatus: PaymentStatus.PAID,
+      paymentMethod: PaymentMethod.CASH,
+      paidAt: '2026-04-15T15:00:00.000Z',
+    });
+    expect(actual).toEqual({
+      cancelled: true,
+      noShow: false,
+      paymentStatus: PaymentStatus.UNPAID,
+      paymentMethod: undefined,
+      paidAt: undefined,
+    });
+  });
+
+  it('keeps a paid absence when the same absence is imported again', () => {
+    const actual = paymentFieldsForReimport(
+      {
+        paymentStatus: PaymentStatus.PAID,
+        paymentMethod: PaymentMethod.CHECK,
+        paidAt: '2026-04-16T10:00:00.000Z',
+      },
+      {
+        noShow: true,
+        cancelled: false,
+        paymentStatus: PaymentStatus.UNPAID,
+      }
+    );
+    expect(actual).toEqual({
+      paymentStatus: PaymentStatus.PAID,
+      paymentMethod: PaymentMethod.CHECK,
+      paidAt: '2026-04-16T10:00:00.000Z',
+    });
+  });
+
+  it('counts a paid absence and skips a cancelled session', () => {
+    expect(isSessionCountedInRevenue({ noShow: true, paymentStatus: PaymentStatus.PAID })).toBe(
+      true
+    );
+    expect(isSessionCountedInRevenue({ noShow: true, paymentStatus: PaymentStatus.UNPAID })).toBe(
+      false
+    );
+    expect(isSessionCountedInRevenue({ cancelled: true, paymentStatus: PaymentStatus.PAID })).toBe(
+      false
+    );
+    expect(isSessionCountedInRevenue({ paymentStatus: PaymentStatus.UNPAID })).toBe(true);
   });
 });

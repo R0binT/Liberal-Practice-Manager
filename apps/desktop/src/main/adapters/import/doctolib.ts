@@ -6,12 +6,9 @@ interface CSVRow {
 }
 
 /**
- * Start of the reconciliation window in local time (12 months back).
- *
- * Note: this window does NOT filter which CSV rows get imported (all rows are
- * imported regardless of age). It only limits which existing sessions can be
- * retargeted when a Doctolib appointment moves. The deletion list uses the
- * date span of the imported file instead.
+ * Start of a recent-appointment window in local time (12 months back).
+ * Import pairing no longer uses it: a move older than 12 months is still
+ * retargeted. An older file cannot rewind a later slot of the same Doctolib id.
  */
 export function getDoctolibAppointmentImportCutoffDate(reference: Date = new Date()): Date {
   const y = reference.getFullYear();

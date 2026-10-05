@@ -22,6 +22,7 @@ export type MovedAppointmentPair = {
 
 export type AppointmentImportMatch =
   | { readonly action: 'update'; readonly sessionId: number }
+  | { readonly action: 'skip'; readonly sessionId: number }
   | { readonly action: 'create' };
 
 const normalizeExternalId = (value: string | undefined): string | undefined => {
@@ -29,9 +30,30 @@ const normalizeExternalId = (value: string | undefined): string | undefined => {
   return trimmed ? trimmed : undefined;
 };
 
+const appointmentTime = (date: string): number => {
+  const time = new Date(date).getTime();
+  return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
+};
+
+/**
+ * An older export of the same Doctolib id must not pull a later slot backwards.
+ */
+const isEarlierSnapshotOfSameAppointment = (
+  appointment: ImportedAppointmentIdentity,
+  session: ExistingAppointmentIdentity
+): boolean => {
+  const sessionTime = appointmentTime(session.date);
+  const incomingTime = appointmentTime(appointment.date);
+  if (!Number.isFinite(sessionTime) || !Number.isFinite(incomingTime)) {
+    return false;
+  }
+  return incomingTime + APPOINTMENT_IMPORT_MATCH_TOLERANCE_MS < sessionTime;
+};
+
 /**
  * Links a CSV row to an existing session.
- * A Doctolib appointment id wins, including when the slot moved.
+ * A Doctolib appointment id wins, including when the slot moved later.
+ * An older file with that same id is ignored so the later slot stays put.
  * Without an id, the closest same-patient session within 5 minutes is reused,
  * unless that session already belongs to a different Doctolib appointment.
  */
@@ -45,6 +67,9 @@ export const matchImportedAppointment = (
       session => normalizeExternalId(session.doctolibAppointmentId) === externalId
     );
     if (byExternalId) {
+      if (isEarlierSnapshotOfSameAppointment(appointment, byExternalId)) {
+        return { action: 'skip', sessionId: byExternalId.id };
+      }
       return { action: 'update', sessionId: byExternalId.id };
     }
   }
@@ -77,11 +102,6 @@ export const matchImportedAppointment = (
     return { action: 'create' };
   }
   return { action: 'update', sessionId: closest.sessionId };
-};
-
-const appointmentTime = (date: string): number => {
-  const time = new Date(date).getTime();
-  return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 };
 
 /**
@@ -273,7 +293,7 @@ export const isDoctolibAppointmentRemovedInImport = (
   if (id === undefined || !Number.isFinite(id) || id <= 0) {
     return false;
   }
-  if (input.matchedSessionIds.has(id)) {
+  if (input.matchedSessionIds.has(id) || session.importKeep === true) {
     return false;
   }
   const externalId = session.doctolibAppointmentId?.trim();

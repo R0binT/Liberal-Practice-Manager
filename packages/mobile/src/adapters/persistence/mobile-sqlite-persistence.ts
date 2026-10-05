@@ -12,6 +12,8 @@ import {
 } from '@practice-manager/application';
 import {
   PaymentStatus,
+  isSessionCountedInRevenue,
+  withCancelledSessionUnpaid,
   type AuditLogEntry,
   type AuditLogFilters,
   type BillingSession,
@@ -1499,29 +1501,30 @@ export class MobileSqlitePersistence implements PersistencePort {
 
   public createBillingSession(session: Omit<BillingSession, 'id' | 'createdAt'>): BillingSession {
     const now = new Date().toISOString();
+    const normalized = withCancelledSessionUnpaid(session);
     const result = this.getDb().runSync(
       `INSERT INTO billing_sessions (
         patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        session.patientId,
-        session.date,
-        session.duration,
-        session.price,
-        session.quantity ?? null,
-        session.notes ?? null,
-        session.paymentStatus ?? null,
-        session.paymentMethod ?? null,
-        session.paidAt ?? null,
-        session.cancelled === true ? 1 : 0,
-        session.noShow === true ? 1 : 0,
-        session.doctolibAppointmentId?.trim() || null,
-        session.importKeep === true ? 1 : 0,
+        normalized.patientId,
+        normalized.date,
+        normalized.duration,
+        normalized.price,
+        normalized.quantity ?? null,
+        normalized.notes ?? null,
+        normalized.paymentStatus ?? null,
+        normalized.paymentMethod ?? null,
+        normalized.paidAt ?? null,
+        normalized.cancelled === true ? 1 : 0,
+        normalized.noShow === true ? 1 : 0,
+        normalized.doctolibAppointmentId?.trim() || null,
+        normalized.importKeep === true ? 1 : 0,
         now,
       ]
     );
     const id = Number(result.lastInsertRowId);
-    return { ...session, id, createdAt: now };
+    return { ...normalized, id, createdAt: now };
   }
 
   public getBillingSessionsByPatient(patientId: number): BillingSession[] {
@@ -1798,12 +1801,12 @@ export class MobileSqlitePersistence implements PersistencePort {
       throw new Error(`Billing session with id ${id} not found`);
     }
     const existing = rowToBillingSession(existingRow);
-    const updated: BillingSession = {
+    const updated: BillingSession = withCancelledSessionUnpaid({
       ...existing,
       ...session,
       id: existing.id,
       createdAt: existing.createdAt,
-    };
+    });
     const createdAtForRow = updated.createdAt ?? existing.createdAt ?? '';
     this.getDb().runSync(
       `UPDATE billing_sessions SET
@@ -1842,12 +1845,10 @@ export class MobileSqlitePersistence implements PersistencePort {
     updatedSessions: BillingSession[]
   ): void {
     const { totalAmount, totalDuration } = invoiceTotalsFromSessions(updatedSessions);
-    const nonCancelledSessions = updatedSessions.filter(
-      s => s.cancelled !== true && s.noShow !== true
-    );
+    const billableSessions = updatedSessions.filter(session => isSessionCountedInRevenue(session));
     const allPaid =
-      nonCancelledSessions.length > 0 &&
-      nonCancelledSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
+      billableSessions.length > 0 &&
+      billableSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
     let paymentStatus = String(inv.payment_status ?? '');
     let paymentMethod: string | null =
       inv.payment_method == null ? null : String(inv.payment_method);
@@ -1855,7 +1856,7 @@ export class MobileSqlitePersistence implements PersistencePort {
     if (allPaid && paymentStatus !== PaymentStatus.PAID) {
       paymentStatus = PaymentStatus.PAID;
       paidAt = new Date().toISOString();
-      const methods = nonCancelledSessions.map(s => s.paymentMethod).filter(Boolean);
+      const methods = billableSessions.map(s => s.paymentMethod).filter(Boolean);
       if (methods.length > 0 && new Set(methods).size === 1) {
         paymentMethod = methods[0] as string;
       }

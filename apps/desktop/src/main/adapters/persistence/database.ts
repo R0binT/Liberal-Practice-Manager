@@ -14,6 +14,8 @@ import { app } from 'electron';
 import {
   PaymentMethod,
   PaymentStatus,
+  isSessionCountedInRevenue,
+  withCancelledSessionUnpaid,
   type BillingSession,
   type BillingSessionListPageResult,
   type BillingSessionListQuery,
@@ -2146,7 +2148,8 @@ class DatabaseManager implements PersistencePort {
       throw new Error(`Patient with id ${patientId} not found`);
     }
     const now = new Date().toISOString();
-    const s: BillingSession = { ...session, createdAt: now };
+    const normalized = withCancelledSessionUnpaid(session);
+    const s: BillingSession = { ...normalized, createdAt: now };
     const row = this.sessionToRow(s);
     const stmt = this.getDb().prepare(
       `INSERT INTO billing_sessions (patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at)
@@ -2169,7 +2172,7 @@ class DatabaseManager implements PersistencePort {
       row.created_at
     );
     const newSession: BillingSession = {
-      ...session,
+      ...normalized,
       id: res.lastInsertRowid as number,
       createdAt: now,
     };
@@ -2512,12 +2515,12 @@ class DatabaseManager implements PersistencePort {
       .get(id) as Record<string, unknown> | undefined;
     if (!existingRow) throw new Error(`Billing session with id ${id} not found`);
     const existing = this.rowToSession(existingRow);
-    const updated: BillingSession = {
+    const updated: BillingSession = withCancelledSessionUnpaid({
       ...existing,
       ...session,
       id: existing.id,
       createdAt: existing.createdAt,
-    };
+    });
     const updatedAt = new Date().toISOString();
     const row = this.sessionToRow(updated);
     this.getDb()
@@ -2571,19 +2574,19 @@ class DatabaseManager implements PersistencePort {
         }
         return s;
       });
-      const nonCancelledSessions = updatedSessions.filter(
-        s => s.cancelled !== true && s.noShow !== true
+      const billableSessions = updatedSessions.filter(session =>
+        isSessionCountedInRevenue(session)
       );
       const allPaid =
-        nonCancelledSessions.length > 0 &&
-        nonCancelledSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
+        billableSessions.length > 0 &&
+        billableSessions.every(s => s.paymentStatus === PaymentStatus.PAID);
       let paymentStatus = inv.payment_status as string;
       let paymentMethod = inv.payment_method as string | null;
       let paidAt = inv.paid_at as string | null;
       if (allPaid && paymentStatus !== PaymentStatus.PAID) {
         paymentStatus = PaymentStatus.PAID;
         paidAt = new Date().toISOString();
-        const methods = nonCancelledSessions.map(s => s.paymentMethod).filter(Boolean);
+        const methods = billableSessions.map(s => s.paymentMethod).filter(Boolean);
         if (methods.length > 0 && new Set(methods).size === 1) paymentMethod = methods[0] as string;
       } else if (!allPaid && paymentStatus === PaymentStatus.PAID) {
         paymentStatus = PaymentStatus.UNPAID;

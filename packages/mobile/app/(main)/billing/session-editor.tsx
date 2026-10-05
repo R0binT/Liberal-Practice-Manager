@@ -73,6 +73,7 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
   >(undefined);
   const [paidAt, setPaidAt] = useState<string | undefined>(undefined);
   const [cancelled, setCancelled] = useState(false);
+  const [noShow, setNoShow] = useState(false);
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [isLoadingPatients, setIsLoadingPatients] = useState(false);
@@ -94,6 +95,7 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
     setPaymentMethod(s.paymentMethod);
     setPaidAt(s.paidAt);
     setCancelled(s.cancelled === true);
+    setNoShow(s.noShow === true);
   }, [props.initialSession]);
 
   const loadPatients = useCallback(async (): Promise<void> => {
@@ -167,6 +169,7 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
           paymentMethod: nextPaymentMethod,
           paidAt: nextPaidAt,
           cancelled,
+          noShow,
         });
       } else {
         if (props.sessionId == null) {
@@ -183,6 +186,7 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
           paymentMethod: nextPaymentMethod,
           paidAt: nextPaidAt,
           cancelled,
+          noShow,
         });
       }
       router.back();
@@ -377,8 +381,34 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
             </Text>
             <Switch
               value={cancelled}
-              onValueChange={setCancelled}
+              onValueChange={value => {
+                setCancelled(value);
+                if (value) {
+                  setNoShow(false);
+                  setPaymentStatus(PaymentStatus.UNPAID);
+                  setPaymentMethod(undefined);
+                  setPaidAt(undefined);
+                }
+              }}
               accessibilityLabel={t('mobile.screens.billingEditor.cancelledA11y')}
+            />
+          </View>
+          <View style={styles.cancelRow}>
+            <Text style={[styles.label, { color: theme.colors.text, marginBottom: 0 }]}>
+              {t('mobile.screens.billingEditor.noShowRow')}
+            </Text>
+            <Switch
+              value={noShow}
+              onValueChange={value => {
+                setNoShow(value);
+                if (value) {
+                  setCancelled(false);
+                  setPaymentStatus(PaymentStatus.UNPAID);
+                  setPaymentMethod(undefined);
+                  setPaidAt(undefined);
+                }
+              }}
+              accessibilityLabel={t('mobile.screens.billingEditor.noShowA11y')}
             />
           </View>
         </View>
