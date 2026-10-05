@@ -2772,6 +2772,120 @@ class DatabaseManager implements PersistencePort {
     return createdInvoice;
   }
 
+  /**
+   * Paths and numbers already stored, without decrypting invoice bodies.
+   * Used to skip invoice PDFs that are already in the app.
+   */
+  listInvoiceImportKeys(): ReadonlyArray<{ savedPath?: string; invoiceIdentifier?: string }> {
+    const rows = this.getDb()
+      .prepare('SELECT saved_path, invoice_identifier FROM invoices')
+      .all() as { saved_path: string | null; invoice_identifier: string | null }[];
+    return rows.map(row => ({
+      ...(row.saved_path ? { savedPath: row.saved_path } : {}),
+      ...(row.invoice_identifier ? { invoiceIdentifier: row.invoice_identifier } : {}),
+    }));
+  }
+
+  /**
+   * Inserts an invoice that already exists as a PDF on disk.
+   * Keeps the file date and, when the PDF contains one, its invoice number.
+   */
+  createImportedInvoice(
+    invoice: Omit<Invoice, 'id' | 'invoiceIdentifier'> & { invoiceIdentifier?: string }
+  ): Invoice {
+    const invoiceIdentifier =
+      invoice.invoiceIdentifier ?? this.allocateInvoiceIdentifier(invoice.createdAt);
+    if (invoice.invoiceIdentifier) {
+      const taken = this.getDb()
+        .prepare('SELECT id FROM invoices WHERE invoice_identifier = ? COLLATE NOCASE')
+        .get(invoiceIdentifier) as { id: number } | undefined;
+      if (taken) {
+        throw new Error(`Invoice identifier already exists: ${invoiceIdentifier}`);
+      }
+      this.rememberInvoiceCounter(invoiceIdentifier);
+    }
+    this.getDb()
+      .prepare(
+        `INSERT INTO invoices (patient_id, patient_name, manual_recipient, recipient_top_info_segments, recipient_display_fields, sessions, total_amount, total_duration, period_start, period_end, created_at, saved_path, payment_status, payment_method, paid_at, invoice_identifier)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        invoice.patientId ?? null,
+        this.encryptNullableString(invoice.patientName),
+        invoice.manualRecipient
+          ? JSON.stringify(this.encryptManualRecipient(invoice.manualRecipient))
+          : null,
+        invoice.recipientTopInfoSegments
+          ? JSON.stringify(this.encryptRecipientTopInfoSegments(invoice.recipientTopInfoSegments))
+          : null,
+        invoice.recipientDisplayFields ? JSON.stringify(invoice.recipientDisplayFields) : null,
+        JSON.stringify(this.encryptEmbeddedSessions(invoice.sessions)),
+        invoice.totalAmount,
+        invoice.totalDuration,
+        invoice.periodStart ?? null,
+        invoice.periodEnd ?? null,
+        invoice.createdAt,
+        invoice.savedPath ?? null,
+        invoice.paymentStatus ?? null,
+        invoice.paymentMethod ?? null,
+        invoice.paidAt ?? null,
+        invoiceIdentifier
+      );
+    const id = this.getDb().prepare('SELECT last_insert_rowid() as id').get() as { id: number };
+    this.invalidateCaches();
+    const createdInvoice = {
+      ...invoice,
+      id: id.id,
+      createdAt: invoice.createdAt,
+      invoiceIdentifier,
+    };
+    this.createSyncChange({
+      entityType: 'invoice',
+      entityId: String(createdInvoice.id),
+      operation: 'create',
+      payload: {
+        invoiceIdentifier: createdInvoice.invoiceIdentifier,
+        updatedAt: createdInvoice.createdAt,
+      },
+      baseUpdatedAt: createdInvoice.createdAt,
+    });
+    return createdInvoice;
+  }
+
+  private allocateInvoiceIdentifier(createdAt: string): string {
+    const year = this.invoiceYear(createdAt);
+    const counters = this.readInvoiceCounters();
+    counters[year] = (counters[year] ?? 0) + 1;
+    this.setMeta('invoiceCountersByYear', JSON.stringify(counters));
+    const serial = counters[year] ?? 1;
+    return `facture-${year}-${serial.toString().padStart(3, '0')}`;
+  }
+
+  private rememberInvoiceCounter(invoiceIdentifier: string): void {
+    const match = /^facture-(\d{4})-(\d+)$/i.exec(invoiceIdentifier);
+    if (!match) {
+      return;
+    }
+    const counters = this.readInvoiceCounters();
+    const year = match[1] ?? '';
+    const serial = Number.parseInt(match[2] ?? '0', 10);
+    counters[year] = Math.max(counters[year] ?? 0, serial);
+    this.setMeta('invoiceCountersByYear', JSON.stringify(counters));
+  }
+
+  private readInvoiceCounters(): { [year: string]: number } {
+    const countersJson = this.getMeta('invoiceCountersByYear') ?? '{}';
+    return JSON.parse(countersJson) as { [year: string]: number };
+  }
+
+  private invoiceYear(createdAt: string): string {
+    const parsed = new Date(createdAt);
+    if (Number.isNaN(parsed.getTime())) {
+      return new Date().getUTCFullYear().toString();
+    }
+    return parsed.getUTCFullYear().toString();
+  }
+
   getAllInvoices(): Invoice[] {
     if (this.cachedSortedInvoices) return this.cachedSortedInvoices;
     const rows = this.getDb()

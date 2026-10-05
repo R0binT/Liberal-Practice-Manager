@@ -16,7 +16,13 @@ import {
   type UnlockKeyFormat,
 } from '@/application-client/auth-client';
 import { deleteBillingSession } from '@/application-client/billing-client';
-import { exportAppData, importAppData } from '@/application-client/data-client';
+import {
+  chooseInvoiceFolder,
+  exportAppData,
+  getInvoiceFolder,
+  importAppData,
+  importInvoiceFolder,
+} from '@/application-client/data-client';
 import {
   cleanupDoctolibImport,
   importDoctolibAppointments,
@@ -85,6 +91,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   );
   const [isOsUnlockActionPending, setIsOsUnlockActionPending] = useState(false);
   const [showImportConfirm, setShowImportConfirm] = useState(false);
+  const [invoiceFolderPath, setInvoiceFolderPath] = useState<string | null>(null);
+  const [isInvoiceFolderBusy, setIsInvoiceFolderBusy] = useState(false);
   const [importMatches, setImportMatches] = useState<PatientImportMatch[]>([]);
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
   const [showMergeModal, setShowMergeModal] = useState(false);
@@ -149,6 +157,27 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (!showBackupSections) {
+      return;
+    }
+    let cancelled = false;
+    void getInvoiceFolder()
+      .then(result => {
+        if (!cancelled && result.success) {
+          setInvoiceFolderPath(result.folderPath ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setInvoiceFolderPath(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showBackupSections]);
 
   const handleSetCommercialPreviewTier = (tier: 'free' | 'pro'): void => {
     if (!isCommercialPreviewAllowed) {
@@ -551,6 +580,71 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
   const handleImportClick = () => {
     setShowImportConfirm(true);
+  };
+
+  const handleChooseInvoiceFolder = async () => {
+    setIsInvoiceFolderBusy(true);
+    try {
+      const result = await chooseInvoiceFolder();
+      if (result.cancelled) {
+        return;
+      }
+      if (!result.success || !result.folderPath) {
+        showError(
+          t('settings.data.invoiceFolder.error', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
+        return;
+      }
+      setInvoiceFolderPath(result.folderPath);
+      showSuccess(t('settings.data.invoiceFolder.chooseSuccess', { path: result.folderPath }));
+    } catch (error) {
+      console.error('Error choosing invoice folder:', error);
+      showError(
+        t('settings.data.invoiceFolder.error', { error: t('settings.import.unknownError') })
+      );
+    } finally {
+      setIsInvoiceFolderBusy(false);
+    }
+  };
+
+  const handleImportInvoiceFolder = async () => {
+    setIsInvoiceFolderBusy(true);
+    try {
+      const result = await importInvoiceFolder();
+      if (!result.success) {
+        showError(
+          t('settings.data.invoiceFolder.error', {
+            error: result.error || t('settings.import.unknownError'),
+          })
+        );
+        return;
+      }
+      const created = result.createdCount ?? 0;
+      const skipped = result.skippedExistingCount ?? 0;
+      const unreadable = result.unreadableFileNames ?? [];
+      const summary =
+        created > 0
+          ? t('settings.data.invoiceFolder.importCreated', { created, skipped })
+          : t('settings.data.invoiceFolder.importNone', { skipped });
+      const unreadableNote =
+        unreadable.length > 0
+          ? ` ${t('settings.data.invoiceFolder.importUnreadable', { names: unreadable.join(', ') })}`
+          : '';
+      if (created === 0 && unreadable.length > 0) {
+        showError(`${summary}${unreadableNote}`);
+        return;
+      }
+      showSuccess(`${summary}${unreadableNote}`);
+    } catch (error) {
+      console.error('Error importing invoices from folder:', error);
+      showError(
+        t('settings.data.invoiceFolder.error', { error: t('settings.import.unknownError') })
+      );
+    } finally {
+      setIsInvoiceFolderBusy(false);
+    }
   };
 
   const handleImportConfirm = async () => {
@@ -1543,6 +1637,50 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 >
                   📤 {t('settings.data.import')}
                 </Button>
+              </Box>
+
+              <Box
+                sx={{
+                  mt: 4,
+                  pt: 2,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                <Typography component="h4" sx={{ mb: 1 }}>
+                  {t('settings.data.invoiceFolder.title')}
+                </Typography>
+                <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 2 }}>
+                  {t('settings.data.invoiceFolder.description')}
+                </Typography>
+                <Typography
+                  component="p"
+                  sx={{ ...layoutSx.settingsDescription, mb: 2, wordBreak: 'break-all' }}
+                >
+                  {invoiceFolderPath ?? t('settings.data.invoiceFolder.empty')}
+                </Typography>
+                <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={handleChooseInvoiceFolder}
+                    disabled={isInvoiceFolderBusy}
+                    aria-label={t('settings.data.invoiceFolder.choose')}
+                  >
+                    {t('settings.data.invoiceFolder.choose')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="contained"
+                    color="primary"
+                    onClick={handleImportInvoiceFolder}
+                    disabled={isInvoiceFolderBusy || !invoiceFolderPath}
+                    aria-label={t('settings.data.invoiceFolder.import')}
+                  >
+                    {t('settings.data.invoiceFolder.import')}
+                  </Button>
+                </Box>
               </Box>
 
               {/* Doctolib Import Section */}

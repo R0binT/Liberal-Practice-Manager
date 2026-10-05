@@ -1,0 +1,87 @@
+/**
+ * IPC handlers for the invoice folder chosen in Import / Export settings.
+ */
+
+import { dialog } from 'electron';
+
+import type {
+  InvoiceFolderChooseResult,
+  InvoiceFolderGetResult,
+  InvoiceFolderImportResult,
+} from '../../../shared/types/invoice-folder';
+import {
+  getStoredInvoiceFolder,
+  importMissingInvoicesFromFolder,
+  storeInvoiceFolder,
+} from '../../adapters/import/invoice-folder-sync';
+import { ensureUnlocked } from '../../adapters/security';
+import { IPC_CHANNELS } from '../../config/constants';
+import { persistence } from '../../persistence';
+import { createErrorResponse } from '../../utils/errors';
+import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
+
+const emptyImport = (error: string): InvoiceFolderImportResult => ({
+  success: false,
+  error,
+  createdCount: 0,
+  skippedExistingCount: 0,
+  unreadableFileNames: [],
+});
+
+export function registerInvoiceFolderHandlers(): void {
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.INVOICE_FOLDER_GET,
+    async (): Promise<InvoiceFolderGetResult> => {
+      try {
+        ensureUnlocked();
+        await persistence.ensureInitialized();
+        return { success: true, folderPath: getStoredInvoiceFolder() };
+      } catch (error) {
+        logger.error('Reading invoice folder failed', error);
+        return createErrorResponse(error);
+      }
+    }
+  );
+
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.INVOICE_FOLDER_CHOOSE,
+    async (): Promise<InvoiceFolderChooseResult> => {
+      try {
+        ensureUnlocked();
+        await persistence.ensureInitialized();
+        const result = await dialog.showOpenDialog({
+          title: 'Select invoice folder',
+          properties: ['openDirectory'],
+        });
+        const folderPath = result.filePaths[0];
+        if (result.canceled || !folderPath) {
+          return { success: false, cancelled: true };
+        }
+        storeInvoiceFolder(folderPath);
+        return { success: true, folderPath };
+      } catch (error) {
+        logger.error('Invoice folder selection failed', error);
+        return createErrorResponse(error);
+      }
+    }
+  );
+
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.INVOICE_FOLDER_IMPORT,
+    async (): Promise<InvoiceFolderImportResult> => {
+      try {
+        ensureUnlocked();
+        await persistence.ensureInitialized();
+        const folderPath = getStoredInvoiceFolder();
+        if (!folderPath) {
+          return emptyImport('Invoice folder is not set');
+        }
+        return importMissingInvoicesFromFolder(folderPath);
+      } catch (error) {
+        logger.error('Invoice folder import failed', error);
+        return createErrorResponse(error);
+      }
+    }
+  );
+}

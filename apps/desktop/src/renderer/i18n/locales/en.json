@@ -540,7 +540,19 @@
       "importWarning": "Note: Import will update existing data and create new ones. Existing data will not be deleted.",
       "importConfirmTitle": "Import Confirmation",
       "importConfirmMessage": "Import will update existing data (patients, appointments, practitioner information) and create new ones. Existing data will not be deleted. Do you want to continue?",
-      "importConfirm": "Yes, import"
+      "importConfirm": "Yes, import",
+      "invoiceFolder": {
+        "title": "Invoice folder",
+        "description": "Choose the folder where invoice PDFs are stored. Import adds the files that are in this folder but not yet in the app history.",
+        "empty": "No folder selected.",
+        "choose": "Choose a folder",
+        "import": "Import missing invoices",
+        "chooseSuccess": "Folder saved: {{path}}",
+        "importCreated": "{{created}} invoice(s) added. {{skipped}} already present.",
+        "importNone": "No new invoices. {{skipped}} already present.",
+        "importUnreadable": "Unreadable files: {{names}}",
+        "error": "Could not import invoices: {{error}}"
+      }
     },
     "doctolib": {
       "title": "Import from Doctolib",

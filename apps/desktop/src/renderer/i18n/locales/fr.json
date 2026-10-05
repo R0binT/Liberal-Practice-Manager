@@ -540,7 +540,19 @@
       "importWarning": "Note : L'importation mettra à jour les données existantes et créera les nouvelles. Les données existantes ne seront pas supprimées.",
       "importConfirmTitle": "Confirmation d'importation",
       "importConfirmMessage": "L'importation mettra à jour les données existantes (patients, rendez-vous, informations praticien) et créera les nouvelles. Les données existantes ne seront pas supprimées. Voulez-vous continuer ?",
-      "importConfirm": "Oui, importer"
+      "importConfirm": "Oui, importer",
+      "invoiceFolder": {
+        "title": "Dossier des factures",
+        "description": "Choisissez le dossier où sont rangés les PDF de factures. L'import ajoute dans l'application celles qui sont dans ce dossier mais pas encore dans l'historique.",
+        "empty": "Aucun dossier sélectionné.",
+        "choose": "Choisir un dossier",
+        "import": "Importer les factures manquantes",
+        "chooseSuccess": "Dossier enregistré : {{path}}",
+        "importCreated": "{{created}} facture(s) ajoutée(s). {{skipped}} déjà présente(s).",
+        "importNone": "Aucune nouvelle facture. {{skipped}} déjà présente(s).",
+        "importUnreadable": "Fichiers non lus : {{names}}",
+        "error": "Impossible d'importer les factures : {{error}}"
+      }
     },
     "doctolib": {
       "title": "Import depuis Doctolib",
