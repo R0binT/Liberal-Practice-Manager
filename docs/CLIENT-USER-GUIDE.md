@@ -211,6 +211,7 @@ L'ecran actuel propose:
 
 - `Exporter les donnees`,
 - `Importer les donnees`,
+- un dossier de factures: choisir le repertoire des PDF, puis `Importer les factures manquantes` pour creer dans l'application les factures presentes dans le dossier mais absentes de l'historique,
 - import Doctolib CSV (patients puis rendez-vous).
 
 Routine recommandee:

@@ -11,6 +11,7 @@ import { registerDataHandlers } from './controllers/data';
 import { registerDoctolibHandlers } from './controllers/doctolib';
 import { registerEmailHandlers } from './controllers/email';
 import { registerGdprHandlers } from './controllers/gdpr';
+import { registerInvoiceFolderHandlers } from './controllers/invoice-folder';
 import { registerInvoiceHandlers } from './controllers/invoices';
 import { registerPatientHandlers } from './controllers/patients';
 import { registerPDFHandlers, setMainWindow } from './controllers/pdf';
@@ -33,6 +34,7 @@ export function registerAllHandlers(): void {
   registerQuoteHandlers();
   registerPractitionerHandlers();
   registerDataHandlers();
+  registerInvoiceFolderHandlers();
   registerDoctolibHandlers();
   registerShellHandlers();
   registerEmailHandlers();

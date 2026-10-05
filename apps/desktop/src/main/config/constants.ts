@@ -87,6 +87,9 @@ export const IPC_CHANNELS = {
   DATA_EXPORT: 'data:export',
   DATA_IMPORT: 'data:import',
   DATA_EXPORT_MONTHLY_REVENUE_BY_MONTHS: 'data:exportMonthlyRevenueByMonths',
+  INVOICE_FOLDER_GET: 'invoiceFolder:get',
+  INVOICE_FOLDER_CHOOSE: 'invoiceFolder:choose',
+  INVOICE_FOLDER_IMPORT: 'invoiceFolder:import',
 
   // Doctolib
   DOCTOLIB_IMPORT_PATIENTS: 'doctolib:importPatients',

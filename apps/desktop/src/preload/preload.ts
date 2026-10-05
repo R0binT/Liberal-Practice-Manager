@@ -55,6 +55,11 @@ import type {
   DpiaData,
   RopaData,
 } from '../shared/types/gdpr';
+import type {
+  InvoiceFolderChooseResult,
+  InvoiceFolderGetResult,
+  InvoiceFolderImportResult,
+} from '../shared/types/invoice-folder';
 import type { BillingInfo, PDFGenerationResult } from '../shared/types/pdf';
 
 type AuthStatus = 'uninitialized' | 'locked' | 'unlocked';
@@ -156,6 +161,9 @@ interface ElectronAPI {
     exportMonthlyRevenueByMonths: (
       request: string[] | { monthKeys: string[]; patientQuery?: string }
     ) => Promise<FileOperationResult>;
+    getInvoiceFolder: () => Promise<InvoiceFolderGetResult>;
+    chooseInvoiceFolder: () => Promise<InvoiceFolderChooseResult>;
+    importInvoiceFolder: () => Promise<InvoiceFolderImportResult>;
   };
 
   // Shell operations
@@ -369,6 +377,9 @@ const electronAPI: ElectronAPI = {
     exportMonthlyRevenueByMonths: (
       request: string[] | { monthKeys: string[]; patientQuery?: string }
     ) => ipcRenderer.invoke('data:exportMonthlyRevenueByMonths', request),
+    getInvoiceFolder: () => ipcRenderer.invoke(IPC_CHANNELS.INVOICE_FOLDER_GET),
+    chooseInvoiceFolder: () => ipcRenderer.invoke(IPC_CHANNELS.INVOICE_FOLDER_CHOOSE),
+    importInvoiceFolder: () => ipcRenderer.invoke(IPC_CHANNELS.INVOICE_FOLDER_IMPORT),
   },
 
   // GDPR operations
