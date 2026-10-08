@@ -164,6 +164,81 @@ async function assertPatientDetailFlow(page) {
   );
 }
 
+async function assertCreateAndErasePatient(page) {
+  await page.locator('[data-testid="nav-patients"]').first().click();
+  await page.waitForSelector('[data-testid="patients-page"]', { timeout: 60000 });
+  await page.getByRole('button', { name: /New Patient|Nouveau Patient/i }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor({ state: 'visible', timeout: 10000 });
+  await dialog.getByRole('textbox', { name: /First name|Prénom/i }).fill('Ada');
+  await dialog.getByRole('textbox', { name: /^Last name|^Nom/i }).fill('Lovelace');
+  const consent = dialog.getByRole('checkbox');
+  await consent.scrollIntoViewIfNeeded();
+  await consent.check();
+  await dialog.getByRole('button', { name: /^(Save|Enregistrer)$/ }).click();
+  await page.getByText('Ada Lovelace').first().waitFor({ timeout: 15000 });
+
+  await page.getByText('Ada Lovelace').first().click();
+  await page.waitForSelector('[data-testid="patient-detail-page"]', { timeout: 60000 });
+  const erase = page.getByRole('button', { name: /GDPR erasure|effacement RGPD/i });
+  await erase.scrollIntoViewIfNeeded();
+  await erase.click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Confirm erasure|Confirmer l'effacement/i })
+    .click();
+  await page.waitForSelector('[data-testid="patients-page"]', { timeout: 60000 });
+  const after = await page.locator('body').innerText();
+  assert(!after.includes('Ada Lovelace'), 'GDPR erasure left the patient visible');
+}
+
+async function assertGdprTabs(page) {
+  await page.locator('[data-testid="nav-gdpr"]').first().click();
+  await page.waitForTimeout(400);
+  const tabs = [
+    /Audit Log|Journal d'audit/i,
+    /Data Retention|Conservation des données/i,
+    /DPIA|AIPD/i,
+    /Processing Records|Registre des traitements/i,
+  ];
+  for (const name of tabs) {
+    await page.getByRole('tab', { name }).click();
+    await page.waitForTimeout(500);
+    const text = await page.locator('body').innerText();
+    assert(!/something went wrong/i.test(text), `GDPR tab failed: ${name}`);
+  }
+}
+
+async function assertGdprAuditFlow(page) {
+  await page.locator('[data-testid="nav-gdpr"]').first().click();
+  await page.waitForTimeout(400);
+  assert(/#\/gdpr$/.test(page.url()), `GDPR navigation failed. Current URL: ${page.url()}`);
+  const auditTab = page.getByRole('tab', { name: /Audit Log|Journal d'audit/i });
+  await auditTab.first().click();
+  await page.waitForTimeout(800);
+  const text = await page.locator('body').innerText();
+  assert(
+    /Audit Log|Journal d'audit/i.test(text) && !/something went wrong/i.test(text),
+    'GDPR audit tab did not render'
+  );
+}
+
+function startElectron(env) {
+  const logPath = path.join(repoRoot, '.cache', 'e2e-electron.log');
+  mkdirp(path.dirname(logPath));
+  const logFd = fs.openSync(logPath, 'w');
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const child = spawn(npmCmd, ['run', 'start'], {
+    cwd: repoRoot,
+    env,
+    detached: process.platform === 'win32',
+    shell: true,
+    windowsHide: true,
+    stdio: ['ignore', logFd, logFd],
+  });
+  return child;
+}
+
 async function main() {
   let chromium;
   try {
@@ -211,15 +286,10 @@ async function main() {
     }
 
     console.log(`E2E: starting Electron app with CDP on port ${debugPort}...`);
-    child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'start'], {
-      cwd: repoRoot,
-      env: {
-        ...baseEnv,
-        PRACTICE_MANAGER_SCREENSHOT_MODE: '1',
-        SCREENSHOTS_DEBUG_PORT: String(debugPort),
-      },
-      shell: true,
-      stdio: 'inherit',
+    child = startElectron({
+      ...baseEnv,
+      PRACTICE_MANAGER_SCREENSHOT_MODE: '1',
+      SCREENSHOTS_DEBUG_PORT: String(debugPort),
     });
 
     await waitForDevToolsPort(debugPort, 240000);
@@ -230,7 +300,7 @@ async function main() {
     await page.evaluate(
       ([key, json]) => {
         localStorage.setItem(key, json);
-        localStorage.setItem('i18nextLng', 'en');
+        localStorage.setItem('app-language', 'en');
       },
       [COMMERCIAL_PREVIEW_KEY, commercialPreviewJson]
     );
@@ -239,6 +309,9 @@ async function main() {
 
     await assertNavigationRoutes(page);
     await assertPatientDetailFlow(page);
+    await assertCreateAndErasePatient(page);
+    await assertGdprAuditFlow(page);
+    await assertGdprTabs(page);
 
     console.log('E2E: all user-flow checks passed.');
   } finally {
