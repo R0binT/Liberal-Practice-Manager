@@ -43,6 +43,33 @@ describe('planDoctolibCleanup', () => {
     );
   });
 
+  it('keeps appointments selected when patients are also selected', () => {
+    expect(
+      planDoctolibCleanup({
+        deletePatients: true,
+        deleteAppointments: true,
+        deleteInvoices: true,
+        deleteQuotes: false,
+      })
+    ).toEqual({
+      deletePatients: true,
+      deleteAppointments: true,
+      deleteInvoices: true,
+      deleteQuotes: false,
+    });
+  });
+
+  it('rejects statements that touch the practitioner profile', () => {
+    expect(cleanupPreservesPractitionerProfile([])).toBe(true);
+    expect(cleanupPreservesPractitionerProfile(['DELETE FROM Practitioner'])).toBe(false);
+    expect(
+      cleanupPreservesPractitionerProfile([
+        'DELETE FROM patients',
+        'delete from practitioner_profile',
+      ])
+    ).toBe(false);
+  });
+
   it('does not delete patients when only invoices and quotes are selected', () => {
     expect(
       planDoctolibCleanup({
