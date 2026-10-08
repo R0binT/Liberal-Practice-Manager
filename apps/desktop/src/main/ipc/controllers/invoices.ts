@@ -2,22 +2,21 @@
  * IPC handlers for invoice operations
  */
 
-import { ipcMain } from 'electron';
-
 import type { InvoiceListQuery, UpdateInvoiceInput } from '../../../shared/types/invoice';
 import type { BillingInfo } from '../../../shared/types/pdf';
 import { ensureUnlocked } from '../../adapters/security';
 import { invoiceUseCases } from '../../composition/invoice-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
-import { createErrorResponse, getErrorMessage } from '../../utils/errors';
+import { createErrorResponse, getErrorMessage, rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 // Lazy load PDF services - they import heavy libraries
 let pdfServices: typeof import('../../adapters/pdf') | null = null;
 
 export function registerInvoiceHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.INVOICES_LIST_PAGE, async (_event, raw: unknown) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.INVOICES_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -42,11 +41,11 @@ export function registerInvoiceHandlers(): void {
       });
     } catch (error) {
       logger.error('Failed to list invoices page', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.INVOICES_GET_BY_ID, async (_event, id: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.INVOICES_GET_BY_ID, async (_event, id: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -54,11 +53,11 @@ export function registerInvoiceHandlers(): void {
       return invoiceUseCases.getInvoiceById(id);
     } catch (error) {
       logger.error('Failed to get invoice by ID', error, { id });
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.INVOICES_GET_NEXT_IDENTIFIER, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.INVOICES_GET_NEXT_IDENTIFIER, async () => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -66,11 +65,11 @@ export function registerInvoiceHandlers(): void {
       return invoiceUseCases.getNextInvoiceIdentifier();
     } catch (error) {
       logger.error('Failed to get next invoice identifier', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.INVOICES_UPDATE,
     async (_event, id: number, invoice: UpdateInvoiceInput) => {
       try {
@@ -80,12 +79,12 @@ export function registerInvoiceHandlers(): void {
         return invoiceUseCases.updateInvoice(id, invoice);
       } catch (error) {
         logger.error('Failed to update invoice', error, { id });
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.INVOICES_DELETE, async (_event, id: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.INVOICES_DELETE, async (_event, id: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -93,11 +92,11 @@ export function registerInvoiceHandlers(): void {
       return invoiceUseCases.deleteInvoice(id);
     } catch (error) {
       logger.error('Failed to delete invoice', error, { id });
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.INVOICES_REGENERATE, async (_event, invoiceId: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.INVOICES_REGENERATE, async (_event, invoiceId: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();

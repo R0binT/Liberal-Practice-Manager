@@ -14,11 +14,11 @@ import type {
   RetentionPreview,
   RopaData,
 } from '../../../shared/types/gdpr';
-import { DEFAULT_RETENTION_SETTINGS } from '../../../shared/types/gdpr';
 import { ensureUnlocked } from '../../adapters/security';
 import { gdprUseCases } from '../../composition/gdpr-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
+import { rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
@@ -33,7 +33,7 @@ export function registerGdprHandlers(): void {
         return gdprUseCases.getAuditLog(filters);
       } catch (error) {
         logger.error('Failed to get audit log', error);
-        return [];
+        rethrowIpcError(error);
       }
     }
   );
@@ -47,7 +47,7 @@ export function registerGdprHandlers(): void {
         return gdprUseCases.getAuditLogCount(filters);
       } catch (error) {
         logger.error('Failed to get audit log count', error);
-        return 0;
+        rethrowIpcError(error);
       }
     }
   );
@@ -122,7 +122,7 @@ export function registerGdprHandlers(): void {
       return gdprUseCases.loadRetentionSettings();
     } catch (error) {
       logger.error('Failed to get retention settings', error);
-      return { ...DEFAULT_RETENTION_SETTINGS };
+      rethrowIpcError(error);
     }
   });
 
@@ -151,7 +151,7 @@ export function registerGdprHandlers(): void {
         return gdprUseCases.getRetentionPreview(settings);
       } catch (error) {
         logger.error('Failed to get retention preview', error);
-        return { expiredPatientIds: [], expiredAuditLogCount: 0 };
+        rethrowIpcError(error);
       }
     }
   );
@@ -176,7 +176,7 @@ export function registerGdprHandlers(): void {
       return gdprUseCases.getDpia();
     } catch (error) {
       logger.error('Failed to get DPIA', error);
-      return null;
+      rethrowIpcError(error);
     }
   });
 
@@ -200,7 +200,7 @@ export function registerGdprHandlers(): void {
       return gdprUseCases.getRopa();
     } catch (error) {
       logger.error('Failed to get ROPA', error);
-      return null;
+      rethrowIpcError(error);
     }
   });
 

@@ -1,18 +1,17 @@
-import { ipcMain } from 'electron';
-
 import { calendarSyncService } from '../../adapters/calendar/calendar-sync';
 import { ensureUnlocked } from '../../adapters/security';
 import { IPC_CHANNELS } from '../../config/constants';
 import { createErrorResponse } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 export function registerCalendarHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_GET_STATUS, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.CALENDAR_SYNC_GET_STATUS, async () => {
     ensureUnlocked();
     return calendarSyncService.getStatus();
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.CALENDAR_SYNC_SAVE_CONFIG,
     async (_event, input: { enabled: boolean; defaultCalendarId?: string }) => {
       try {
@@ -26,18 +25,21 @@ export function registerCalendarHandlers(): void {
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_APPOINTMENT, async (_event, appointmentId: number) => {
-    try {
-      ensureUnlocked();
-      await calendarSyncService.syncAppointment(appointmentId);
-      return { success: true };
-    } catch (error) {
-      logger.error('Failed to sync appointment to calendar', error, { appointmentId });
-      return createErrorResponse(error);
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.CALENDAR_SYNC_APPOINTMENT,
+    async (_event, appointmentId: number) => {
+      try {
+        ensureUnlocked();
+        await calendarSyncService.syncAppointment(appointmentId);
+        return { success: true };
+      } catch (error) {
+        logger.error('Failed to sync appointment to calendar', error, { appointmentId });
+        return createErrorResponse(error);
+      }
     }
-  });
+  );
 
-  ipcMain.handle(IPC_CHANNELS.CALENDAR_SYNC_UPCOMING, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.CALENDAR_SYNC_UPCOMING, async () => {
     try {
       ensureUnlocked();
       const syncedCount = await calendarSyncService.syncUpcoming();

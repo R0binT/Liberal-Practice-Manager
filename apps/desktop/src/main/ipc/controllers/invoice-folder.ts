@@ -2,7 +2,8 @@
  * IPC handlers for the invoice folder chosen in Import / Export settings.
  */
 
-import { dialog } from 'electron';
+import { BrowserWindow, dialog } from 'electron';
+import type { OpenDialogOptions, OpenDialogReturnValue } from 'electron';
 
 import type {
   InvoiceFolderChooseResult,
@@ -29,6 +30,35 @@ const emptyImport = (error: string): InvoiceFolderImportResult => ({
   unreadableFileNames: [],
 });
 
+/**
+ * Folder dialogs need the app window as parent. Without it, Windows often
+ * cancels the picker immediately when DevTools or another window has focus.
+ */
+const getInvoiceDialogParent = (): BrowserWindow | undefined =>
+  BrowserWindow.getAllWindows().find(candidate => {
+    if (candidate.isDestroyed()) {
+      return false;
+    }
+    return !candidate.webContents.getURL().startsWith('devtools://');
+  });
+
+const showInvoiceFolderDialog = async (): Promise<OpenDialogReturnValue> => {
+  const parentWindow = getInvoiceDialogParent();
+  const dialogOptions: OpenDialogOptions = {
+    title: 'Select invoice folder',
+    properties: ['openDirectory'],
+  };
+  if (!parentWindow) {
+    return dialog.showOpenDialog(dialogOptions);
+  }
+  if (parentWindow.isMinimized()) {
+    parentWindow.restore();
+  }
+  parentWindow.show();
+  parentWindow.focus();
+  return dialog.showOpenDialog(parentWindow, dialogOptions);
+};
+
 export function registerInvoiceFolderHandlers(): void {
   handleFromTrustedRenderer(
     IPC_CHANNELS.INVOICE_FOLDER_GET,
@@ -50,10 +80,7 @@ export function registerInvoiceFolderHandlers(): void {
       try {
         ensureUnlocked();
         await persistence.ensureInitialized();
-        const result = await dialog.showOpenDialog({
-          title: 'Select invoice folder',
-          properties: ['openDirectory'],
-        });
+        const result = await showInvoiceFolderDialog();
         const folderPath = result.filePaths[0];
         if (result.canceled || !folderPath) {
           return { success: false, cancelled: true };

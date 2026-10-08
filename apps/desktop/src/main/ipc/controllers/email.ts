@@ -59,9 +59,6 @@ function appendDeliverabilityContext(
   }
   lines.push(`Generated on: ${new Date().toLocaleDateString('fr-FR')}`);
   const contextBlock = lines.join('\n');
-  if (!contextBlock.trim()) {
-    return body.trim();
-  }
   return `${body.trim()}\n\n---\n${contextBlock}`;
 }
 
@@ -80,7 +77,7 @@ import { emailPatientContactUseCases } from '../../composition/email-patient-con
 import { emailPreferencesUseCases } from '../../composition/email-preferences-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
-import { createErrorResponse } from '../../utils/errors';
+import { createErrorResponse, rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
@@ -132,7 +129,7 @@ export function registerEmailHandlers(): void {
       };
     } catch (error) {
       logger.error('Failed to get email config', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
@@ -146,7 +143,7 @@ export function registerEmailHandlers(): void {
         return { success: true };
       } catch (error) {
         logger.error('Failed to set use Gmail signature', error);
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );
@@ -161,7 +158,7 @@ export function registerEmailHandlers(): void {
         return { success: true };
       } catch (error) {
         logger.error('Failed to set custom signature', error);
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );
@@ -174,7 +171,7 @@ export function registerEmailHandlers(): void {
       return emailPreferencesUseCases.getEmailTemplates();
     } catch (error) {
       logger.error('Failed to get email templates', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
@@ -188,7 +185,7 @@ export function registerEmailHandlers(): void {
         return { success: true };
       } catch (error) {
         logger.error('Failed to save email templates', error);
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );

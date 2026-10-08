@@ -1,39 +1,8 @@
 /**
- * Error handling utilities
+ * Error helpers for IPC boundaries.
+ * Queries reject with a plain Error. Commands that already return
+ * `{ success: false }` keep using `createErrorResponse`.
  */
-
-export class AppError extends Error {
-  constructor(
-    message: string,
-    public readonly code?: string,
-    public readonly statusCode?: number
-  ) {
-    super(message);
-    this.name = 'AppError';
-    Object.setPrototypeOf(this, AppError.prototype);
-  }
-}
-
-export class DatabaseError extends AppError {
-  constructor(message: string, code?: string) {
-    super(message, code);
-    this.name = 'DatabaseError';
-  }
-}
-
-export class PDFGenerationError extends AppError {
-  constructor(message: string, code?: string) {
-    super(message, code);
-    this.name = 'PDFGenerationError';
-  }
-}
-
-export class FileOperationError extends AppError {
-  constructor(message: string, code?: string) {
-    super(message, code);
-    this.name = 'FileOperationError';
-  }
-}
 
 /**
  * Safely extract error message
@@ -46,6 +15,13 @@ export function getErrorMessage(error: unknown): string {
     return error;
   }
   return 'Unknown error occurred';
+}
+
+/**
+ * Reject an IPC call with the error message only.
+ */
+export function rethrowIpcError(error: unknown): never {
+  throw new Error(getErrorMessage(error));
 }
 
 /**

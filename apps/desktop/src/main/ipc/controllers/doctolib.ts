@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 
-import { ipcMain, dialog } from 'electron';
+import { dialog } from 'electron';
 
 import { PaymentStatus, paymentFieldsForReimport } from '../../../shared/types';
 import type {
@@ -33,6 +33,7 @@ import { persistence } from '../../persistence';
 import { getErrorMessage } from '../../utils/errors';
 import { logger } from '../../utils/logger';
 import { DOCTOLIB_CLEANUP_DELETE_SQL, planDoctolibCleanup } from '../doctolib-cleanup-plan';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 export interface DoctolibCleanupOptions {
   deletePatients?: boolean;
@@ -53,7 +54,7 @@ export interface DoctolibCleanupResult {
 }
 
 export function registerDoctolibHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.DOCTOLIB_IMPORT_PATIENTS, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.DOCTOLIB_IMPORT_PATIENTS, async () => {
     try {
       ensureUnlocked();
       logger.info('Starting Doctolib patients import');
@@ -211,7 +212,7 @@ export function registerDoctolibHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.DOCTOLIB_IMPORT_APPOINTMENTS, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.DOCTOLIB_IMPORT_APPOINTMENTS, async () => {
     try {
       ensureUnlocked();
       logger.info('Starting Doctolib appointments import');
@@ -550,7 +551,7 @@ export function registerDoctolibHandlers(): void {
   });
 
   // Handler to process a single patient with merge decision
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.DOCTOLIB_PROCESS_PATIENT,
     async (_event, patient: Patient, existingPatientId: number | null, shouldMerge: boolean) => {
       try {
@@ -628,7 +629,7 @@ export function registerDoctolibHandlers(): void {
   );
 
   // Handler to validate CSV type before import
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.DOCTOLIB_VALIDATE_CSV,
     async (_event, csvContent: string, expectedType: 'patients' | 'appointments') => {
       try {
@@ -670,7 +671,7 @@ export function registerDoctolibHandlers(): void {
   );
 
   // Handler to cleanup patient and appointment data for re-import (with selective options)
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.DOCTOLIB_CLEANUP_IMPORT,
     async (_event, options?: DoctolibCleanupOptions) => {
       const emptyResult: DoctolibCleanupResult = {
@@ -801,23 +802,26 @@ export function registerDoctolibHandlers(): void {
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.DOCTOLIB_KEEP_MISSING_APPOINTMENTS, async (_event, ids: unknown) => {
-    try {
-      ensureUnlocked();
-      if (!Array.isArray(ids)) {
-        return { success: false, error: 'Invalid appointment ids' };
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.DOCTOLIB_KEEP_MISSING_APPOINTMENTS,
+    async (_event, ids: unknown) => {
+      try {
+        ensureUnlocked();
+        if (!Array.isArray(ids)) {
+          return { success: false, error: 'Invalid appointment ids' };
+        }
+        const sessionIds = ids.filter(
+          (id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0
+        );
+        const kept = persistence.markBillingSessionsKeptFromImport(sessionIds);
+        for (const id of sessionIds) {
+          auditService.log('update', 'billing_session', id, 'Doctolib import kept');
+        }
+        return { success: true, kept };
+      } catch (error) {
+        logger.error('Failed to keep appointments missing from Doctolib import', error);
+        return { success: false, error: getErrorMessage(error) };
       }
-      const sessionIds = ids.filter(
-        (id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0
-      );
-      const kept = persistence.markBillingSessionsKeptFromImport(sessionIds);
-      for (const id of sessionIds) {
-        auditService.log('update', 'billing_session', id, 'Doctolib import kept');
-      }
-      return { success: true, kept };
-    } catch (error) {
-      logger.error('Failed to keep appointments missing from Doctolib import', error);
-      return { success: false, error: getErrorMessage(error) };
     }
-  });
+  );
 }

@@ -2,22 +2,21 @@
  * IPC handlers for quote operations
  */
 
-import { ipcMain } from 'electron';
-
 import type { BillingInfo } from '../../../shared/types/pdf';
 import type { QuoteListQuery, UpdateQuoteInput } from '../../../shared/types/quote';
 import { ensureUnlocked } from '../../adapters/security';
 import { quoteUseCases } from '../../composition/quote-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
-import { createErrorResponse, getErrorMessage } from '../../utils/errors';
+import { createErrorResponse, getErrorMessage, rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 // Lazy load PDF services - they import heavy libraries
 let pdfServices: typeof import('../../adapters/pdf') | null = null;
 
 export function registerQuoteHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.QUOTES_LIST_PAGE, async (_event, raw: unknown) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.QUOTES_LIST_PAGE, async (_event, raw: unknown) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -33,11 +32,11 @@ export function registerQuoteHandlers(): void {
       return quoteUseCases.listQuotesPage(query);
     } catch (error) {
       logger.error('Failed to list quotes page', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.QUOTES_GET_BY_ID, async (_event, id: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.QUOTES_GET_BY_ID, async (_event, id: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -45,11 +44,11 @@ export function registerQuoteHandlers(): void {
       return quoteUseCases.getQuoteById(id);
     } catch (error) {
       logger.error('Failed to get quote by ID', error, { id });
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.QUOTES_GET_NEXT_IDENTIFIER, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.QUOTES_GET_NEXT_IDENTIFIER, async () => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -57,11 +56,11 @@ export function registerQuoteHandlers(): void {
       return quoteUseCases.getNextQuoteIdentifier();
     } catch (error) {
       logger.error('Failed to get next quote identifier', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.QUOTES_UPDATE,
     async (_event, id: number, quote: UpdateQuoteInput) => {
       try {
@@ -71,12 +70,12 @@ export function registerQuoteHandlers(): void {
         return quoteUseCases.updateQuote(id, quote);
       } catch (error) {
         logger.error('Failed to update quote', error, { id });
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.QUOTES_DELETE, async (_event, id: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.QUOTES_DELETE, async (_event, id: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -84,11 +83,11 @@ export function registerQuoteHandlers(): void {
       return quoteUseCases.deleteQuote(id);
     } catch (error) {
       logger.error('Failed to delete quote', error, { id });
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.QUOTES_REGENERATE, async (_event, quoteId: number) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.QUOTES_REGENERATE, async (_event, quoteId: number) => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();

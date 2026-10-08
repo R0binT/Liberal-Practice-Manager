@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ipcMain, app } from 'electron';
+import { app } from 'electron';
 
 import type { UpdatePractitionerInput } from '../../../shared/types/practitioner';
 import { auditService } from '../../adapters/audit/audit';
@@ -13,10 +13,12 @@ import { ensureUnlocked } from '../../adapters/security';
 import { practitionerUseCases } from '../../composition/practitioner-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
+import { rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 export function registerPractitionerHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.PRACTITIONER_GET, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.PRACTITIONER_GET, async () => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -24,11 +26,11 @@ export function registerPractitionerHandlers(): void {
       return practitionerUseCases.getPractitioner();
     } catch (error) {
       logger.error('Failed to get practitioner', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(
+  handleFromTrustedRenderer(
     IPC_CHANNELS.PRACTITIONER_UPDATE,
     async (
       _event,
@@ -71,12 +73,12 @@ export function registerPractitionerHandlers(): void {
         return practitionerUseCases.updatePractitioner(practitioner);
       } catch (error) {
         logger.error('Failed to update practitioner', error);
-        throw error;
+        rethrowIpcError(error);
       }
     }
   );
 
-  ipcMain.handle(IPC_CHANNELS.PRACTITIONER_GET_SIGNATURE, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.PRACTITIONER_GET_SIGNATURE, async () => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();
@@ -98,7 +100,7 @@ export function registerPractitionerHandlers(): void {
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.PRACTITIONER_GET_SIGNATURE_ORIGINAL, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.PRACTITIONER_GET_SIGNATURE_ORIGINAL, async () => {
     try {
       ensureUnlocked();
       await persistence.ensureInitialized();

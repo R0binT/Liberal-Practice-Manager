@@ -1,4 +1,4 @@
-import { ipcMain, type WebContents } from 'electron';
+import { type WebContents } from 'electron';
 
 import {
   changeAppPassword,
@@ -21,7 +21,9 @@ import {
 import { setupWithOsUnlockAndUnlock } from '../../adapters/security/setup-with-os-unlock';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
+import { rethrowIpcError } from '../../utils/errors';
 import { logger } from '../../utils/logger';
+import { handleFromTrustedRenderer } from '../guards/trustedRenderer';
 
 import { focusMainWindow, focusMainWindowAfterSystemCredential } from './pdf';
 
@@ -42,17 +44,17 @@ const notifyRendererAuthStatus = (sender: WebContents): void => {
 };
 
 export function registerAuthHandlers(): void {
-  ipcMain.handle(IPC_CHANNELS.AUTH_GET_STATUS, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_GET_STATUS, async () => {
     await persistence.ensureInitialized();
     return getAuthStatus();
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_GET_UNLOCK_KEY_FORMAT, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_GET_UNLOCK_KEY_FORMAT, async () => {
     await persistence.ensureInitialized();
     return getUnlockKeyFormat();
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_SETUP, async (event, appPassword: unknown) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_SETUP, async (event, appPassword: unknown) => {
     await persistence.ensureInitialized();
     if (!isNonEmptyString(appPassword)) {
       throw new Error('Invalid app password.');
@@ -61,50 +63,53 @@ export function registerAuthHandlers(): void {
       await setupSecurity(appPassword);
     } catch (error) {
       logger.error('Failed to setup app security', error);
-      throw error;
+      rethrowIpcError(error);
     }
     markUserInitiatedUnlockGraceWindow();
     notifyRendererAuthStatus(event.sender);
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_IS_SESSION_LOCK_DISABLED, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_IS_SESSION_LOCK_DISABLED, async () => {
     await persistence.ensureInitialized();
     return isSessionLockDisabled();
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK, async event => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_SETUP_WITHOUT_SESSION_LOCK, async event => {
     await persistence.ensureInitialized();
     try {
       await setupSecurityWithoutSessionLock();
     } catch (error) {
       logger.error('Failed setup without session lock', error);
-      throw error;
+      rethrowIpcError(error);
     }
     markUserInitiatedUnlockGraceWindow();
     notifyRendererAuthStatus(event.sender);
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_SETUP_WITH_OS_UNLOCK, async (event, reason: unknown) => {
-    await persistence.ensureInitialized();
-    const message = isNonEmptyString(reason) ? reason : 'Unlock Liberal Practice Manager';
-    try {
-      await setupWithOsUnlockAndUnlock(message);
-    } catch (error) {
-      logger.error('Failed OS setup+unlock', error);
-      throw error;
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.AUTH_SETUP_WITH_OS_UNLOCK,
+    async (event, reason: unknown) => {
+      await persistence.ensureInitialized();
+      const message = isNonEmptyString(reason) ? reason : 'Unlock Liberal Practice Manager';
+      try {
+        await setupWithOsUnlockAndUnlock(message);
+      } catch (error) {
+        logger.error('Failed OS setup+unlock', error);
+        rethrowIpcError(error);
+      }
+      markUserInitiatedUnlockGraceWindow();
+      notifyRendererAuthStatus(event.sender);
+      focusMainWindowAfterSystemCredential();
     }
-    markUserInitiatedUnlockGraceWindow();
-    notifyRendererAuthStatus(event.sender);
-    focusMainWindowAfterSystemCredential();
-  });
+  );
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_UNLOCK, async (event, appPassword: unknown) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_UNLOCK, async (event, appPassword: unknown) => {
     await persistence.ensureInitialized();
     try {
       unlockSecurity(isNonEmptyString(appPassword) ? appPassword : undefined);
     } catch (error) {
       logger.error('Failed to unlock app security', error);
-      throw error;
+      rethrowIpcError(error);
     }
     markUserInitiatedUnlockGraceWindow();
     notifyRendererAuthStatus(event.sender);
@@ -112,72 +117,78 @@ export function registerAuthHandlers(): void {
   });
 
   /** Clears in-memory keys; renderer already called lock or idle timer — no push event (unlike OS sleep path). */
-  ipcMain.handle(IPC_CHANNELS.AUTH_LOCK, async event => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_LOCK, async event => {
     await persistence.ensureInitialized();
     lockSecurity();
     notifyRendererAuthStatus(event.sender);
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_MIGRATE_APP_PASSWORD, async (_event, appPassword: unknown) => {
-    await persistence.ensureInitialized();
-    if (!isNonEmptyString(appPassword)) {
-      throw new Error('Invalid app password.');
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.AUTH_MIGRATE_APP_PASSWORD,
+    async (_event, appPassword: unknown) => {
+      await persistence.ensureInitialized();
+      if (!isNonEmptyString(appPassword)) {
+        throw new Error('Invalid app password.');
+      }
+      try {
+        migrateLegacyToAppPassword(appPassword);
+      } catch (error) {
+        logger.error('Failed to migrate to app password', error);
+        rethrowIpcError(error);
+      }
     }
-    try {
-      migrateLegacyToAppPassword(appPassword);
-    } catch (error) {
-      logger.error('Failed to migrate to app password', error);
-      throw error;
-    }
-  });
+  );
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_CHANGE_APP_PASSWORD, async (_event, newPassword: unknown) => {
-    await persistence.ensureInitialized();
-    if (!isNonEmptyString(newPassword)) {
-      throw new Error('Invalid new password.');
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.AUTH_CHANGE_APP_PASSWORD,
+    async (_event, newPassword: unknown) => {
+      await persistence.ensureInitialized();
+      if (!isNonEmptyString(newPassword)) {
+        throw new Error('Invalid new password.');
+      }
+      try {
+        changeAppPassword(newPassword);
+      } catch (error) {
+        logger.error('Failed to change app password', error);
+        rethrowIpcError(error);
+      }
     }
-    try {
-      changeAppPassword(newPassword);
-    } catch (error) {
-      logger.error('Failed to change app password', error);
-      throw error;
-    }
-  });
+  );
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_GET_OS_UNLOCK_STATE, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_GET_OS_UNLOCK_STATE, async () => {
     await persistence.ensureInitialized();
     return getOsUnlockUiState();
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_ENABLE_OS_UNLOCK, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_ENABLE_OS_UNLOCK, async () => {
     await persistence.ensureInitialized();
     try {
       await enableOsUnlock();
     } catch (error) {
       logger.error('Failed to enable OS unlock', error);
-      throw error;
+      rethrowIpcError(error);
     }
     focusMainWindowAfterSystemCredential();
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_DISABLE_OS_UNLOCK, async () => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_DISABLE_OS_UNLOCK, async () => {
     await persistence.ensureInitialized();
     try {
       await disableOsUnlock();
     } catch (error) {
       logger.error('Failed to disable OS unlock', error);
-      throw error;
+      rethrowIpcError(error);
     }
   });
 
-  ipcMain.handle(IPC_CHANNELS.AUTH_UNLOCK_WITH_OS, async (event, reason: unknown) => {
+  handleFromTrustedRenderer(IPC_CHANNELS.AUTH_UNLOCK_WITH_OS, async (event, reason: unknown) => {
     await persistence.ensureInitialized();
     const message = isNonEmptyString(reason) ? reason : 'Unlock Liberal Practice Manager';
     try {
       await unlockWithOsVerification(message);
     } catch (error) {
       logger.error('Failed OS unlock', error);
-      throw error;
+      rethrowIpcError(error);
     }
     markUserInitiatedUnlockGraceWindow();
     notifyRendererAuthStatus(event.sender);
