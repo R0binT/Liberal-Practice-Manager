@@ -51,12 +51,15 @@ export class PatientUseCases {
     this.persistence.anonymizePatientInInvoices(id);
     this.persistence.anonymizePatientInQuotes(id);
     const result = this.persistence.deletePatient(id);
+    if (!result) {
+      return false;
+    }
     this.audit.log(
       'delete',
       'patient',
       id,
       'GDPR-compliant deletion with invoice/quote anonymization'
     );
-    return result;
+    return true;
   }
 }

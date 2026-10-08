@@ -392,10 +392,10 @@ const anonymizeSessionsJsonPayload = (sessionsJson: string): string => {
       return anonymizeBillingSessionRecord({ ...(entry as BillingSession) });
     });
     return JSON.stringify(anonymizedSessions);
-  } catch (error) {
-    console.error('[GDPR] Failed to parse sessions JSON for anonymization:', error);
-    return '[]';
-  }
+    } catch (error) {
+      console.error('[GDPR] Failed to parse sessions JSON for anonymization:', error);
+      return '[]';
+    }
 };
 
 /**
@@ -1431,35 +1431,33 @@ export class MobileSqlitePersistence implements PersistencePort {
   }
 
   public anonymizePatientInInvoiceSessions(patientId: number): void {
+    this.anonymizeEmbeddedSessionRows('invoices', patientId);
+  }
+
+  public anonymizePatientInQuoteSessions(patientId: number): void {
+    this.anonymizeEmbeddedSessionRows('quotes', patientId);
+  }
+
+  private anonymizeEmbeddedSessionRows(table: 'invoices' | 'quotes', patientId: number): void {
     const rows = this.getDb().getAllSync<{ id: number; sessions: string }>(
-      'SELECT id, sessions FROM invoices WHERE patient_id = ?',
+      `SELECT id, sessions FROM ${table} WHERE patient_id = ?`,
       patientId
     );
+    const failedIds: number[] = [];
     for (const row of rows) {
       try {
         const nextSessions = anonymizeSessionsJsonPayload(row.sessions);
-        this.getDb().runSync('UPDATE invoices SET sessions = ? WHERE id = ?', [
+        this.getDb().runSync(`UPDATE ${table} SET sessions = ? WHERE id = ?`, [
           nextSessions,
           row.id,
         ]);
       } catch (error) {
-        console.error(`[GDPR] Failed to anonymize invoice sessions for invoice ${row.id}:`, error);
+        console.error(`[GDPR] Failed to anonymize ${table} sessions for id ${row.id}:`, error);
+        failedIds.push(row.id);
       }
     }
-  }
-
-  public anonymizePatientInQuoteSessions(patientId: number): void {
-    const rows = this.getDb().getAllSync<{ id: number; sessions: string }>(
-      'SELECT id, sessions FROM quotes WHERE patient_id = ?',
-      patientId
-    );
-    for (const row of rows) {
-      try {
-        const nextSessions = anonymizeSessionsJsonPayload(row.sessions);
-        this.getDb().runSync('UPDATE quotes SET sessions = ? WHERE id = ?', [nextSessions, row.id]);
-      } catch (error) {
-        console.error(`[GDPR] Failed to anonymize quote sessions for quote ${row.id}:`, error);
-      }
+    if (failedIds.length > 0) {
+      throw new Error(`Failed to anonymize ${table} sessions for ids: ${failedIds.join(', ')}`);
     }
   }
 

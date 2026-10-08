@@ -106,14 +106,17 @@ export class GdprUseCases {
     }
     const invoicePaths = this.persistence.getInvoiceSavedPathsByPatient(patientId);
     const quotePaths = this.persistence.getQuoteSavedPathsByPatient(patientId);
-    for (const filePath of [...invoicePaths, ...quotePaths]) {
-      this.files.tryUnlinkIfExists(filePath);
-    }
     this.persistence.anonymizePatientInInvoiceSessions(patientId);
     this.persistence.anonymizePatientInQuoteSessions(patientId);
     this.persistence.anonymizePatientInInvoices(patientId);
     this.persistence.anonymizePatientInQuotes(patientId);
-    this.persistence.deletePatient(patientId);
+    for (const filePath of [...invoicePaths, ...quotePaths]) {
+      this.files.tryUnlinkIfExists(filePath);
+    }
+    const deleted = this.persistence.deletePatient(patientId);
+    if (!deleted) {
+      return { success: false, error: 'Patient could not be deleted' };
+    }
     this.audit.log('erasure', 'patient', patientId, 'GDPR right to erasure exercised');
     return { success: true };
   }
@@ -159,6 +162,10 @@ export class GdprUseCases {
     for (const patientId of expiredPatientIds) {
       const invoicePaths = this.persistence.getInvoiceSavedPathsByPatient(patientId);
       const quotePaths = this.persistence.getQuoteSavedPathsByPatient(patientId);
+      this.persistence.anonymizePatientInInvoiceSessions(patientId);
+      this.persistence.anonymizePatientInQuoteSessions(patientId);
+      this.persistence.anonymizePatientInInvoices(patientId);
+      this.persistence.anonymizePatientInQuotes(patientId);
       for (const filePath of invoicePaths) {
         if (this.files.tryUnlinkIfExists(filePath)) {
           deletedInvoicePdfsCount += 1;
@@ -169,10 +176,6 @@ export class GdprUseCases {
           deletedQuotePdfsCount += 1;
         }
       }
-      this.persistence.anonymizePatientInInvoiceSessions(patientId);
-      this.persistence.anonymizePatientInQuoteSessions(patientId);
-      this.persistence.anonymizePatientInInvoices(patientId);
-      this.persistence.anonymizePatientInQuotes(patientId);
       const deleted = this.persistence.deletePatient(patientId);
       if (deleted) {
         deletedPatientsCount += 1;
@@ -226,7 +229,14 @@ export class GdprUseCases {
 
   public getDpia(): DpiaData | null {
     const raw = this.persistence.getMetaValue(DPIA_KEY);
-    return raw ? (JSON.parse(raw) as DpiaData) : null;
+    if (!raw) {
+      return null;
+    }
+    try {
+      return JSON.parse(raw) as DpiaData;
+    } catch {
+      throw new Error('Stored DPIA is unreadable');
+    }
   }
 
   public saveDpia(data: DpiaData): void {
@@ -237,7 +247,14 @@ export class GdprUseCases {
 
   public getRopa(): RopaData | null {
     const raw = this.persistence.getMetaValue(ROPA_KEY);
-    return raw ? (JSON.parse(raw) as RopaData) : null;
+    if (!raw) {
+      return null;
+    }
+    try {
+      return JSON.parse(raw) as RopaData;
+    } catch {
+      throw new Error('Stored ROPA is unreadable');
+    }
   }
 
   public saveRopa(data: RopaData): void {

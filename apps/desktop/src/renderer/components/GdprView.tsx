@@ -74,8 +74,9 @@ const GdprView: React.FC = () => {
       setAuditLogCount(count);
     } catch (error) {
       console.error('Error loading audit log:', error);
+      showError(t('common.error'));
     }
-  }, [auditPage]);
+  }, [auditPage, showError, t]);
 
   // --- Retention ---
   const loadRetention = useCallback(async () => {
@@ -84,8 +85,9 @@ const GdprView: React.FC = () => {
       setRetention(settings);
     } catch (error) {
       console.error('Error loading retention settings:', error);
+      showError(t('common.error'));
     }
-  }, []);
+  }, [showError, t]);
 
   const loadRetentionPreview = useCallback(async () => {
     try {
@@ -93,8 +95,9 @@ const GdprView: React.FC = () => {
       setRetentionPreview(preview);
     } catch (error) {
       console.error('Error loading retention preview:', error);
+      showError(t('common.error'));
     }
-  }, []);
+  }, [showError, t]);
 
   const saveRetention = async () => {
     try {
@@ -136,8 +139,9 @@ const GdprView: React.FC = () => {
       if (data) setDpia(data);
     } catch (error) {
       console.error('Error loading DPIA:', error);
+      showError(t('common.error'));
     }
-  }, []);
+  }, [showError, t]);
 
   const saveDpia = async () => {
     try {
@@ -156,8 +160,9 @@ const GdprView: React.FC = () => {
       if (data) setRopa(data);
     } catch (error) {
       console.error('Error loading ROPA:', error);
+      showError(t('common.error'));
     }
-  }, []);
+  }, [showError, t]);
 
   const saveRopa = async () => {
     try {
