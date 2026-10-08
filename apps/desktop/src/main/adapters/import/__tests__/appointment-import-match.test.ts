@@ -13,6 +13,7 @@ import {
   pairUnmatchedMovedAppointments,
   rememberImportedAppointment,
   type ExistingAppointmentIdentity,
+  type ImportedAppointmentIdentity,
 } from '../appointment-import-match';
 import { importAppointmentsFromCSV } from '../doctolib';
 
@@ -88,16 +89,70 @@ describe('matchImportedAppointment', () => {
     );
     expect(actual).toEqual({ action: 'create' });
   });
+
+  it('treats a blank Doctolib id as missing and keeps the closest same-patient slot', () => {
+    const actual = matchImportedAppointment(
+      { patientId: 9, date: '2026-04-13T15:04:00.000Z', doctolibAppointmentId: '   ' },
+      [
+        session(1, 3, '2026-04-13T15:04:00.000Z'),
+        session(2, 9, 'not-a-date'),
+        session(3, 9, '2026-04-13T15:00:00.000Z', '   '),
+        session(4, 9, '2026-04-13T15:03:00.000Z'),
+        session(8, 9, '2026-04-13T15:01:00.000Z', '8000000001'),
+      ]
+    );
+    expect(actual).toEqual({ action: 'update', sessionId: 4 });
+  });
+
+  it('creates a session when the imported date cannot be parsed', () => {
+    const actual = matchImportedAppointment(
+      { patientId: 9, date: 'not-a-date', doctolibAppointmentId: '7737804780' },
+      [session(4, 9, 'not-a-date', '7737804780'), session(5, 9, '2026-04-13T15:00:00.000Z')]
+    );
+    expect(actual.action).toBe('update');
+    expect(matchImportedAppointment({ patientId: 9, date: 'not-a-date' }, [])).toEqual({
+      action: 'create',
+    });
+  });
+
+  it('keeps the first session when two slots are equally close', () => {
+    const actual = matchImportedAppointment({ patientId: 9, date: '2026-04-13T15:02:00.000Z' }, [
+      session(4, 9, '2026-04-13T15:00:00.000Z'),
+      session(5, 9, '2026-04-13T15:04:00.000Z'),
+    ]);
+    expect(actual).toEqual({ action: 'update', sessionId: 4 });
+  });
 });
 
 describe('rememberImportedAppointment', () => {
   it('stores the Doctolib id on the matched session for the rest of the import', () => {
-    const actual = rememberImportedAppointment([session(4, 9, '2026-04-13T15:00:00.000Z')], 4, {
-      patientId: 9,
-      date: '2026-04-15T15:00:00.000Z',
-      doctolibAppointmentId: '7737804780',
+    const actual = rememberImportedAppointment(
+      [session(4, 9, '2026-04-13T15:00:00.000Z'), session(5, 2, '2026-04-01T10:00:00.000Z')],
+      4,
+      {
+        patientId: 9,
+        date: '2026-04-15T15:00:00.000Z',
+        doctolibAppointmentId: '7737804780',
+      }
+    );
+    expect(actual).toEqual([
+      session(4, 9, '2026-04-15T15:00:00.000Z', '7737804780'),
+      session(5, 2, '2026-04-01T10:00:00.000Z'),
+    ]);
+  });
+
+  it('keeps the stored id when the incoming id is blank and appends an unknown session', () => {
+    const kept = rememberImportedAppointment(
+      [session(4, 9, '2026-04-13T15:00:00.000Z', '7737804780')],
+      4,
+      { patientId: 9, date: '2026-04-15T15:00:00.000Z', doctolibAppointmentId: '  ' }
+    );
+    expect(kept).toEqual([session(4, 9, '2026-04-15T15:00:00.000Z', '7737804780')]);
+    const appended = rememberImportedAppointment([], 8, {
+      patientId: 2,
+      date: '2026-05-01T10:00:00.000Z',
     });
-    expect(actual).toEqual([session(4, 9, '2026-04-15T15:00:00.000Z', '7737804780')]);
+    expect(appended).toEqual([session(8, 2, '2026-05-01T10:00:00.000Z')]);
   });
 });
 
@@ -157,6 +212,164 @@ describe('pairUnmatchedMovedAppointments', () => {
       isMovableSession,
     });
     expect(actual).toEqual([]);
+  });
+
+  it('ignores unknown rows, immovable sessions, and slots whose time cannot be parsed', () => {
+    const actual = pairUnmatchedMovedAppointments({
+      incoming: [
+        { patientId: 9, date: 'not-a-date', doctolibAppointmentId: '111' },
+        { patientId: 3, date: '2026-04-15T15:00:00.000Z' },
+      ],
+      unmatchedIncomingIndexes: [5, 0, 1],
+      sessions: [session(4, 9, 'not-a-date', '999'), session(6, 3, '2026-04-01T15:00:00.000Z')],
+      matchedSessionIds: new Set<number>(),
+      isMovableSession: sessionRow => sessionRow.id !== 6,
+    });
+    expect(actual).toEqual([]);
+  });
+
+  it('pairs the closer later slot and leaves an earlier different id behind', () => {
+    const actual = pairUnmatchedMovedAppointments({
+      incoming: [
+        { patientId: 9, date: '2026-04-20T15:00:00.000Z', doctolibAppointmentId: '222' },
+        { patientId: 3, date: '2026-05-02T09:00:00.000Z' },
+      ],
+      unmatchedIncomingIndexes: [0, 1],
+      sessions: [
+        session(4, 9, '2026-04-01T15:00:00.000Z', '111'),
+        session(5, 9, '2026-04-18T15:00:00.000Z', '333'),
+        session(7, 9, '2026-04-10T15:00:00.000Z', '444'),
+        session(6, 3, '2026-05-01T09:00:00.000Z'),
+      ],
+      matchedSessionIds: new Set<number>(),
+      isMovableSession,
+    });
+    expect(actual).toEqual([
+      { incomingIndex: 0, sessionId: 5 },
+      { incomingIndex: 1, sessionId: 6 },
+    ]);
+  });
+
+  it('does not pair a row whose time cannot be parsed', () => {
+    const actual = pairUnmatchedMovedAppointments({
+      incoming: [{ patientId: 9, date: 'not-a-date' }],
+      unmatchedIncomingIndexes: [0],
+      sessions: [session(4, 9, '2026-04-01T15:00:00.000Z')],
+      matchedSessionIds: new Set<number>(),
+      isMovableSession,
+    });
+    expect(actual).toEqual([]);
+  });
+
+  it('adopts a same id even when one of the stored times cannot be parsed', () => {
+    const actual = pairUnmatchedMovedAppointments({
+      incoming: [{ patientId: 9, date: '2026-04-15T15:00:00.000Z', doctolibAppointmentId: '111' }],
+      unmatchedIncomingIndexes: [0],
+      sessions: [session(4, 9, '2026-04-01T15:00:00.000Z', '111')],
+      matchedSessionIds: new Set<number>(),
+      isMovableSession,
+    });
+    expect(actual).toEqual([{ incomingIndex: 0, sessionId: 4 }]);
+  });
+
+  it('skips a row that disappears before it can be paired', () => {
+    const row: ImportedAppointmentIdentity = {
+      patientId: 9,
+      date: '2026-04-20T15:00:00.000Z',
+    };
+    let reads = 0;
+    const incoming = new Proxy([row], {
+      get(target, property, receiver) {
+        if (property === '0') {
+          reads += 1;
+          if (reads > 1) {
+            return undefined;
+          }
+        }
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const actual = pairUnmatchedMovedAppointments({
+      incoming,
+      unmatchedIncomingIndexes: [0],
+      sessions: [session(4, 9, '2026-04-01T15:00:00.000Z')],
+      matchedSessionIds: new Set<number>(),
+      isMovableSession,
+    });
+    expect(actual).toEqual([]);
+  });
+
+  it('stops when the closest session index is no longer in the movable list', () => {
+    const originalForEach = Array.prototype.forEach;
+    Array.prototype.forEach = function patchedForEach<Item>(
+      this: Item[],
+      callback: (value: Item, index: number, array: Item[]) => void,
+      thisArg?: unknown
+    ): void {
+      const first = this[0] as { id?: number } | undefined;
+      if (this.length === 1 && first?.id === 4) {
+        callback.call(thisArg, this[0] as Item, 5, this);
+        return;
+      }
+      originalForEach.call(this, callback, thisArg);
+    };
+    try {
+      const actual = pairUnmatchedMovedAppointments({
+        incoming: [{ patientId: 9, date: '2026-04-20T15:00:00.000Z' }],
+        unmatchedIncomingIndexes: [0],
+        sessions: [session(4, 9, '2026-04-01T15:00:00.000Z')],
+        matchedSessionIds: new Set<number>(),
+        isMovableSession,
+      });
+      expect(actual).toEqual([]);
+    } finally {
+      Array.prototype.forEach = originalForEach;
+    }
+  });
+
+  it('leaves the incoming row queued when it is no longer in the pending list', () => {
+    const originalIndexOf = Array.prototype.indexOf;
+    Array.prototype.indexOf = function patchedIndexOf<Item>(
+      this: Item[],
+      searchElement: Item,
+      fromIndex?: number
+    ): number {
+      if (this.length === 1 && searchElement === 0) {
+        return -1;
+      }
+      return originalIndexOf.call(this, searchElement, fromIndex);
+    };
+    try {
+      const actual = pairUnmatchedMovedAppointments({
+        incoming: [{ patientId: 9, date: '2026-04-20T15:00:00.000Z' }],
+        unmatchedIncomingIndexes: [0],
+        sessions: [session(4, 9, '2026-04-01T15:00:00.000Z')],
+        matchedSessionIds: new Set<number>(),
+        isMovableSession,
+      });
+      expect(actual).toEqual([{ incomingIndex: 0, sessionId: 4 }]);
+    } finally {
+      Array.prototype.indexOf = originalIndexOf;
+    }
+  });
+});
+
+describe('getDoctolibImportPeriod', () => {
+  it('returns undefined when every date is missing or invalid', () => {
+    expect(getDoctolibImportPeriod([])).toBeUndefined();
+    expect(getDoctolibImportPeriod(['not-a-date', ''])).toBeUndefined();
+  });
+
+  it('uses the earliest and latest local days in the file', () => {
+    const period = getDoctolibImportPeriod([
+      'not-a-date',
+      '2026-04-15T15:00:00.000Z',
+      '2026-04-10T08:00:00.000Z',
+      '2026-04-12T08:00:00.000Z',
+    ]);
+    const early = new Date(2026, 3, 10, 0, 0, 0, 0).getTime();
+    const late = new Date(2026, 3, 15, 23, 59, 59, 999).getTime();
+    expect(period).toEqual({ startMs: early, endMs: late });
   });
 });
 
@@ -229,6 +442,36 @@ describe('isDoctolibAppointmentRemovedInImport', () => {
         input
       )
     ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        { date: '2026-09-28T14:00:00.000Z', doctolibAppointmentId: '1' },
+        input
+      )
+    ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        { id: Number.NaN, date: '2026-09-28T14:00:00.000Z', doctolibAppointmentId: '1' },
+        input
+      )
+    ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        { id: 0, date: '2026-09-28T14:00:00.000Z', doctolibAppointmentId: '1' },
+        input
+      )
+    ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        { id: 11, date: 'not-a-date', doctolibAppointmentId: '1' },
+        input
+      )
+    ).toBe(false);
+    expect(
+      isDoctolibAppointmentRemovedInImport(
+        { id: 12, date: '2026-09-28T14:00:00.000Z', doctolibAppointmentId: '   ' },
+        input
+      )
+    ).toBe(false);
   });
 });
 
@@ -238,6 +481,10 @@ describe('isSessionMissingFromImport', () => {
     expect(isSessionMissingFromImport({ id: 2, importKeep: false }, matched)).toBe(false);
     expect(isSessionMissingFromImport({ id: 3, importKeep: true }, matched)).toBe(false);
     expect(isSessionMissingFromImport({ id: 4, importKeep: false }, matched)).toBe(true);
+    expect(isSessionMissingFromImport({}, matched)).toBe(false);
+    expect(isSessionMissingFromImport({ id: Number.NaN }, matched)).toBe(false);
+    expect(isSessionMissingFromImport({ id: 0 }, matched)).toBe(false);
+    expect(isSessionMissingFromImport({ id: -3 }, matched)).toBe(false);
   });
 });
 
