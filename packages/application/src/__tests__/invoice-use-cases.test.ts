@@ -79,4 +79,32 @@ describe('InvoiceUseCases', () => {
     expect(persistenceMethods.updateInvoice).toHaveBeenCalledWith(1, patch);
     expect(audit.log).toHaveBeenCalledWith('update', 'invoice', 1);
   });
+
+  test('getInvoiceById audits the read and returns the invoice', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    const invoice: Invoice = {
+      id: 9,
+      sessions: [],
+      totalAmount: 40,
+      totalDuration: 30,
+      createdAt: '2026-02-01',
+    };
+    persistenceMethods.getInvoiceById.mockReturnValue(invoice);
+    const useCases = new InvoiceUseCases(persistence, audit);
+    expect(useCases.getInvoiceById(9)).toBe(invoice);
+    expect(audit.log).toHaveBeenCalledWith('read', 'invoice', 9, 'Retrieved invoice');
+  });
+
+  test('deleteInvoice audits the delete and returns the persistence result', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    persistenceMethods.deleteInvoice.mockReturnValue(false);
+    const useCases = new InvoiceUseCases(persistence, audit);
+    expect(useCases.deleteInvoice(9)).toBe(false);
+    expect(persistenceMethods.deleteInvoice).toHaveBeenCalledWith(9);
+    expect(audit.log).toHaveBeenCalledWith('delete', 'invoice', 9);
+  });
 });

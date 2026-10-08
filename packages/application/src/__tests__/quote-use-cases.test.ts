@@ -87,4 +87,21 @@ describe('QuoteUseCases', () => {
     expect(useCases.updateQuote(2, patch)).toBe(updated);
     expect(audit.log).toHaveBeenCalledWith('update', 'quote', 2);
   });
+
+  test('getQuoteById audits the read and returns the quote', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    const quote: Quote = {
+      id: 6,
+      sessions: [],
+      totalAmount: 90,
+      totalDuration: 45,
+      createdAt: '2026-03-01',
+    };
+    persistenceMethods.getQuoteById.mockReturnValue(quote);
+    const useCases = new QuoteUseCases(persistence, audit);
+    expect(useCases.getQuoteById(6)).toBe(quote);
+    expect(audit.log).toHaveBeenCalledWith('read', 'quote', 6, 'Retrieved quote');
+  });
 });

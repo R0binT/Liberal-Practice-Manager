@@ -184,4 +184,23 @@ describe('BillingUseCases', () => {
     expect(actual).toBe(updated);
     expect(calendar.syncAfterAppointmentMutation).toHaveBeenCalledWith(3, 'upsert');
   });
+
+  test('getBillingSessionsByPatient audits the read and returns the rows', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const calendar = buildCalendarStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    const rows: BillingSession[] = [
+      { id: 4, patientId: 8, date: '2026-04-02', duration: 30, price: 40 },
+    ];
+    persistenceMethods.getBillingSessionsByPatient.mockReturnValue(rows);
+    const useCases = new BillingUseCases(persistence, audit, calendar);
+    expect(useCases.getBillingSessionsByPatient(8)).toBe(rows);
+    expect(audit.log).toHaveBeenCalledWith(
+      'read',
+      'billing_session',
+      8,
+      'Retrieved billing sessions for patient'
+    );
+  });
 });

@@ -124,6 +124,21 @@ describe('PatientUseCases', () => {
     );
   });
 
+  test('deletePatientGdprCompliant does not delete or audit when anonymize fails', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    persistenceMethods.anonymizePatientInInvoiceSessions.mockImplementation(() => {
+      throw new Error('Failed to anonymize invoice sessions for ids: 9');
+    });
+    const useCases = new PatientUseCases(persistence, audit);
+    expect(() => useCases.deletePatientGdprCompliant(42)).toThrow(
+      'Failed to anonymize invoice sessions for ids: 9'
+    );
+    expect(persistenceMethods.deletePatient).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
   test('updatePatient persists then audits', () => {
     const persistenceMethods = buildPersistenceStub();
     const audit = buildAuditStub();
@@ -143,5 +158,27 @@ describe('PatientUseCases', () => {
     expect(actual).toBe(updated);
     expect(persistenceMethods.updatePatient).toHaveBeenCalledWith(3, patch);
     expect(audit.log).toHaveBeenCalledWith('update', 'patient', 3);
+  });
+
+  test('getPatientById audits the read and returns the patient', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    const found: Patient = { id: 4, firstName: 'Ada', lastName: 'Lovelace' };
+    persistenceMethods.getPatientById.mockReturnValue(found);
+    const useCases = new PatientUseCases(persistence, audit);
+    expect(useCases.getPatientById(4)).toBe(found);
+    expect(audit.log).toHaveBeenCalledWith('read', 'patient', 4, 'Retrieved patient');
+  });
+
+  test('deletePatientGdprCompliant returns false without an audit when delete fails', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+    persistenceMethods.deletePatient.mockReturnValue(false);
+    const useCases = new PatientUseCases(persistence, audit);
+    expect(useCases.deletePatientGdprCompliant(42)).toBe(false);
+    expect(persistenceMethods.deletePatient).toHaveBeenCalledWith(42);
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

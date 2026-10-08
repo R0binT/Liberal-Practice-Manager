@@ -34,4 +34,32 @@ describe('EmailPatientContactUseCases', () => {
     expect(persistence.updatePatient).toHaveBeenCalledWith(2, { email: 'e@f.com' });
     expect(audit.log).toHaveBeenCalledWith('update', 'patient', 2, 'Email saved from send');
   });
+
+  test('returns false when the address is blank', () => {
+    const persistence: jest.Mocked<Pick<PersistencePort, 'getPatientById' | 'updatePatient'>> = {
+      getPatientById: jest.fn(),
+      updatePatient: jest.fn(),
+    };
+    const audit: AuditPort = { log: jest.fn() };
+    const useCases = new EmailPatientContactUseCases(
+      persistence as unknown as PersistencePort,
+      audit
+    );
+    expect(useCases.persistRecipientEmailIfPatientHasNoEmail(1, '   ')).toBe(false);
+    expect(persistence.getPatientById).not.toHaveBeenCalled();
+  });
+
+  test('returns false when the patient is missing', () => {
+    const persistence: jest.Mocked<Pick<PersistencePort, 'getPatientById' | 'updatePatient'>> = {
+      getPatientById: jest.fn().mockReturnValue(undefined),
+      updatePatient: jest.fn(),
+    };
+    const audit: AuditPort = { log: jest.fn() };
+    const useCases = new EmailPatientContactUseCases(
+      persistence as unknown as PersistencePort,
+      audit
+    );
+    expect(useCases.persistRecipientEmailIfPatientHasNoEmail(9, 'a@b.c')).toBe(false);
+    expect(persistence.updatePatient).not.toHaveBeenCalled();
+  });
 });
