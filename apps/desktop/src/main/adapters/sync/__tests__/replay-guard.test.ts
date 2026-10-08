@@ -42,4 +42,47 @@ describe('LocalSyncReplayGuard', () => {
       'Local clock is too far in the past for sync signing'
     );
   });
+
+  it('rejects a local clock that is not finite or not positive', () => {
+    const guard = new LocalSyncReplayGuard();
+    expect(() => guard.assertValidLocalClock(Number.NaN)).toThrow('Local clock is invalid');
+    expect(() => guard.assertValidLocalClock(Number.POSITIVE_INFINITY)).toThrow(
+      'Local clock is invalid'
+    );
+    expect(() => guard.assertValidLocalClock(0)).toThrow('Local clock is invalid');
+    expect(() => guard.assertValidLocalClock(-1)).toThrow('Local clock is invalid');
+  });
+
+  it('rejects a local clock that is too far in the future', () => {
+    const guard = new LocalSyncReplayGuard({ maxLocalClockFutureMs: 1_000 });
+    expect(() => guard.assertValidLocalClock(Date.now() + 60_000)).toThrow(
+      'Local clock appears too far in the future'
+    );
+  });
+
+  it('rejects an invalid generated timestamp', () => {
+    const guard = new LocalSyncReplayGuard();
+    const nowMs = Date.parse('2026-03-19T10:00:00.000Z');
+    expect(() => guard.assertFreshTimestamp('not-a-date', nowMs)).toThrow(
+      'Generated sync timestamp is invalid'
+    );
+  });
+
+  it('accepts a fresh timestamp against the current clock by default', () => {
+    const guard = new LocalSyncReplayGuard();
+    const timestampMs = guard.assertFreshTimestamp(new Date().toISOString());
+    expect(Number.isFinite(timestampMs)).toBe(true);
+  });
+
+  it('rejects a missing or blank request id', () => {
+    const guard = new LocalSyncReplayGuard();
+    const nowMs = Date.parse('2026-03-19T10:00:00.000Z');
+    const timestamp = new Date(nowMs).toISOString();
+    expect(() => guard.assertAndRememberRequestId('', timestamp, nowMs)).toThrow(
+      'Sync request id is missing'
+    );
+    expect(() => guard.assertAndRememberRequestId('   ', timestamp, nowMs)).toThrow(
+      'Sync request id is missing'
+    );
+  });
 });

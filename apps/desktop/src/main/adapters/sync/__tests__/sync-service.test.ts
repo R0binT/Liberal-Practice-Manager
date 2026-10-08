@@ -355,4 +355,99 @@ describe('SyncService', () => {
       },
     ]);
   });
+
+  it('reports an error state when the last sync error is stored', () => {
+    const store = new InMemoryStore();
+    store.setMetaValue('sync:lastError', 'previous failure');
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    const status = service.getStatus();
+    expect(status.state).toBe('error');
+    expect(status.errorMessage).toBe('previous failure');
+  });
+
+  it('skips conflicts that do not match a pending local change', async () => {
+    const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(async () => ({
+          acceptedChangeIds: [],
+          conflicts: [{ changeId: 404, serverUpdatedAt: '2026-03-19T12:00:00.000Z' }],
+        })),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(true);
+    expect(result.pushedChanges).toBe(0);
+    expect(result.remainingPending).toBe(1);
+  });
+
+  it('treats a push response without conflicts as an empty conflict list', async () => {
+    const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(async () => ({
+          acceptedChangeIds: [1],
+        })),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(true);
+    expect(result.pushedChanges).toBe(1);
+    expect(result.remainingPending).toBe(0);
+  });
+
+  it('returns a generic message when sync throws a non-error', async () => {
+    const store = new InMemoryStore([createPendingChange()]);
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(async (): Promise<never> => {
+          throw 'upstream unavailable';
+        }),
+        pullChanges: jest.fn(async () => ({ changes: [] })),
+      } as never
+    );
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('Unknown sync error');
+    expect(store.failedCalls[0]?.errorMessage).toBe('Unknown sync error');
+  });
+
+  it('uses the default remote applier when pulled changes are non-empty', async () => {
+    const store = new InMemoryStore();
+    const service = new SyncService(
+      store as never,
+      {
+        pushChanges: jest.fn(),
+        pullChanges: jest.fn(async () => ({
+          changes: [
+            {
+              changeId: 'remote-default',
+              entityType: 'patient',
+              entityId: '1',
+              operation: 'update',
+              updatedAt: nowIso,
+            },
+          ],
+        })),
+      } as never
+    );
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(true);
+    expect(result.pulledChanges).toBe(0);
+  });
 });
