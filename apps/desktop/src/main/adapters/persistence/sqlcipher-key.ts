@@ -21,6 +21,14 @@ export function deriveSqlCipherKey(): string | undefined {
 }
 
 /**
+ * SQLCipher expects the raw key as a quoted string, not a blob literal.
+ * `PRAGMA key = "x'abcd'"` is valid. `PRAGMA key = x'abcd'` is a syntax error.
+ */
+export function sqlCipherKeyPragma(statement: 'key' | 'rekey', rawKey: string): string {
+  return `${statement} = "${rawKey}"`;
+}
+
+/**
  * Checks if the master key is available for SQLCipher encryption.
  */
 export function isSqlCipherKeyAvailable(): boolean {

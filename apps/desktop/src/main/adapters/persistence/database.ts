@@ -57,7 +57,7 @@ import {
 
 import { excludeDirectoryFromBackup } from './backup-exclusion';
 import { SCHEMA_SQL, SCHEMA_MIGRATIONS } from './schema';
-import { deriveSqlCipherKey } from './sqlcipher-key';
+import { deriveSqlCipherKey, sqlCipherKeyPragma } from './sqlcipher-key';
 import {
   applySqliteSecurityPragmas,
   restrictSqliteDbFilePermissions,
@@ -174,6 +174,22 @@ class DatabaseManager implements PersistencePort {
 
   private encryptNullableString(value: string | undefined): string | null {
     return encryptOptionalText(value);
+  }
+
+  private readRowsSkippingCorrupt<T>(
+    rows: readonly Record<string, unknown>[],
+    mapRow: (row: Record<string, unknown>) => T,
+    entityLabel: string
+  ): T[] {
+    const mapped: T[] = [];
+    for (const row of rows) {
+      try {
+        mapped.push(mapRow(row));
+      } catch (error) {
+        console.error(`[persistence] Skipping unreadable ${entityLabel} ${String(row.id)}`, error);
+      }
+    }
+    return mapped;
   }
 
   private encryptEmbeddedSessions(sessions: BillingSession[]): BillingSession[] {
@@ -307,7 +323,7 @@ class DatabaseManager implements PersistencePort {
           this.db = null;
           throw new Error('Database is encrypted but master key is not available.');
         }
-        this.db.pragma(`key=${sqlCipherKey}`);
+        this.db.pragma(sqlCipherKeyPragma('key', sqlCipherKey));
         this.isSqlCipherActive = true;
       } else if (sqlCipherKey && dbFileExists) {
         // Database exists but is not encrypted, and we have a key.
@@ -315,7 +331,7 @@ class DatabaseManager implements PersistencePort {
         this.isSqlCipherActive = false;
       } else if (sqlCipherKey && !dbFileExists) {
         // New database with key available - create it encrypted from the start
-        this.db.pragma(`key=${sqlCipherKey}`);
+        this.db.pragma(sqlCipherKeyPragma('key', sqlCipherKey));
         this.isSqlCipherActive = true;
       } else {
         // No key available (first launch before security setup) - unencrypted
@@ -483,6 +499,15 @@ class DatabaseManager implements PersistencePort {
     this.getDb().prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value);
   }
 
+  private isRemoteSyncConfigured(): boolean {
+    const storedEndpoint = this.getMeta('sync:endpointUrl')?.trim();
+    if (storedEndpoint) {
+      return true;
+    }
+    const envEndpoint = process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL?.trim();
+    return Boolean(envEndpoint);
+  }
+
   createSyncChange(change: {
     entityType: SyncEntityType;
     entityId: string;
@@ -490,7 +515,7 @@ class DatabaseManager implements PersistencePort {
     payload?: Record<string, unknown>;
     baseUpdatedAt?: string;
   }): void {
-    if (this.isSyncCaptureSuppressed) {
+    if (this.isSyncCaptureSuppressed || !this.isRemoteSyncConfigured()) {
       return;
     }
     const payloadJson = change.payload ? JSON.stringify(change.payload) : undefined;
@@ -1728,126 +1753,80 @@ class DatabaseManager implements PersistencePort {
     this.invalidateCaches();
   }
 
-  anonymizePatientInInvoiceSessions(patientId: number): void {
+  private anonymizeEmbeddedSessionRows(table: 'invoices' | 'quotes', patientId: number): void {
     const rows = this.getDb()
-      .prepare('SELECT id, sessions FROM invoices WHERE patient_id = ?')
+      .prepare(`SELECT id, sessions FROM ${table} WHERE patient_id = ?`)
       .all(patientId) as { id: number; sessions: string }[];
     if (rows.length === 0) return;
-
-    const updateStmt = this.getDb().prepare('UPDATE invoices SET sessions=? WHERE id=?');
+    const updateStmt = this.getDb().prepare(`UPDATE ${table} SET sessions=? WHERE id=?`);
+    const failedIds: number[] = [];
     for (const row of rows) {
       try {
-        const parsed = this.decryptEmbeddedSessions(JSON.parse(row.sessions) as BillingSession[]);
-        if (!Array.isArray(parsed)) continue;
-
-        const anonymizedSessions: BillingSession[] = parsed.map(s => {
-          const anonymizedSession: BillingSession = {
-            ...s,
-            // Neutralize patient identifiers and sensitive session notes.
-            patientId: 0,
-            notes: undefined,
-          };
-
-          // Defensive cleanup: older/invalid data may include patient-like fields
-          // inside embedded sessions JSON. Remove them to avoid re-identification.
-          const record = anonymizedSession as unknown as Record<string, unknown>;
-          delete record.notes;
-
-          const embeddedPatientLikeKeys: readonly string[] = [
-            'patientId',
-            'patient_id',
-            'patientName',
-            'firstName',
-            'lastName',
-            'dateOfBirth',
-            'date_of_birth',
-            'address',
-            'city',
-            'postalCode',
-            'postal_code',
-            'phone',
-            'email',
-            'socialSecurityNumber',
-            'social_security_number',
-            'doctolibId',
-            'doctolib_id',
-          ];
-          for (const key of embeddedPatientLikeKeys) {
-            if (key in record) delete record[key];
-          }
-
-          // Ensure the BillingSession shape remains compatible for downstream consumers.
-          record.patientId = 0;
-          return anonymizedSession;
-        });
-
-        updateStmt.run(JSON.stringify(this.encryptEmbeddedSessions(anonymizedSessions)), row.id);
+        updateStmt.run(this.anonymizeSessionsPayload(row.sessions), row.id);
       } catch (error) {
-        console.error(`[GDPR] Failed to anonymize invoice sessions for invoice ${row.id}:`, error);
+        console.error(`[GDPR] Failed to anonymize ${table} sessions for id ${row.id}:`, error);
+        failedIds.push(row.id);
       }
     }
     this.invalidateCaches();
+    if (failedIds.length > 0) {
+      throw new Error(`Failed to anonymize ${table} sessions for ids: ${failedIds.join(', ')}`);
+    }
+  }
+
+  private anonymizeSessionsPayload(rawSessions: string): string {
+    const emptyPayload = JSON.stringify(this.encryptEmbeddedSessions([]));
+    try {
+      const parsed = this.decryptEmbeddedSessions(JSON.parse(rawSessions) as BillingSession[]);
+      if (!Array.isArray(parsed)) {
+        return emptyPayload;
+      }
+      const anonymizedSessions: BillingSession[] = parsed.map(session => {
+        const anonymizedSession: BillingSession = {
+          ...session,
+          patientId: 0,
+          notes: undefined,
+        };
+        const record = anonymizedSession as unknown as Record<string, unknown>;
+        delete record.notes;
+        const embeddedPatientLikeKeys: readonly string[] = [
+          'patientId',
+          'patient_id',
+          'patientName',
+          'firstName',
+          'lastName',
+          'dateOfBirth',
+          'date_of_birth',
+          'address',
+          'city',
+          'postalCode',
+          'postal_code',
+          'phone',
+          'email',
+          'socialSecurityNumber',
+          'social_security_number',
+          'doctolibId',
+          'doctolib_id',
+        ];
+        for (const key of embeddedPatientLikeKeys) {
+          if (key in record) delete record[key];
+        }
+        record.patientId = 0;
+        return anonymizedSession;
+      });
+      return JSON.stringify(this.encryptEmbeddedSessions(anonymizedSessions));
+    } catch (error) {
+      console.error('[GDPR] Replacing unreadable embedded sessions with an empty list:', error);
+      return emptyPayload;
+    }
+  }
+
+  anonymizePatientInInvoiceSessions(patientId: number): void {
+    this.anonymizeEmbeddedSessionRows('invoices', patientId);
   }
 
   anonymizePatientInQuoteSessions(patientId: number): void {
-    const rows = this.getDb()
-      .prepare('SELECT id, sessions FROM quotes WHERE patient_id = ?')
-      .all(patientId) as { id: number; sessions: string }[];
-    if (rows.length === 0) return;
-
-    const updateStmt = this.getDb().prepare('UPDATE quotes SET sessions=? WHERE id=?');
-    for (const row of rows) {
-      try {
-        const parsed = this.decryptEmbeddedSessions(JSON.parse(row.sessions) as BillingSession[]);
-        if (!Array.isArray(parsed)) continue;
-
-        const anonymizedSessions: BillingSession[] = parsed.map(s => {
-          const anonymizedSession: BillingSession = {
-            ...s,
-            // Neutralize patient identifiers and sensitive session notes.
-            patientId: 0,
-            notes: undefined,
-          };
-
-          // Defensive cleanup: older/invalid data may include patient-like fields
-          // inside embedded sessions JSON. Remove them to avoid re-identification.
-          const record = anonymizedSession as unknown as Record<string, unknown>;
-          delete record.notes;
-
-          const embeddedPatientLikeKeys: readonly string[] = [
-            'patientId',
-            'patient_id',
-            'patientName',
-            'firstName',
-            'lastName',
-            'dateOfBirth',
-            'date_of_birth',
-            'address',
-            'city',
-            'postalCode',
-            'postal_code',
-            'phone',
-            'email',
-            'socialSecurityNumber',
-            'social_security_number',
-            'doctolibId',
-            'doctolib_id',
-          ];
-          for (const key of embeddedPatientLikeKeys) {
-            if (key in record) delete record[key];
-          }
-
-          // Ensure the BillingSession shape remains compatible for downstream consumers.
-          record.patientId = 0;
-          return anonymizedSession;
-        });
-
-        updateStmt.run(JSON.stringify(this.encryptEmbeddedSessions(anonymizedSessions)), row.id);
-      } catch (error) {
-        console.error(`[GDPR] Failed to anonymize quote sessions for quote ${row.id}:`, error);
-      }
-    }
-    this.invalidateCaches();
+    this.anonymizeEmbeddedSessionRows('quotes', patientId);
   }
 
   getExpiredPatientIds(retentionMonths: number): number[] {
@@ -2561,9 +2540,15 @@ class DatabaseManager implements PersistencePort {
       unknown
     >[];
     for (const inv of invoices) {
-      const sessions = this.decryptEmbeddedSessions(
-        JSON.parse(inv.sessions as string) as BillingSession[]
-      );
+      let sessions: BillingSession[];
+      try {
+        sessions = this.decryptEmbeddedSessions(
+          JSON.parse(inv.sessions as string) as BillingSession[]
+        );
+      } catch (error) {
+        console.error(`[persistence] Skipping unreadable invoice ${String(inv.id)}`, error);
+        continue;
+      }
       if (!sessions.some(s => s.id === sessionId)) continue;
       const updatedSessions = sessions.map(s => {
         if (s.id === sessionId) {
@@ -2894,7 +2879,11 @@ class DatabaseManager implements PersistencePort {
     const rows = this.getDb()
       .prepare('SELECT * FROM invoices ORDER BY created_at DESC')
       .all() as Record<string, unknown>[];
-    this.cachedSortedInvoices = rows.map(r => this.rowToInvoice(r));
+    this.cachedSortedInvoices = this.readRowsSkippingCorrupt(
+      rows,
+      row => this.rowToInvoice(row),
+      'invoice'
+    );
     return this.cachedSortedInvoices;
   }
 
@@ -2937,13 +2926,16 @@ class DatabaseManager implements PersistencePort {
           `SELECT * FROM invoices WHERE ${whereSql} ORDER BY datetime(created_at) DESC LIMIT ? OFFSET ?`
         )
         .all(...values, pageSize, offset) as Record<string, unknown>[];
-      return { invoices: rows.map(r => this.rowToInvoice(r)), totalCount };
+      return {
+        invoices: this.readRowsSkippingCorrupt(rows, row => this.rowToInvoice(row), 'invoice'),
+        totalCount,
+      };
     }
 
     const rows = this.getDb()
       .prepare(`SELECT * FROM invoices WHERE ${whereSql} ORDER BY datetime(created_at) DESC`)
       .all(...values) as Record<string, unknown>[];
-    const decrypted = rows.map(r => this.rowToInvoice(r));
+    const decrypted = this.readRowsSkippingCorrupt(rows, row => this.rowToInvoice(row), 'invoice');
     const filtered = decrypted.filter(inv => {
       const displayName = (inv.patientName || inv.manualRecipient?.name || '').toLowerCase();
       return displayName.includes(nameQ);
@@ -3106,7 +3098,11 @@ class DatabaseManager implements PersistencePort {
     const rows = this.getDb()
       .prepare('SELECT * FROM quotes ORDER BY created_at DESC')
       .all() as Record<string, unknown>[];
-    this.cachedSortedQuotes = rows.map(r => this.rowToQuote(r));
+    this.cachedSortedQuotes = this.readRowsSkippingCorrupt(
+      rows,
+      row => this.rowToQuote(row),
+      'quote'
+    );
     return this.cachedSortedQuotes;
   }
 
@@ -3150,7 +3146,7 @@ class DatabaseManager implements PersistencePort {
           `SELECT * FROM quotes WHERE ${whereSql} ORDER BY datetime(created_at) DESC LIMIT ? OFFSET ?`
         )
         .all(...values, pageSize, offset) as Record<string, unknown>[];
-      const quotes = rows.map(r => this.rowToQuote(r));
+      const quotes = this.readRowsSkippingCorrupt(rows, row => this.rowToQuote(row), 'quote');
       const patientNames = Array.from(
         new Set(
           quotes
@@ -3166,7 +3162,7 @@ class DatabaseManager implements PersistencePort {
     const rows = this.getDb()
       .prepare(`SELECT * FROM quotes WHERE ${whereSql} ORDER BY datetime(created_at) DESC`)
       .all(...values) as Record<string, unknown>[];
-    const decrypted = rows.map(r => this.rowToQuote(r));
+    const decrypted = this.readRowsSkippingCorrupt(rows, row => this.rowToQuote(row), 'quote');
     const filtered = decrypted.filter(quote => {
       const displayName = (quote.patientName || quote.manualRecipient?.name || '').toLowerCase();
       return displayName.includes(nameQ);
@@ -3643,12 +3639,18 @@ class DatabaseManager implements PersistencePort {
       const sqlCipherKey = deriveSqlCipherKey();
       if (sqlCipherKey) {
         try {
-          // PRAGMA rekey encrypts an unencrypted database in-place
-          db.pragma(`rekey=${sqlCipherKey}`);
+          db.pragma('wal_checkpoint(TRUNCATE)');
+          db.pragma('journal_mode = DELETE');
+          db.pragma(sqlCipherKeyPragma('rekey', sqlCipherKey));
           this.isSqlCipherActive = true;
+          db.pragma('journal_mode = WAL');
         } catch (rekeyError) {
           console.error('Failed to apply SQLCipher encryption:', rekeyError);
-          // Non-fatal: field-level encryption is still active
+          try {
+            db.pragma('journal_mode = WAL');
+          } catch (restoreError) {
+            console.error('Failed to restore WAL after SQLCipher rekey:', restoreError);
+          }
         }
       }
     }
