@@ -2,7 +2,7 @@
  * Main Electron process entry point
  */
 
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog } from 'electron';
 import started from 'electron-squirrel-startup';
 
 import {
@@ -130,6 +130,9 @@ async function initializeApp(): Promise<void> {
           }
         } catch (error) {
           logger.error('Failed to initialize database', error);
+          const message = error instanceof Error ? error.message : 'Unknown database error';
+          dialog.showErrorBox('Database', message);
+          app.quit();
         }
       });
     }
@@ -146,17 +149,30 @@ app.whenReady().then(() => {
   initializeApp();
 });
 
+let isDatabaseClosedForQuit = false;
+
 // Quit when all windows are closed
-app.on('window-all-closed', async () => {
-  logger.info('All windows closed, closing database and quitting');
-  await persistence.close();
+app.on('window-all-closed', () => {
+  logger.info('All windows closed, quitting');
   app.quit();
 });
 
-// Handle window close event
-app.on('before-quit', async () => {
+// Close SQLite before the process exits. Electron does not await async listeners.
+app.on('before-quit', event => {
+  if (isDatabaseClosedForQuit) {
+    return;
+  }
+  event.preventDefault();
   logger.info('Application quitting, closing database');
-  await persistence.close();
+  void persistence
+    .close()
+    .catch(error => {
+      logger.error('Failed to close database', error);
+    })
+    .finally(() => {
+      isDatabaseClosedForQuit = true;
+      app.quit();
+    });
 });
 
 // On macOS, re-create window when dock icon is clicked (only if app is still running)
