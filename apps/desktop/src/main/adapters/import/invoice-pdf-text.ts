@@ -221,7 +221,7 @@ const readLiteral = (content: string, start: number): { text: string; end: numbe
   let depth = 0;
   let raw = '';
   for (let index = start; index < content.length; index += 1) {
-    const char = content[index] ?? '';
+    const char = content.charAt(index);
     if (char === '\\') {
       raw += char;
       const escaped = content[index + 1];
@@ -246,9 +246,7 @@ const readLiteral = (content: string, start: number): { text: string; end: numbe
       raw += char;
       continue;
     }
-    if (depth > 0) {
-      raw += char;
-    }
+    raw += char;
   }
   return undefined;
 };
@@ -256,15 +254,12 @@ const readLiteral = (content: string, start: number): { text: string; end: numbe
 const decodePdfLiteral = (source: string): string => {
   let result = '';
   for (let index = 0; index < source.length; index += 1) {
-    const char = source[index];
+    const char = source.charAt(index);
     if (char !== '\\') {
-      result += char ?? '';
+      result += char;
       continue;
     }
-    const next = source[index + 1];
-    if (next === undefined) {
-      break;
-    }
+    const next = source.charAt(index + 1);
     const simple: Readonly<Record<string, string>> = {
       n: '\n',
       r: '\r',

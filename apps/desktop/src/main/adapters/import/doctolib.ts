@@ -735,13 +735,10 @@ export function detectCSVType(csvContent: string): CSVTypeDetectionResult {
 
   if (patientScore > appointmentScore) {
     const scoreDiff = patientScore - appointmentScore;
-    const confidence: 'high' | 'medium' | 'low' =
-      scoreDiff >= 3 ? 'high' : scoreDiff >= 1 ? 'medium' : 'low';
+    const confidence: 'high' | 'medium' = scoreDiff >= 3 ? 'high' : 'medium';
 
     reasons.push(`${patientScore} colonne(s) spécifique(s) aux patients détectée(s)`);
-    if (matchedPatientColumns.length > 0) {
-      reasons.push(`Colonnes patients: ${matchedPatientColumns.join(', ')}`);
-    }
+    reasons.push(`Colonnes patients: ${matchedPatientColumns.join(', ')}`);
     if (appointmentScore > 0) {
       reasons.push(`Attention: ${appointmentScore} colonne(s) de rendez-vous aussi présente(s)`);
     }
@@ -756,13 +753,10 @@ export function detectCSVType(csvContent: string): CSVTypeDetectionResult {
 
   if (appointmentScore > patientScore) {
     const scoreDiff = appointmentScore - patientScore;
-    const confidence: 'high' | 'medium' | 'low' =
-      scoreDiff >= 3 ? 'high' : scoreDiff >= 1 ? 'medium' : 'low';
+    const confidence: 'high' | 'medium' = scoreDiff >= 3 ? 'high' : 'medium';
 
     reasons.push(`${appointmentScore} colonne(s) spécifique(s) aux rendez-vous détectée(s)`);
-    if (matchedAppointmentColumns.length > 0) {
-      reasons.push(`Colonnes RDV: ${matchedAppointmentColumns.join(', ')}`);
-    }
+    reasons.push(`Colonnes RDV: ${matchedAppointmentColumns.join(', ')}`);
     if (patientScore > 0) {
       reasons.push(`Attention: ${patientScore} colonne(s) de patients aussi présente(s)`);
     }
@@ -830,12 +824,6 @@ export function validateCSVType(
       message: `ERREUR: Vous essayez d'importer un fichier de ${typeLabels[detection.type]} comme fichier de ${typeLabels[expectedType]}. Veuillez vérifier que vous avez sélectionné le bon fichier.`,
       warnings: detection.reasons,
     };
-  }
-
-  if (detection.confidence === 'low') {
-    warnings.push(
-      'Confiance faible dans la détection du type de fichier. Veuillez vérifier les données.'
-    );
   }
 
   return {

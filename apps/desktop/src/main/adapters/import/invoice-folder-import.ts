@@ -200,8 +200,8 @@ const toCreation = (
     createdAt: `${invoiceDate}T12:00:00.000Z`,
     totalAmount,
     totalDuration: sessions.reduce((sum, session) => sum + session.duration, 0),
-    ...(dates[0] ? { periodStart: dates[0] } : {}),
-    ...(dates[dates.length - 1] ? { periodEnd: dates[dates.length - 1] } : {}),
+    periodStart: dates[0] as string,
+    periodEnd: dates[dates.length - 1] as string,
     sessions,
   };
 };
@@ -349,10 +349,9 @@ const parseAmount = (raw: string): number | undefined => {
 };
 
 const parseLongDate = (raw: string): string | undefined => {
-  const match = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(foldAccents(raw).trim());
-  if (!match) {
-    return undefined;
-  }
+  const match = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(
+    foldAccents(raw).trim()
+  ) as RegExpExecArray;
   const month = MONTHS[match[2].toLowerCase()];
   if (!month) {
     return undefined;
@@ -366,13 +365,10 @@ const parseLongDate = (raw: string): string | undefined => {
 };
 
 const isIsoDate = (value: string): boolean => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    return false;
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const [yearText, monthText, dayText] = value.split('-');
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
