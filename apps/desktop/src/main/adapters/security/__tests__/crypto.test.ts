@@ -3,6 +3,8 @@ import {
   createMasterKey,
   decryptOptionalText,
   decryptText,
+  encryptDeterministicText,
+  encryptOptionalDeterministicText,
   encryptOptionalText,
   encryptText,
   isEncryptedValue,
@@ -43,5 +45,56 @@ describe('security crypto', () => {
 
   it('throws if trying to encrypt while locked', () => {
     expect(() => encryptText('x')).toThrow('Master key is not loaded');
+  });
+
+  it('returns values that are already encrypted', () => {
+    expect(encryptText('enc:v1:already')).toBe('enc:v1:already');
+    expect(encryptDeterministicText('encd:v1:already')).toBe('encd:v1:already');
+    expect(isEncryptedValue('plain-value')).toBe(false);
+    expect(isEncryptedValue('encd:v1:token')).toBe(true);
+  });
+
+  it('throws when decrypting an encrypted value while locked', () => {
+    setMasterKey(createMasterKey());
+    const encrypted = encryptText('secret');
+    clearMasterKey();
+    expect(() => decryptText(encrypted)).toThrow('Master key is not loaded');
+  });
+
+  it('rejects encrypted payloads that are missing segments', () => {
+    setMasterKey(createMasterKey());
+    expect(() => decryptText('enc:v1:only-one')).toThrow('Invalid encrypted payload format');
+    expect(() => decryptText('enc:v1:iv-part:cipher-part')).toThrow(
+      'Invalid encrypted payload format'
+    );
+    expect(() => decryptText('enc:v1::cipher-part:tag-part')).toThrow(
+      'Invalid encrypted payload format'
+    );
+  });
+
+  it('encrypts and decrypts deterministic text', () => {
+    setMasterKey(createMasterKey());
+    const plaintext = 'patient-email@example.com';
+    const first = encryptDeterministicText(plaintext);
+    const second = encryptDeterministicText(plaintext);
+    expect(first).toBe(second);
+    expect(first.startsWith('encd:v1:')).toBe(true);
+    expect(decryptText(first)).toBe(plaintext);
+    expect(encryptDeterministicText(first)).toBe(first);
+  });
+
+  it('throws when deterministic encryption runs while locked', () => {
+    expect(() => encryptDeterministicText('plain')).toThrow('Master key is not loaded');
+  });
+
+  it('encrypts optional values and decrypts them', () => {
+    setMasterKey(createMasterKey());
+    expect(encryptOptionalDeterministicText(undefined)).toBeNull();
+    expect(encryptOptionalDeterministicText(null)).toBeNull();
+    const deterministic = encryptOptionalDeterministicText('stable');
+    expect(deterministic).not.toBeNull();
+    expect(decryptOptionalText(deterministic ?? undefined)).toBe('stable');
+    const optional = encryptOptionalText('hello');
+    expect(decryptOptionalText(optional ?? undefined)).toBe('hello');
   });
 });
