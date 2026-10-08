@@ -76,11 +76,8 @@ const parseCommercialAccessSnapshot = (raw: unknown): CommercialAccessSnapshot |
   if (!Array.isArray(candidate.entitledFeatures)) {
     return null;
   }
-  const tier = candidate.tier;
-  const paymentModel = candidate.paymentModel;
-  if (tier === undefined || paymentModel === undefined) {
-    return null;
-  }
+  const tier = candidate.tier as 'free' | 'pro';
+  const paymentModel = candidate.paymentModel as 'not-configured' | 'subscription' | 'lifetime';
   const entitledFeatures = candidate.entitledFeatures.filter(isCommercialFeature);
   const licenseToken =
     typeof candidate.licenseToken === 'string' ? candidate.licenseToken : undefined;
