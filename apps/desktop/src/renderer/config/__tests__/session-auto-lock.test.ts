@@ -49,4 +49,24 @@ describe('session-auto-lock', () => {
     expect(readSessionIdleLockMinutes()).toBe(0);
     expect(store[SESSION_IDLE_LOCK_MINUTES_KEY]).toBeUndefined();
   });
+
+  it('keeps a stored zero and dispatches a change event when window exists', () => {
+    store[SESSION_IDLE_LOCK_MINUTES_KEY] = '0';
+    expect(readSessionIdleLockMinutes()).toBe(0);
+    const dispatchEvent = jest.fn();
+    const previousWindow = global.window;
+    global.window = { dispatchEvent } as unknown as Window & typeof globalThis;
+    try {
+      writeSessionIdleLockMinutes(30);
+      expect(dispatchEvent).toHaveBeenCalledTimes(1);
+      const event = dispatchEvent.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.type).toBe('session-auto-lock-pref-changed');
+    } finally {
+      if (previousWindow === undefined) {
+        Reflect.deleteProperty(global, 'window');
+      } else {
+        global.window = previousWindow;
+      }
+    }
+  });
 });
