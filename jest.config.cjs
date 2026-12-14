@@ -10,6 +10,9 @@ module.exports = {
   ],
   testMatch: ['**/__tests__/**/*.test.ts'],
   moduleNameMapper: {
+    // Mobile Expo alias. Desktop renderer tests that need `@/` should use
+    // relative imports (or a dedicated Jest project) — `@/` alone cannot map
+    // both trees without collisions under application-client/i18n.
     '^@/(.*)$': '<rootDir>/packages/mobile/src/$1',
   },
   transform: {

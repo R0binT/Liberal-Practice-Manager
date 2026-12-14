@@ -1,15 +1,11 @@
 import type { EmailTemplates } from '../../../shared/types/email';
 import { getResolvedEmailTemplate, replaceTemplateVars, splitFullName } from '../emailTemplates';
 
-jest.mock(
-  '@/application-client/email-client',
-  () => ({
-    getEmailTemplates: jest.fn(),
-  }),
-  { virtual: true }
-);
+jest.mock('../../application-client/email-client', () => ({
+  getEmailTemplates: jest.fn(),
+}));
 
-const { getEmailTemplates } = jest.requireMock('@/application-client/email-client') as {
+const { getEmailTemplates } = jest.requireMock('../../application-client/email-client') as {
   getEmailTemplates: jest.MockedFunction<() => Promise<EmailTemplates>>;
 };
 

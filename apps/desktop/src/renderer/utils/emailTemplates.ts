@@ -1,4 +1,4 @@
-import { getEmailTemplates } from '@/application-client/email-client';
+import { getEmailTemplates } from '../application-client/email-client';
 
 /**
  * Utility to apply email template variables.
