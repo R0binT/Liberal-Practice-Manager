@@ -13,8 +13,8 @@
     "@practice-manager/application": "*",
     "@practice-manager/shared": "*",
     "@react-native-async-storage/async-storage": "1.23.1",
-    "@react-navigation/native": "^7.0.14",
-    "date-fns": "^4.1.0",
+    "@react-navigation/native": "^7.5.3",
+    "date-fns": "^4.4.0",
     "expo": "~52.0.0",
     "expo-constants": "~17.0.8",
     "expo-document-picker": "~13.0.3",
@@ -25,9 +25,9 @@
     "expo-sqlite": "~15.1.4",
     "expo-status-bar": "~2.0.0",
     "react": "18.3.1",
-    "react-native": "0.76.9",
+    "react-native": "0.89.0",
     "react-native-safe-area-context": "4.12.0",
-    "react-native-screens": "~4.4.0"
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.0",

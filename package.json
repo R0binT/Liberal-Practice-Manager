@@ -95,20 +95,20 @@
     "better-sqlite3-multiple-ciphers": "^12.9.0",
     "clsx": "^2.1.1",
     "cropperjs": "^1.6.2",
-    "date-fns": "^4.1.0",
+    "date-fns": "^4.4.0",
     "electron-squirrel-startup": "^1.0.1",
     "exceljs": "^4.4.0",
     "i18next": "^25.7.3",
     "keytar": "^7.9.0",
     "nodemailer": "^8.0.1",
-    "pdfkit": "^0.15.0",
+    "pdfkit": "^0.21.0",
     "react": "^18.3.1",
     "react-cropper": "^2.3.3",
-    "react-datepicker": "^9.0.0",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^18.3.1",
     "react-i18next": "^16.5.0",
     "react-router-dom": "^6.30.3",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.7.3"
   },
   "overrides": {
     "tar": ">=7.5.7"
