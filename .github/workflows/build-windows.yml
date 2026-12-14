@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # windows-2022 ships VS 2022; windows-latest currently has VS 18 which
+    # @electron/node-gyp does not recognize yet (better-sqlite3 rebuild fails).
+    runs-on: windows-2022
     
     steps:
       - name: Checkout code
@@ -23,8 +25,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 'lts/*'
-          check-latest: true
+          # Pin Node 20: Electron native rebuilds are validated against this LTS,
+          # not the floating Node 26 "lts/*" that setup-node may select.
+          node-version: '20'
+          check-latest: false
       
       - name: Install dependencies
         run: npm install
@@ -48,7 +52,7 @@ jobs:
       - name: Setup WiX Toolset
         shell: pwsh
         run: |
-          # windows-latest has WiX v3.11 pre-installed; add to PATH for maker-wix
+          # windows-2022 has WiX v3.11 pre-installed; add to PATH for maker-wix
           $wixPaths = @(
             "C:\Program Files (x86)\WiX Toolset v3.11\bin",
             "C:\Program Files (x86)\WiX Toolset v3.14\bin",
