@@ -1,4 +1,5 @@
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
+import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
 import BackupOutlinedIcon from '@mui/icons-material/BackupOutlined';
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
@@ -61,6 +62,8 @@ const getViewIcon = (view: ViewName): NavIconComponent => {
       return AccountCircleOutlinedIcon;
     case ViewName.EMAIL_CONFIG:
       return EmailOutlinedIcon;
+    case ViewName.REMINDERS:
+      return AlarmOutlinedIcon;
     case ViewName.SETTINGS:
       return SettingsOutlinedIcon;
     case ViewName.SECURITY:
@@ -98,6 +101,7 @@ const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) =>
         views: [
           ViewName.PRACTITIONER,
           ViewName.EMAIL_CONFIG,
+          ViewName.REMINDERS,
           ViewName.SETTINGS,
           ViewName.SECURITY,
           ViewName.BACKUP_RESTORE,
@@ -131,6 +135,8 @@ const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) =>
         return t('navigation.profile');
       case ViewName.EMAIL_CONFIG:
         return t('navigation.emailConfig', { defaultValue: 'Email Configuration' });
+      case ViewName.REMINDERS:
+        return t('navigation.reminders');
       case ViewName.SETTINGS:
         return t('navigation.settings');
       case ViewName.SECURITY:

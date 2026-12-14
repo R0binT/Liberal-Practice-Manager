@@ -229,6 +229,7 @@ export const AuthenticatedLayout: React.FC = () => {
     (view: ViewName) => {
       if (!canAccessView(commercialAccess, view)) {
         showInfo(t('commercialAccess.upgradeCtaDescription'));
+        navigate(APP_ROUTES.settings);
         return;
       }
       navigate(pathForView(view));

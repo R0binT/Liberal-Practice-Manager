@@ -122,9 +122,11 @@
     "emptyHint": "Importez une sauvegarde ou attendez la synchronisation ; les PDF sont ouverts depuis le stockage local.",
     "openA11y": "Ouvrir la facture {{id}}",
     "detailFallbackTitle": "Détail facture",
-    "invoiceHash": "Facture #{{id}}"
+    "invoiceHash": "Facture #{{id}}",
+    "readOnlyNotice": "Lecture seule sur mobile : créez ou modifiez les factures sur le bureau, puis importez une sauvegarde JSON."
   },
   "quotes": {
+    "readOnlyNotice": "Lecture seule sur mobile : créez ou modifiez les devis sur le bureau, puis importez une sauvegarde JSON.",
     "searchPlaceholder": "Rechercher (patient, destinataire…)",
     "searchA11y": "Recherche devis",
     "emptyTitle": "Aucun devis",
@@ -181,7 +183,23 @@
     "paragraph2": "Sur mobile : les données sont stockées dans l’espace applicatif ; l’ouverture s’appuie sur Face ID, empreinte ou code appareil.",
     "bullet1": "Utilisez « Verrouiller » dans le menu latéral pour exiger une nouvelle authentification.",
     "bullet2": "Ne partagez pas votre téléphone déverrouillé pendant une consultation.",
-    "bullet3": "Pour une conformité renforcée (audit, politiques de mot de passe), gardez le poste bureau comme référence."
+    "bullet3": "Pour une conformité renforcée (audit, politiques de mot de passe), gardez le poste bureau comme référence.",
+    "plaintextDbWarning": "Attention : la base SQLite mobile n’est pas chiffrée. Noms, notes cliniques et facturation sont stockés en clair sur cet appareil si quelqu’un accède aux données de l’application.",
+    "bulletPlaintext": "Considérez le téléphone comme un dossier patient papier : verrouillez l’appareil et évitez les appareils partagés ou rootés en production.",
+    "footnoteTitle": "État du chiffrement",
+    "footnoteText": "SQLCipher / chiffrement des champs est prévu ; la phrase secrète optionnelle ci-dessous est un verrou d’écran provisoire et ne protège pas le fichier de base.",
+    "passphraseSectionTitle": "Phrase secrète optionnelle (provisoire)",
+    "passphraseSectionHint": "Demandée après la biométrie. Ne chiffre pas SQLite — à configurer sur un appareil de confiance uniquement.",
+    "passphrasePlaceholder": "Nouvelle phrase secrète",
+    "passphraseA11y": "Phrase secrète optionnelle",
+    "passphraseSave": "Enregistrer",
+    "passphraseSaveA11y": "Enregistrer la phrase secrète",
+    "passphraseClear": "Supprimer",
+    "passphraseClearA11y": "Supprimer la phrase secrète",
+    "passphraseSavedTitle": "Phrase enregistrée",
+    "passphraseSavedBody": "Elle sera demandée après la biométrie jusqu’à suppression.",
+    "passphraseClearTitle": "Supprimer la phrase ?",
+    "passphraseClearBody": "Le déverrouillage reposera uniquement sur la biométrie ou le code appareil."
   },
   "emailConfig": {
     "title": "Configuration e-mail",

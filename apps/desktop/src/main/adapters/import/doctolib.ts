@@ -518,19 +518,27 @@ export function importAppointmentsFromCSV(
       }
     }
 
-    // "Absent excusé" and "Absent non excusé" mean the patient did not attend.
-    // A cancelled appointment is a different Doctolib status and is usually absent from the file.
+    // "Absent…" means the patient did not attend. A postponed row is the slot
+    // that did not take place. A cancellation is a different status and is
+    // often missing from the file entirely.
     const status = statusCol ? (row[statusCol] || '').trim().toLowerCase() : '';
     const isNoShow =
-      status.includes('absent excusé') ||
-      status.includes('absent non excusé') ||
-      status.includes('absent excuse') ||
-      status.includes('absent non excuse');
+      status.includes('absent') ||
+      status.includes('non honor') ||
+      status.includes('non-honor') ||
+      status.includes('no-show') ||
+      status.includes('no show') ||
+      status.includes('noshow');
+    const isPostponed =
+      !isNoShow &&
+      ['déplac', 'deplac', 'décal', 'decal', 'reporté', 'reporte'].some(postponedStatus =>
+        status.includes(postponedStatus)
+      );
     const isCancelled =
       !isNoShow &&
-      ['annulé', 'annule', 'cancelled', 'canceled'].some(cancelledStatus =>
-        status.includes(cancelledStatus)
-      );
+      (isPostponed ||
+        status.includes('annul') ||
+        ['cancelled', 'canceled'].some(cancelledStatus => status.includes(cancelledStatus)));
     const isUnpaid = isNoShow || isCancelled;
 
     const appointment: Omit<BillingSession, 'id' | 'createdAt'> = {

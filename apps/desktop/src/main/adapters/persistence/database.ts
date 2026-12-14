@@ -15,6 +15,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   isSessionCountedInRevenue,
+  normalizeSessionPayment,
   withCancelledSessionUnpaid,
   type BillingSession,
   type BillingSessionListPageResult,
@@ -702,7 +703,8 @@ class DatabaseManager implements PersistencePort {
   }
 
   private upsertBillingSessionById(session: BillingSession): BillingSession {
-    const row = this.sessionToRow(session);
+    const normalized = normalizeSessionPayment(session);
+    const row = this.sessionToRow(normalized);
     this.getDb()
       .prepare(
         `INSERT INTO billing_sessions (id, patient_id, date, duration, price, quantity, notes, payment_status, payment_method, paid_at, cancelled, no_show, doctolib_appointment_id, import_keep, created_at)
@@ -724,7 +726,7 @@ class DatabaseManager implements PersistencePort {
            created_at=excluded.created_at`
       )
       .run(
-        session.id,
+        normalized.id,
         row.patient_id,
         row.date,
         row.duration,
@@ -740,7 +742,7 @@ class DatabaseManager implements PersistencePort {
         row.import_keep,
         row.created_at
       );
-    return session;
+    return normalized;
   }
 
   private upsertInvoiceById(invoice: Invoice): Invoice {
@@ -2346,11 +2348,8 @@ class DatabaseManager implements PersistencePort {
     const patientNameQuery = params.patientNameQuery.trim().toLowerCase();
     const monthFilterKey = params.monthFilterKey.trim();
 
-    const whereParts: string[] = [
-      's.cancelled != 1',
-      "(COALESCE(s.no_show, 0) != 1 OR COALESCE(s.payment_status, '') = ?)",
-    ];
-    const values: unknown[] = [PaymentStatus.PAID];
+    const whereParts: string[] = ['COALESCE(s.cancelled, 0) != 1', 'COALESCE(s.no_show, 0) != 1'];
+    const values: unknown[] = [];
     if (monthFilterKey.length > 0) {
       whereParts.push("strftime('%Y-%m', s.date) = ?");
       values.push(monthFilterKey);
@@ -2494,12 +2493,15 @@ class DatabaseManager implements PersistencePort {
       .get(id) as Record<string, unknown> | undefined;
     if (!existingRow) throw new Error(`Billing session with id ${id} not found`);
     const existing = this.rowToSession(existingRow);
-    const updated: BillingSession = withCancelledSessionUnpaid({
-      ...existing,
-      ...session,
-      id: existing.id,
-      createdAt: existing.createdAt,
-    });
+    const updated: BillingSession = normalizeSessionPayment(
+      {
+        ...existing,
+        ...session,
+        id: existing.id,
+        createdAt: existing.createdAt,
+      },
+      existing.date
+    );
     const updatedAt = new Date().toISOString();
     const row = this.sessionToRow(updated);
     this.getDb()

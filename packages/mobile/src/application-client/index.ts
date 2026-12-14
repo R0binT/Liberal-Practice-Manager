@@ -23,6 +23,12 @@ export {
 } from './patients-gateway';
 export { getQuoteById, listQuotesPage } from './quotes-gateway';
 export {
+  getMobileSyncStatus,
+  isMobileBackendSyncFeatureEnabled,
+  runMobileSyncHandshake,
+  saveMobileSyncConfig,
+} from './sync-gateway';
+export {
   getBillingUseCases,
   getDataBackupUseCases,
   getInvoiceUseCases,

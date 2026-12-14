@@ -3,6 +3,21 @@
     "ok": "OK"
   },
   "mobile": {
+    "unlock": {
+      "appTitle": "Liberal practice manager",
+      "biometricSubtitle": "Confirm with Face ID, fingerprint, or device passcode",
+      "biometricPrompt": "Unlock",
+      "devicePasscode": "Device passcode",
+      "retry": "Try again",
+      "retryA11y": "Try unlock again",
+      "passphraseTitle": "App passphrase",
+      "passphraseSubtitle": "Extra step only — it does not encrypt the local database.",
+      "passphrasePlaceholder": "Passphrase",
+      "passphraseA11y": "App passphrase",
+      "passphraseSubmit": "Continue",
+      "passphraseSubmitA11y": "Continue with passphrase",
+      "passphraseMismatch": "Incorrect passphrase."
+    },
     "gate": {
       "welcome": "Welcome",
       "title": "Private practice",
@@ -32,6 +47,8 @@
       "heroKicker": "Application",
       "versionPrefix": "Version",
       "languageHint": "Language applies across the mobile app: lock screen, drawer, main screens, and alerts.",
+      "localDbSecurityTitle": "Local data is not encrypted",
+      "localDbSecurityBody": "Patient and billing data on this device are stored in plaintext SQLite in the app sandbox (ADR 0007). Use device lock, the optional passphrase in Security, and the desktop encrypted vault for sensitive workflows.",
       "sectionLicense": "License",
       "currentOffer": "Current plan:",
       "tierFree": "Free",

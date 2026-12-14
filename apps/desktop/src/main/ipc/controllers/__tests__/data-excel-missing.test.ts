@@ -22,6 +22,7 @@ jest.mock('exceljs', () => ({
 
 jest.mock('../../../adapters/security', () => ({
   ensureUnlocked: jest.fn(),
+  ensureEntitled: jest.fn(),
 }));
 
 jest.mock('../../../composition/data-backup-use-cases-instance', () => ({

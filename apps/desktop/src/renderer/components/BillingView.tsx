@@ -447,9 +447,7 @@ const BillingView: React.FC = () => {
 
   const filteredAppointments = React.useMemo((): BillingSession[] => {
     return allAppointments.filter(
-      appointment =>
-        appointment.cancelled !== true &&
-        (appointment.noShow !== true || appointment.paymentStatus === PaymentStatus.PAID)
+      appointment => appointment.cancelled !== true && appointment.noShow !== true
     );
   }, [allAppointments]);
 
@@ -1151,6 +1149,7 @@ const BillingView: React.FC = () => {
                                 <Badge variant="unpaid">{t('appointments.noShow')}</Badge>
                               )}
                               {!appointment.cancelled &&
+                                appointment.noShow !== true &&
                                 appointment.paymentStatus === PaymentStatus.PAID && (
                                   <Badge variant="paid">{t('invoices.paid')}</Badge>
                                 )}

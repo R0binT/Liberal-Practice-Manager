@@ -115,6 +115,7 @@
     "noSessions": "No sessions."
   },
   "invoiceHistory": {
+    "readOnlyNotice": "Read-only on mobile: create or edit invoices on desktop, then import a JSON backup.",
     "intro": "Same list as on desktop: search by patient or recipient, then open the PDF stored on the device when available.",
     "searchPlaceholder": "Search (patient, recipient…)",
     "searchA11y": "Search invoice history",
@@ -125,6 +126,7 @@
     "invoiceHash": "Invoice #{{id}}"
   },
   "quotes": {
+    "readOnlyNotice": "Read-only on mobile: create or edit quotes on desktop, then import a JSON backup.",
     "searchPlaceholder": "Search (patient, recipient…)",
     "searchA11y": "Search quotes",
     "emptyTitle": "No quotes",
@@ -179,9 +181,25 @@
   "security": {
     "paragraph1": "On desktop: encrypted vault, app password, idle policy, access audit and optional biometric unlock depending on the platform.",
     "paragraph2": "On mobile: data lives in the app sandbox; unlock uses Face ID, fingerprint, or device passcode.",
+    "plaintextDbWarning": "Warning: the mobile SQLite database is not encrypted. Names, clinical notes, and billing details are stored in plaintext on this device if someone gains access to the app data.",
     "bullet1": "Use “Lock” in the side menu to require authentication again.",
     "bullet2": "Do not leave your unlocked phone unattended during a consultation.",
-    "bullet3": "For stronger compliance (audit, password policies), keep the desktop app as the reference."
+    "bullet3": "For stronger compliance (audit, password policies), keep the desktop app as the reference.",
+    "bulletPlaintext": "Treat the phone like a folder of patient files: lock the device and avoid shared or rooted devices for production use.",
+    "footnoteTitle": "Encryption status",
+    "footnoteText": "SQLCipher / field encryption is planned; the optional passphrase below is an interim screen lock only and does not protect the database file.",
+    "passphraseSectionTitle": "Optional app passphrase (interim)",
+    "passphraseSectionHint": "Shown after biometrics. Does not encrypt SQLite — configure on a trusted device only.",
+    "passphrasePlaceholder": "New passphrase",
+    "passphraseA11y": "Optional app passphrase",
+    "passphraseSave": "Save passphrase",
+    "passphraseSaveA11y": "Save optional passphrase",
+    "passphraseClear": "Remove passphrase",
+    "passphraseClearA11y": "Remove optional passphrase",
+    "passphraseSavedTitle": "Passphrase saved",
+    "passphraseSavedBody": "You will be asked for it after biometrics until you remove it.",
+    "passphraseClearTitle": "Remove passphrase?",
+    "passphraseClearBody": "Unlock will rely on biometrics or device passcode only."
   },
   "emailConfig": {
     "title": "Email configuration",

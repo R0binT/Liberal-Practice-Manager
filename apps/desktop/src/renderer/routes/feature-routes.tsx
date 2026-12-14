@@ -21,6 +21,7 @@ const MonthlyRevenueView = lazyView(() => import('@/components/MonthlyRevenueVie
 const SettingsView = lazyView(() => import('@/components/SettingsView'));
 const SecurityView = lazyView(() => import('@/components/SecurityView'));
 const BackupRestoreView = lazyView(() => import('@/components/BackupRestoreView'));
+const RemindersView = lazyView(() => import('@/components/RemindersView'));
 const GdprView = lazyView(() => import('@/components/GdprView'));
 
 const RouteSuspense: React.FC<{ readonly children: React.ReactNode }> = ({ children }) => {
@@ -122,6 +123,12 @@ export const PractitionerRoute: React.FC = () => (
 export const EmailConfigRoute: React.FC = () => (
   <RouteSuspense>
     <EmailConfigView />
+  </RouteSuspense>
+);
+
+export const RemindersRoute: React.FC = () => (
+  <RouteSuspense>
+    <RemindersView />
   </RouteSuspense>
 );
 

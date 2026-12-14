@@ -18,7 +18,6 @@ import {
 import { deleteBillingSession } from '@/application-client/billing-client';
 import {
   chooseInvoiceFolder,
-  exportAppData,
   getInvoiceFolder,
   importAppData,
   importInvoiceFolder,
@@ -32,6 +31,7 @@ import {
 } from '@/application-client/doctolib-client';
 import { getSyncStatus, saveSyncConfig, triggerSync } from '@/application-client/sync-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
+import { SettingsDataBackupSection } from '@/components/settings/SettingsDataBackupSection';
 import {
   activateLicense,
   canAccessFeature,
@@ -452,18 +452,28 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     const pushedChanges = result.pushedChanges ?? 0;
     const pulledChanges = result.pulledChanges ?? 0;
     const remainingPending = result.remainingPending ?? 0;
-    if (remainingPending > 0) {
+    const unresolvedConflicts = result.unresolvedConflicts ?? 0;
+    if (remainingPending > 0 || unresolvedConflicts > 0) {
       return t('settings.sync.resultWithPendingWarning', {
         pushed: pushedChanges,
         pulled: pulledChanges,
         remaining: remainingPending,
+        conflicts: unresolvedConflicts,
       });
     }
     return t('settings.sync.resultSuccess', {
       pushed: pushedChanges,
       pulled: pulledChanges,
       remaining: remainingPending,
+      conflicts: unresolvedConflicts,
     });
+  };
+
+  const formatSyncStateLabel = (state: SyncStatus['state'] | undefined): string => {
+    if (state == null) {
+      return t('settings.sync.notAvailable');
+    }
+    return t(`settings.sync.stateValues.${state}`);
   };
 
   const handleRefreshSyncStatus = useCallback(async () => {
@@ -557,27 +567,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     }
   };
 
-  const handleExport = async () => {
-    try {
-      const result = await exportAppData();
-      if (result.cancelled) {
-        return;
-      }
-      if (result.success && result.path) {
-        showSuccess(t('settings.data.exportSuccess', { path: result.path }), result.path);
-      } else {
-        showError(
-          t('settings.data.exportError', {
-            error: result.error || t('settings.import.unknownError'),
-          })
-        );
-      }
-    } catch (error) {
-      console.error('Error exporting data:', error);
-      showError(t('settings.data.exportError', { error: t('settings.import.unknownError') }));
-    }
-  };
-
   const handleImportClick = () => {
     setShowImportConfirm(true);
   };
@@ -656,7 +645,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       }
       if (result.success) {
         showSuccess(t('settings.data.importSuccess'));
-        // Note: Data will be refreshed when user navigates to other views
+        onRefreshPatients?.();
       } else {
         showError(
           t('settings.data.importError', {
@@ -1475,6 +1464,26 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 <Box sx={layoutSx.settingsItem}>
                   <Box sx={layoutSx.settingsItemContent}>
                     <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.lastSuccessAt')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {formatSyncDateTime(syncStatus?.lastSuccessAt ?? null)}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.lastFailureAt')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {formatSyncDateTime(syncStatus?.lastFailureAt ?? null)}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
                       {t('settings.sync.pendingChanges')}
                     </Typography>
                     <Typography component="p" sx={layoutSx.settingsDescription}>
@@ -1485,10 +1494,30 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 <Box sx={layoutSx.settingsItem}>
                   <Box sx={layoutSx.settingsItemContent}>
                     <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.unresolvedConflicts')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.unresolvedConflicts ?? 0}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
+                      {t('settings.sync.protocolVersion')}
+                    </Typography>
+                    <Typography component="p" sx={layoutSx.settingsDescription}>
+                      {syncStatus?.negotiatedProtocolVersion ?? t('settings.sync.notAvailable')}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={layoutSx.settingsItem}>
+                  <Box sx={layoutSx.settingsItemContent}>
+                    <Typography component="span" sx={layoutSx.settingsLabel}>
                       {t('settings.sync.state')}
                     </Typography>
                     <Typography component="p" sx={layoutSx.settingsDescription}>
-                      {syncStatus?.state ?? t('settings.sync.notAvailable')}
+                      {formatSyncStateLabel(syncStatus?.state)}
                       {syncStatus?.errorMessage ? ` - ${syncStatus.errorMessage}` : ''}
                     </Typography>
                   </Box>
@@ -1617,34 +1646,15 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
               </Box>
             )}
 
-            {/* Data Export/Import Section */}
-            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
-              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-                {t('settings.data.title')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('settings.data.description')}
-              </Typography>
-              <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 2 }]}>
-                <Button type="button" variant="outlined" color="secondary" onClick={handleExport}>
-                  📥 {t('settings.data.export')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="secondary"
-                  onClick={handleImportClick}
-                >
-                  📤 {t('settings.data.import')}
-                </Button>
-              </Box>
+            <SettingsDataBackupSection
+              onImportClick={handleImportClick}
+              onImportSuccess={() => onRefreshPatients?.()}
+            />
 
+            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
               <Box
                 sx={{
-                  mt: 4,
                   pt: 2,
-                  borderTop: '1px solid',
-                  borderColor: 'divider',
                 }}
               >
                 <Typography component="h4" sx={{ mb: 1 }}>

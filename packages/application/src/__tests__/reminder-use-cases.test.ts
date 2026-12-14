@@ -9,12 +9,14 @@ describe('ReminderUseCases', () => {
     Pick<
       PersistencePort,
       | 'listReminderRules'
+      | 'createReminderRule'
       | 'listDueReminderTasks'
       | 'hasReminderDeliveryLogEntry'
       | 'recordReminderDeliveryLogEntry'
     >
   > => ({
     listReminderRules: jest.fn(),
+    createReminderRule: jest.fn(),
     listDueReminderTasks: jest.fn(),
     hasReminderDeliveryLogEntry: jest.fn(),
     recordReminderDeliveryLogEntry: jest.fn(),
@@ -202,5 +204,25 @@ describe('ReminderUseCases', () => {
         errorMessage: 'smtp down',
       })
     );
+  });
+
+  test('ensureDefaultReminderRules creates 24h and 2h rules when none exist', () => {
+    const persistenceMethods = buildPersistenceStub();
+    const audit = buildAuditStub();
+    const email = buildEmailStub();
+    const persistence = persistenceMethods as unknown as PersistencePort;
+  persistenceMethods.listReminderRules
+      .mockReturnValueOnce([])
+      .mockReturnValueOnce([
+        { id: 1, isEnabled: true, minutesBeforeAppointment: 1440, channel: ReminderChannel.EMAIL, templateKind: 'generic' },
+      ]);
+    persistenceMethods.createReminderRule.mockImplementation(input => ({
+      id: input.minutesBeforeAppointment === 1440 ? 1 : 2,
+      ...input,
+    }));
+    const useCases = new ReminderUseCases(persistence, audit, email);
+    const rules = useCases.ensureDefaultReminderRules();
+    expect(persistenceMethods.createReminderRule).toHaveBeenCalledTimes(2);
+    expect(rules).toHaveLength(1);
   });
 });

@@ -13,6 +13,7 @@ import {
 import {
   PaymentStatus,
   isSessionCountedInRevenue,
+  normalizeSessionPayment,
   withCancelledSessionUnpaid,
   type AuditLogEntry,
   type AuditLogFilters,
@@ -55,7 +56,12 @@ import {
 } from '@practice-manager/shared';
 import { openDatabaseSync, type SQLiteBindValue, type SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_NAME = 'practice-mobile.db';
+import {
+  MOBILE_DATABASE_FILENAME,
+  MOBILE_SUPPORTS_INVOICE_QUOTE_WRITES,
+  applySharedSchemaToMobileDatabase,
+} from './mobile-database-schema';
+import { parseYearCountersFromMetaValue, safeJsonParse } from './mobile-persistence-helpers';
 
 const emptyInvoicePage = (): InvoiceListPageResult => ({
   invoices: [],
@@ -151,6 +157,12 @@ const notImplemented = (feature: string): never => {
   throw new Error(`Mobile persistence: ${feature} is not implemented yet`);
 };
 
+const invoiceQuoteWriteNotSupported = (): never => {
+  throw new Error(
+    'Mobile: invoices and quotes are read-only on this device. Create or edit them in the desktop app, then import a JSON backup.'
+  );
+};
+
 /** Plain-text counterpart to desktop encrypted `[SUPPRIMÉ]` label (mobile DB is not field-encrypted). */
 const ANONYMIZED_PATIENT_NAME = '[SUPPRIMÉ]';
 
@@ -194,17 +206,6 @@ const anonymizeBillingSessionRecord = (session: BillingSession): BillingSession 
 /**
  * Strips patient-linked fields from embedded invoice/quote session JSON (desktop parity, no crypto).
  */
-const safeJsonParse = <T>(raw: string | null | undefined, fallback: T): T => {
-  if (raw == null || raw === '') {
-    return fallback;
-  }
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-};
-
 const parseSessionsColumn = (sessionsCell: unknown): BillingSession[] => {
   if (typeof sessionsCell !== 'string') {
     return [];
@@ -417,269 +418,12 @@ export class MobileSqlitePersistence implements PersistencePort {
     if (this.db != null) {
       return;
     }
-    this.db = openDatabaseSync(DATABASE_NAME);
-    this.db.execSync(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA foreign_keys = ON;
-      PRAGMA busy_timeout = 10000;
-      PRAGMA synchronous = FULL;
-      PRAGMA secure_delete = ON;
-      CREATE TABLE IF NOT EXISTS meta (
-        key TEXT PRIMARY KEY NOT NULL,
-        value TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS patients (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        first_name TEXT NOT NULL DEFAULT '',
-        last_name TEXT NOT NULL DEFAULT '',
-        date_of_birth TEXT,
-        address TEXT,
-        city TEXT,
-        postal_code TEXT,
-        phone TEXT,
-        email TEXT,
-        social_security_number TEXT,
-        doctolib_id TEXT,
-        notes TEXT,
-        consent_given_at TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS billing_sessions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        patient_id INTEGER NOT NULL,
-        date TEXT NOT NULL,
-        duration INTEGER NOT NULL,
-        price REAL NOT NULL,
-        quantity INTEGER,
-        notes TEXT,
-        payment_status TEXT,
-        payment_method TEXT,
-        paid_at TEXT,
-        cancelled INTEGER DEFAULT 0,
-        no_show INTEGER DEFAULT 0,
-        doctolib_appointment_id TEXT,
-        import_keep INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS reminder_rules (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        is_enabled INTEGER NOT NULL DEFAULT 1,
-        minutes_before_appointment INTEGER NOT NULL,
-        channel TEXT NOT NULL,
-        template_kind TEXT NOT NULL DEFAULT 'generic',
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS reminder_delivery_log (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        appointment_id INTEGER NOT NULL,
-        reminder_rule_id INTEGER NOT NULL,
-        channel TEXT NOT NULL,
-        recipient TEXT NOT NULL,
-        scheduled_for TEXT NOT NULL,
-        sent_at TEXT NOT NULL,
-        status TEXT NOT NULL,
-        error_message TEXT,
-        created_at TEXT NOT NULL,
-        UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
-      );
-      CREATE TABLE IF NOT EXISTS practitioner (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        name TEXT,
-        title TEXT,
-        address TEXT,
-        city TEXT,
-        postal_code TEXT,
-        phone TEXT,
-        email TEXT,
-        siret TEXT,
-        adeli TEXT,
-        signature_path TEXT,
-        updated_at TEXT
-      );
-      CREATE TABLE IF NOT EXISTS invoices (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        patient_id INTEGER,
-        patient_name TEXT,
-        manual_recipient TEXT,
-        recipient_top_info_segments TEXT,
-        recipient_display_fields TEXT,
-        sessions TEXT NOT NULL,
-        total_amount REAL NOT NULL,
-        total_duration INTEGER NOT NULL,
-        period_start TEXT,
-        period_end TEXT,
-        created_at TEXT NOT NULL,
-        saved_path TEXT,
-        payment_status TEXT,
-        payment_method TEXT,
-        paid_at TEXT,
-        invoice_identifier TEXT
-      );
-      CREATE TABLE IF NOT EXISTS quotes (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        patient_id INTEGER,
-        patient_name TEXT,
-        manual_recipient TEXT,
-        recipient_display_fields TEXT,
-        sessions TEXT NOT NULL,
-        total_amount REAL NOT NULL,
-        total_duration INTEGER NOT NULL,
-        created_at TEXT NOT NULL,
-        saved_path TEXT,
-        quote_validity_days INTEGER,
-        payment_conditions TEXT,
-        quote_identifier TEXT
-      );
-      CREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);
-      CREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);
-      CREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);
-      CREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset ON reminder_rules(is_enabled, minutes_before_appointment);
-      CREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);
-    `);
-    try {
-      this.db.execSync('PRAGMA trusted_schema = OFF;');
-    } catch {
-      /* Some SQLite builds reject this pragma; ignore. */
-    }
-    this.applyInvoiceQuoteColumnMigrations();
-  }
-
-  /**
-   * Best-effort `ALTER TABLE` for DBs created before optional columns existed.
-   */
-  private applyInvoiceQuoteColumnMigrations(): void {
-    const db = this.getDb();
-    const invoiceCols = db.getAllSync<{ name: string }>('PRAGMA table_info(invoices)');
-    const hasInvoiceRecipientDf = invoiceCols.some(c => c.name === 'recipient_display_fields');
-    if (!hasInvoiceRecipientDf) {
-      try {
-        db.execSync('ALTER TABLE invoices ADD COLUMN recipient_display_fields TEXT');
-      } catch {
-        /* column may already exist on race */
-      }
-    }
-    const billingSessionCols = db.getAllSync<{ name: string }>(
-      'PRAGMA table_info(billing_sessions)'
-    );
-    const hasNoShowColumn = billingSessionCols.some(c => c.name === 'no_show');
-    if (!hasNoShowColumn) {
-      try {
-        db.execSync('ALTER TABLE billing_sessions ADD COLUMN no_show INTEGER DEFAULT 0');
-      } catch {
-        /* column may already exist on race */
-      }
-    }
-    const hasDoctolibAppointmentId = billingSessionCols.some(
-      column => column.name === 'doctolib_appointment_id'
-    );
-    if (!hasDoctolibAppointmentId) {
-      try {
-        db.execSync('ALTER TABLE billing_sessions ADD COLUMN doctolib_appointment_id TEXT');
-      } catch {
-        /* column may already exist on race */
-      }
-    }
-    const hasImportKeep = billingSessionCols.some(column => column.name === 'import_keep');
-    if (!hasImportKeep) {
-      try {
-        db.execSync(
-          'ALTER TABLE billing_sessions ADD COLUMN import_keep INTEGER NOT NULL DEFAULT 0'
-        );
-      } catch {
-        /* column may already exist on race */
-      }
-    }
-    try {
-      db.execSync(
-        `CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_sessions_doctolib_appointment_id
-         ON billing_sessions(doctolib_appointment_id)
-         WHERE doctolib_appointment_id IS NOT NULL`
-      );
-    } catch {
-      /* index is created once the appointment id column exists */
-    }
-    db.runSync(
-      `UPDATE billing_sessions
-       SET payment_status = ?, payment_method = NULL, paid_at = NULL
-       WHERE cancelled = 1
-         AND (
-           COALESCE(payment_status, '') != ?
-           OR payment_method IS NOT NULL
-           OR paid_at IS NOT NULL
-         )`,
-      [PaymentStatus.UNPAID, PaymentStatus.UNPAID]
-    );
-    const reminderRuleCols = db.getAllSync<{ name: string }>('PRAGMA table_info(reminder_rules)');
-    if (reminderRuleCols.length === 0) {
-      try {
-        db.execSync(`CREATE TABLE IF NOT EXISTS reminder_rules (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          is_enabled INTEGER NOT NULL DEFAULT 1,
-          minutes_before_appointment INTEGER NOT NULL,
-          channel TEXT NOT NULL,
-          template_kind TEXT NOT NULL DEFAULT 'generic',
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        )`);
-      } catch {
-        /* table may already exist on race */
-      }
-    }
-    const reminderLogCols = db.getAllSync<{ name: string }>(
-      'PRAGMA table_info(reminder_delivery_log)'
-    );
-    if (reminderLogCols.length === 0) {
-      try {
-        db.execSync(`CREATE TABLE IF NOT EXISTS reminder_delivery_log (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          appointment_id INTEGER NOT NULL,
-          reminder_rule_id INTEGER NOT NULL,
-          channel TEXT NOT NULL,
-          recipient TEXT NOT NULL,
-          scheduled_for TEXT NOT NULL,
-          sent_at TEXT NOT NULL,
-          status TEXT NOT NULL,
-          error_message TEXT,
-          created_at TEXT NOT NULL,
-          UNIQUE(appointment_id, reminder_rule_id, scheduled_for)
-        )`);
-      } catch {
-        /* table may already exist on race */
-      }
-    }
-    const quoteCols = db.getAllSync<{ name: string }>('PRAGMA table_info(quotes)');
-    const hasQuoteRecipientDf = quoteCols.some(c => c.name === 'recipient_display_fields');
-    if (!hasQuoteRecipientDf) {
-      try {
-        db.execSync('ALTER TABLE quotes ADD COLUMN recipient_display_fields TEXT');
-      } catch {
-        /* column may already exist on race */
-      }
-    }
+    this.db = openDatabaseSync(MOBILE_DATABASE_FILENAME);
+    applySharedSchemaToMobileDatabase(this.db);
   }
 
   private parseYearCounters(metaKey: string): Record<string, number> {
-    const raw = this.getMetaValue(metaKey);
-    if (raw == null || raw === '') {
-      return {};
-    }
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        return {};
-      }
-      const out: Record<string, number> = {};
-      for (const [year, value] of Object.entries(parsed)) {
-        if (typeof value === 'number' && Number.isFinite(value)) {
-          out[year] = value;
-        }
-      }
-      return out;
-    } catch {
-      return {};
-    }
+    return parseYearCountersFromMetaValue(this.getMetaValue(metaKey));
   }
 
   public async close(): Promise<void> {
@@ -1662,9 +1406,9 @@ export class MobileSqlitePersistence implements PersistencePort {
     const monthFilterKey = params.monthFilterKey.trim();
     const whereParts: string[] = [
       'COALESCE(s.cancelled, 0) != 1',
-      "(COALESCE(s.no_show, 0) != 1 OR COALESCE(s.payment_status, '') = ?)",
+      'COALESCE(s.no_show, 0) != 1',
     ];
-    const values: unknown[] = [PaymentStatus.PAID];
+    const values: unknown[] = [];
     if (monthFilterKey.length > 0) {
       whereParts.push("strftime('%Y-%m', s.date) = ?");
       values.push(monthFilterKey);
@@ -1799,12 +1543,15 @@ export class MobileSqlitePersistence implements PersistencePort {
       throw new Error(`Billing session with id ${id} not found`);
     }
     const existing = rowToBillingSession(existingRow);
-    const updated: BillingSession = withCancelledSessionUnpaid({
-      ...existing,
-      ...session,
-      id: existing.id,
-      createdAt: existing.createdAt,
-    });
+    const updated: BillingSession = normalizeSessionPayment(
+      {
+        ...existing,
+        ...session,
+        id: existing.id,
+        createdAt: existing.createdAt,
+      },
+      existing.date
+    );
     const createdAtForRow = updated.createdAt ?? existing.createdAt ?? '';
     this.getDb().runSync(
       `UPDATE billing_sessions SET
@@ -2092,10 +1839,16 @@ export class MobileSqlitePersistence implements PersistencePort {
   }
 
   public createInvoice(_invoice: Omit<Invoice, 'id' | 'createdAt' | 'invoiceIdentifier'>): Invoice {
+    if (!MOBILE_SUPPORTS_INVOICE_QUOTE_WRITES) {
+      return invoiceQuoteWriteNotSupported();
+    }
     return notImplemented('createInvoice');
   }
 
   public updateInvoice(_id: number, _invoice: Partial<Invoice>): Invoice {
+    if (!MOBILE_SUPPORTS_INVOICE_QUOTE_WRITES) {
+      return invoiceQuoteWriteNotSupported();
+    }
     return notImplemented('updateInvoice');
   }
 
@@ -2177,10 +1930,16 @@ export class MobileSqlitePersistence implements PersistencePort {
   }
 
   public createQuote(_quote: Omit<Quote, 'id' | 'createdAt' | 'quoteIdentifier'>): Quote {
+    if (!MOBILE_SUPPORTS_INVOICE_QUOTE_WRITES) {
+      return invoiceQuoteWriteNotSupported();
+    }
     return notImplemented('createQuote');
   }
 
   public updateQuote(_id: number, _quote: Partial<Quote>): Quote {
+    if (!MOBILE_SUPPORTS_INVOICE_QUOTE_WRITES) {
+      return invoiceQuoteWriteNotSupported();
+    }
     return notImplemented('updateQuote');
   }
 

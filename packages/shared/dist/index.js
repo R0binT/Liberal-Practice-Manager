@@ -34,9 +34,13 @@ __export(index_exports, {
   ReminderChannel: () => ReminderChannel,
   SCHEMA_MIGRATIONS: () => SCHEMA_MIGRATIONS,
   SCHEMA_SQL: () => SCHEMA_SQL,
+  SYNC_META_KEYS: () => SYNC_META_KEYS,
+  SYNC_PROTOCOL_VERSION: () => SYNC_PROTOCOL_VERSION,
   VIEW_FEATURE_REQUIREMENTS: () => VIEW_FEATURE_REQUIREMENTS,
   ViewName: () => ViewName,
   isSessionCountedInRevenue: () => isSessionCountedInRevenue,
+  normalizeSessionPayment: () => normalizeSessionPayment,
+  normalizeSyncHandshakeResponse: () => normalizeSyncHandshakeResponse,
   paymentFieldsForReimport: () => paymentFieldsForReimport,
   withCancelledSessionUnpaid: () => withCancelledSessionUnpaid
 });
@@ -71,6 +75,7 @@ var ViewName = {
   SECURITY: "security",
   BACKUP_RESTORE: "backup-restore",
   EMAIL_CONFIG: "email-config",
+  REMINDERS: "reminders",
   MONTHLY_REVENUE: "monthly-revenue",
   GDPR: "gdpr"
 };
@@ -95,6 +100,9 @@ var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
   dateOfBirth: false
 };
 
+// src/types/sync.ts
+var SYNC_PROTOCOL_VERSION = 1;
+
 // src/types/commercial-access.ts
 var CommercialFeatureKey = {
   CORE_PATIENTS: "core-patients",
@@ -118,7 +126,8 @@ var VIEW_FEATURE_REQUIREMENTS = {
   "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES_HISTORY,
   "invoice-history": CommercialFeatureKey.ADVANCED_BILLING_HISTORY,
   "monthly-revenue": CommercialFeatureKey.ADVANCED_ANALYTICS,
-  "email-config": CommercialFeatureKey.ADVANCED_SYNC
+  "email-config": CommercialFeatureKey.ADVANCED_SYNC,
+  reminders: CommercialFeatureKey.ADVANCED_SYNC
 };
 
 // src/types/reminders.ts
@@ -126,35 +135,94 @@ var ReminderChannel = {
   EMAIL: "email"
 };
 
+// src/sync-meta-keys.ts
+var SYNC_META_KEYS = {
+  provider: "sync:provider",
+  endpointUrl: "sync:endpointUrl",
+  deviceId: "sync:deviceId",
+  authToken: "sync:authToken",
+  lastSyncAt: "sync:lastSyncAt",
+  lastSuccessAt: "sync:lastSuccessAt",
+  lastFailureAt: "sync:lastFailureAt",
+  lastError: "sync:lastError",
+  negotiatedProtocolVersion: "sync:negotiatedProtocolVersion",
+  unresolvedConflictsCount: "sync:unresolvedConflictsCount"
+};
+
+// src/sync-handshake.ts
+var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var normalizeSyncHandshakeResponse = (raw) => {
+  if (!isRecord(raw)) {
+    return {
+      protocolVersion: SYNC_PROTOCOL_VERSION,
+      serverTime: (/* @__PURE__ */ new Date()).toISOString(),
+      accepted: false,
+      rejectionReason: "Invalid handshake payload"
+    };
+  }
+  const protocolVersion = typeof raw.protocolVersion === "number" && Number.isFinite(raw.protocolVersion) ? raw.protocolVersion : SYNC_PROTOCOL_VERSION;
+  const serverTime = typeof raw.serverTime === "string" && raw.serverTime.trim().length > 0 ? raw.serverTime : (/* @__PURE__ */ new Date()).toISOString();
+  const accepted = raw.accepted === true;
+  const capabilities = Array.isArray(raw.capabilities) ? raw.capabilities.filter((entry) => typeof entry === "string") : void 0;
+  const rejectionReason = typeof raw.rejectionReason === "string" && raw.rejectionReason.trim().length > 0 ? raw.rejectionReason : void 0;
+  return {
+    protocolVersion,
+    serverTime,
+    accepted,
+    capabilities,
+    rejectionReason
+  };
+};
+
 // src/billing-session-rules.ts
-var isSessionCountedInRevenue = (session) => session.cancelled !== true && (session.noShow !== true || session.paymentStatus === PaymentStatus.PAID);
-var withCancelledSessionUnpaid = (session) => {
-  if (session.cancelled !== true) {
+var unpaidPaymentFields = {
+  paymentStatus: PaymentStatus.UNPAID,
+  paymentMethod: void 0,
+  paidAt: void 0
+};
+var localCalendarDay = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return void 0;
+  }
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+var isSessionCountedInRevenue = (session) => session.cancelled !== true && session.noShow !== true;
+var normalizeSessionPayment = (session, previousDate) => {
+  if (session.cancelled === true) {
+    return {
+      ...session,
+      cancelled: true,
+      noShow: false,
+      ...unpaidPaymentFields
+    };
+  }
+  if (session.noShow === true) {
+    return {
+      ...session,
+      noShow: true,
+      ...unpaidPaymentFields
+    };
+  }
+  if (previousDate === void 0 || session.date === void 0) {
+    return session;
+  }
+  const previousDay = localCalendarDay(previousDate);
+  const nextDay = localCalendarDay(session.date);
+  if (previousDay === void 0 || nextDay === void 0 || previousDay === nextDay) {
     return session;
   }
   return {
     ...session,
-    cancelled: true,
-    noShow: false,
-    paymentStatus: PaymentStatus.UNPAID,
-    paymentMethod: void 0,
-    paidAt: void 0
+    ...unpaidPaymentFields
   };
 };
-var paymentFieldsForReimport = (existing, incoming) => {
-  if (incoming.cancelled === true) {
-    return {
-      paymentStatus: PaymentStatus.UNPAID,
-      paymentMethod: void 0,
-      paidAt: void 0
-    };
-  }
-  if (incoming.noShow === true && existing?.paymentStatus === PaymentStatus.PAID) {
-    return {
-      paymentStatus: PaymentStatus.PAID,
-      paymentMethod: existing.paymentMethod,
-      paidAt: existing.paidAt
-    };
+var withCancelledSessionUnpaid = (session) => normalizeSessionPayment(session);
+var paymentFieldsForReimport = (_existing, incoming) => {
+  if (incoming.cancelled === true || incoming.noShow === true) {
+    return { ...unpaidPaymentFields };
   }
   return {
     paymentStatus: incoming.paymentStatus,
@@ -598,9 +666,13 @@ var POSTGRES_SCHEMA_MIGRATIONS = [
   ReminderChannel,
   SCHEMA_MIGRATIONS,
   SCHEMA_SQL,
+  SYNC_META_KEYS,
+  SYNC_PROTOCOL_VERSION,
   VIEW_FEATURE_REQUIREMENTS,
   ViewName,
   isSessionCountedInRevenue,
+  normalizeSessionPayment,
+  normalizeSyncHandshakeResponse,
   paymentFieldsForReimport,
   withCancelledSessionUnpaid
 });

@@ -1,8 +1,16 @@
 import crypto from 'node:crypto';
 
-import type { RemoteSyncChange, SyncChangeRecord, SyncConfig } from '../../../shared/types';
+import {
+  normalizeSyncHandshakeResponse,
+  SYNC_PROTOCOL_VERSION,
+  type RemoteSyncChange,
+  type SyncChangeRecord,
+  type SyncConfig,
+  type SyncHandshakeRequest,
+  type SyncHandshakeResponse,
+  type SyncConflict,
+} from '@practice-manager/shared';
 
-import type { SyncConflict } from './conflict-resolution';
 import { LocalSyncReplayGuard } from './replay-guard';
 
 interface SyncPushResponse {
@@ -36,6 +44,7 @@ function buildSignedHeaders(
     'X-Request-Id': requestId,
     'X-Request-Timestamp': timestamp,
     'X-Request-Signature': signature,
+    'X-Sync-Protocol-Version': String(SYNC_PROTOCOL_VERSION),
   };
   return headers;
 }
@@ -59,6 +68,37 @@ export class HttpSyncClient {
   ) {
     this.replayGuard = replayGuard;
     this.requestIdFactory = requestIdFactory;
+  }
+
+  public async handshake(
+    config: SyncConfig,
+    request: SyncHandshakeRequest
+  ): Promise<SyncHandshakeResponse> {
+    const endpoint = normalizeEndpoint(config.endpointUrl);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const requestBody = JSON.stringify(request);
+      const signedHeaders = buildSignedHeaders(
+        config,
+        requestBody,
+        this.replayGuard,
+        this.requestIdFactory
+      );
+      const response = await fetch(`${endpoint}/sync/handshake`, {
+        method: 'POST',
+        headers: signedHeaders,
+        body: requestBody,
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`Sync handshake failed with status ${response.status}`);
+      }
+      const parsed: unknown = await response.json();
+      return normalizeSyncHandshakeResponse(parsed);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   public async pushChanges(

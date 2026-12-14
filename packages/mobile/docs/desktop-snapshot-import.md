@@ -8,6 +8,7 @@
 ## Ce que fait le mobile
 
 - La base `practice-mobile.db` est **non chiffrée** au niveau des champs : c’est cohérent avec l’absence de Keytar / bootstrap desktop sur Expo.
+- Le bootstrap SQLite mobile exécute `SCHEMA_SQL` + `SCHEMA_MIGRATIONS` de `@practice-manager/shared` (voir `mobile-database-schema.ts`) pour rester aligné sur le bureau tout en gardant un nom de fichier distinct.
 - Le chemin supporté est : **fichier JSON = même forme que `AppDataSnapshot`** (export desktop). La méthode `MobileSqlitePersistence.importData` efface patients / factures / devis / méta concernés, réinsère les lignes en **clair**, et met à jour `sqlite_sequence` + les compteurs d’année dans `meta`.
 - L’écran **Sauvegarde** (`app/backup`) enchaîne : sélection fichier → `readAsStringAsync` → `parseDesktopBackupJson` → `DataBackupUseCases.importFullSnapshot`.
 

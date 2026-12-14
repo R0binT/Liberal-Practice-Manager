@@ -76,18 +76,20 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
           : '';
 
         const isCancelled = appointment.cancelled === true;
+        const isNoShow = appointment.noShow === true;
+        const blocksPayment = isCancelled || isNoShow;
         setFormData({
           datetime: appointmentDate.toISOString().slice(0, 16), // YYYY-MM-DDTHH:MM format for datetime-local
           duration: (appointment.duration || 60).toString(),
           price: (appointment.price || 0).toString(),
           notes: appointment.notes || '',
-          paymentStatus: isCancelled
+          paymentStatus: blocksPayment
             ? PaymentStatus.UNPAID
             : appointment.paymentStatus || PaymentStatus.UNPAID,
-          paymentMethod: isCancelled ? undefined : appointment.paymentMethod || undefined,
-          paidAt: isCancelled ? '' : paidAtDate,
+          paymentMethod: blocksPayment ? undefined : appointment.paymentMethod || undefined,
+          paidAt: blocksPayment ? '' : paidAtDate,
           cancelled: isCancelled,
-          noShow: appointment.noShow === true,
+          noShow: isNoShow,
         });
       } catch (error) {
         console.error('Error initializing form data:', error);
@@ -163,9 +165,9 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
       // formData.datetime is already in ISO format from DateTimePicker
       const isoDateTime = formData.datetime;
 
-      const isCancelled = formData.cancelled;
-      const paymentStatus = isCancelled ? PaymentStatus.UNPAID : formData.paymentStatus;
-      const isPaid = !isCancelled && paymentStatus === PaymentStatus.PAID;
+      const blocksPayment = formData.cancelled || formData.noShow;
+      const paymentStatus = blocksPayment ? PaymentStatus.UNPAID : formData.paymentStatus;
+      const isPaid = !blocksPayment && paymentStatus === PaymentStatus.PAID;
       const updateData: Partial<BillingSession> = {
         date: isoDateTime,
         duration: parseInt(formData.duration, 10),
@@ -421,46 +423,50 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
           <FormSelect
             name="paymentStatus"
             label={t('invoices.paymentStatus')}
-            value={formData.cancelled ? PaymentStatus.UNPAID : formData.paymentStatus}
+            value={
+              formData.cancelled || formData.noShow ? PaymentStatus.UNPAID : formData.paymentStatus
+            }
             onChange={handleChange}
-            disabled={formData.cancelled}
+            disabled={formData.cancelled || formData.noShow}
             options={[
               { value: PaymentStatus.UNPAID, label: t('invoices.unpaid') },
               { value: PaymentStatus.PAID, label: t('invoices.paid') },
             ]}
           />
 
-          {!formData.cancelled && formData.paymentStatus === PaymentStatus.PAID && (
-            <>
-              <FormSelect
-                name="paymentMethod"
-                label={t('invoices.paymentMethod')}
-                value={formData.paymentMethod || ''}
-                onChange={handleChange}
-                options={[
-                  { value: PaymentMethod.CASH, label: t('invoices.paymentMethods.cash') },
-                  {
-                    value: PaymentMethod.CREDIT_CARD,
-                    label: t('invoices.paymentMethods.credit_card'),
-                  },
-                  { value: PaymentMethod.CHECK, label: t('invoices.paymentMethods.check') },
-                  {
-                    value: PaymentMethod.BANK_TRANSFER,
-                    label: t('invoices.paymentMethods.bank_transfer'),
-                  },
-                  { value: PaymentMethod.OTHER, label: t('invoices.paymentMethods.other') },
-                ]}
-                placeholder={t('invoices.selectPaymentMethod')}
-              />
-              <DatePicker
-                id="edit-appointment-paid-at"
-                name="paidAt"
-                label={t('invoices.paymentDate')}
-                value={formData.paidAt}
-                onChange={handleChange}
-              />
-            </>
-          )}
+          {!formData.cancelled &&
+            !formData.noShow &&
+            formData.paymentStatus === PaymentStatus.PAID && (
+              <>
+                <FormSelect
+                  name="paymentMethod"
+                  label={t('invoices.paymentMethod')}
+                  value={formData.paymentMethod || ''}
+                  onChange={handleChange}
+                  options={[
+                    { value: PaymentMethod.CASH, label: t('invoices.paymentMethods.cash') },
+                    {
+                      value: PaymentMethod.CREDIT_CARD,
+                      label: t('invoices.paymentMethods.credit_card'),
+                    },
+                    { value: PaymentMethod.CHECK, label: t('invoices.paymentMethods.check') },
+                    {
+                      value: PaymentMethod.BANK_TRANSFER,
+                      label: t('invoices.paymentMethods.bank_transfer'),
+                    },
+                    { value: PaymentMethod.OTHER, label: t('invoices.paymentMethods.other') },
+                  ]}
+                  placeholder={t('invoices.selectPaymentMethod')}
+                />
+                <DatePicker
+                  id="edit-appointment-paid-at"
+                  name="paidAt"
+                  label={t('invoices.paymentDate')}
+                  value={formData.paidAt}
+                  onChange={handleChange}
+                />
+              </>
+            )}
         </Box>
       </Box>
     </Modal>

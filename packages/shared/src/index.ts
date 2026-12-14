@@ -1,6 +1,9 @@
 export * from './types';
+export { SYNC_META_KEYS, type SyncMetaKey } from './sync-meta-keys';
+export { normalizeSyncHandshakeResponse } from './sync-handshake';
 export {
   isSessionCountedInRevenue,
+  normalizeSessionPayment,
   paymentFieldsForReimport,
   withCancelledSessionUnpaid,
   type SessionAttendancePayment,

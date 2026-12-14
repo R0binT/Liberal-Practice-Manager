@@ -49,6 +49,7 @@ jest.mock('exceljs', () => ({
 
 jest.mock('../../../adapters/security', () => ({
   ensureUnlocked: jest.fn(),
+  ensureEntitled: jest.fn(),
 }));
 
 jest.mock('../../../composition/data-backup-use-cases-instance', () => ({
@@ -80,7 +81,7 @@ import path from 'node:path';
 
 import { dialog } from 'electron';
 
-import { ensureUnlocked } from '../../../adapters/security';
+import { ensureEntitled, ensureUnlocked } from '../../../adapters/security';
 import { dataBackupUseCases } from '../../../composition/data-backup-use-cases-instance';
 import { monthlyRevenueExportUseCases } from '../../../composition/monthly-revenue-export-use-cases-instance';
 import { IPC_CHANNELS } from '../../../config/constants';
@@ -92,6 +93,7 @@ import { invokeHandler, mockedFn, type IpcHandler } from './capture-handlers';
 registerDataHandlers();
 
 const ensureUnlockedMock = mockedFn(ensureUnlocked);
+const ensureEntitledMock = mockedFn(ensureEntitled);
 const ensureInitialized = mockedFn(persistence.ensureInitialized);
 const exportFullSnapshot = mockedFn(dataBackupUseCases.exportFullSnapshot);
 const importFullSnapshot = mockedFn(dataBackupUseCases.importFullSnapshot);
@@ -130,6 +132,7 @@ const okPlan = { ok: true as const, summaryRows, detailRows };
 describe('data IPC handlers', () => {
   beforeEach(() => {
     ensureUnlockedMock.mockImplementation(() => undefined);
+    ensureEntitledMock.mockImplementation(() => undefined);
     ensureInitialized.mockResolvedValue(undefined);
     exportFullSnapshot.mockReturnValue({ patients: [] });
     existsSync.mockReturnValue(false);

@@ -965,10 +965,10 @@ const AppointmentsView: React.FC = () => {
                               {isNoShow && (
                                 <Badge variant="unpaid">{t('appointments.noShow')}</Badge>
                               )}
-                              {!isCancelled && isPaid && (
+                              {!isCancelled && !isNoShow && isPaid && (
                                 <Badge variant="paid">{t('invoices.paid')}</Badge>
                               )}
-                              {!isCancelled && isPaid && appointment.paymentMethod && (
+                              {!isCancelled && !isNoShow && isPaid && appointment.paymentMethod && (
                                 <Badge variant="payment-method">
                                   {paymentMethodLabels[appointment.paymentMethod]}
                                 </Badge>

@@ -186,6 +186,36 @@ describe('importAppointmentsFromCSV', () => {
     ).toBe(true);
   });
 
+  it('does not mark a cancelled, postponed, or missed visit as paid', () => {
+    const csv = [
+      header,
+      '201;;15/04/2026;17h00;45;Ada;Lovelace;Annulation;;;;',
+      '202;;16/04/2026;17h00;45;Ada;Lovelace;Absent;;;;',
+      '203;;17/04/2026;17h00;45;Ada;Lovelace;Déplacé;;;;',
+      '204;;18/04/2026;17h00;45;Ada;Lovelace;Reporté;;;;',
+    ].join('\n');
+    const actual = importAppointmentsFromCSV(csv, [ada]);
+    expect(actual.appointments).toHaveLength(4);
+    expect(actual.appointments.map(appointment => appointment.paymentStatus)).toEqual([
+      PaymentStatus.UNPAID,
+      PaymentStatus.UNPAID,
+      PaymentStatus.UNPAID,
+      PaymentStatus.UNPAID,
+    ]);
+    expect(actual.appointments.map(appointment => appointment.cancelled)).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
+    expect(actual.appointments.map(appointment => appointment.noShow)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it('uses default duration and price when those columns are absent', () => {
     const csv = ['Date', 'Prénom', 'Nom', '100;15/04/2026;Ada;Lovelace'].join('\n');
     const comma = 'Date,Prénom,Nom\n15/04/2026,Ada,Lovelace';

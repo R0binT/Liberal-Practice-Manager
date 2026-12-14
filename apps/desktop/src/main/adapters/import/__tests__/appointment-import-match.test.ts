@@ -548,7 +548,7 @@ describe('billing session payment rules', () => {
     });
   });
 
-  it('keeps a paid absence when the same absence is imported again', () => {
+  it('clears payment when the same absence is imported again', () => {
     const actual = paymentFieldsForReimport(
       {
         paymentStatus: PaymentStatus.PAID,
@@ -562,15 +562,15 @@ describe('billing session payment rules', () => {
       }
     );
     expect(actual).toEqual({
-      paymentStatus: PaymentStatus.PAID,
-      paymentMethod: PaymentMethod.CHECK,
-      paidAt: '2026-04-16T10:00:00.000Z',
+      paymentStatus: PaymentStatus.UNPAID,
+      paymentMethod: undefined,
+      paidAt: undefined,
     });
   });
 
-  it('counts a paid absence and skips a cancelled session', () => {
+  it('skips an absence and a cancelled session', () => {
     expect(isSessionCountedInRevenue({ noShow: true, paymentStatus: PaymentStatus.PAID })).toBe(
-      true
+      false
     );
     expect(isSessionCountedInRevenue({ noShow: true, paymentStatus: PaymentStatus.UNPAID })).toBe(
       false

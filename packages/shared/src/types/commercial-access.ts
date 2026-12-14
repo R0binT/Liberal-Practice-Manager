@@ -44,4 +44,5 @@ export const VIEW_FEATURE_REQUIREMENTS: Readonly<Partial<Record<ViewName, Commer
   'invoice-history': CommercialFeatureKey.ADVANCED_BILLING_HISTORY,
   'monthly-revenue': CommercialFeatureKey.ADVANCED_ANALYTICS,
   'email-config': CommercialFeatureKey.ADVANCED_SYNC,
+  reminders: CommercialFeatureKey.ADVANCED_SYNC,
 } as const;

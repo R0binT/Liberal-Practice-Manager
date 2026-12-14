@@ -46,6 +46,8 @@ import type {
   TriggerSyncResult,
   ReminderRule,
   ReminderProcessingResult,
+  UpdateReminderRuleInput,
+  CommercialAccessSnapshot,
 } from '../shared/types';
 import type {
   AuditLogEntry,
@@ -158,6 +160,8 @@ interface ElectronAPI {
   data: {
     export: () => Promise<FileOperationResult>;
     import: () => Promise<FileOperationResult>;
+    exportEncrypted: (password: string) => Promise<FileOperationResult>;
+    importEncrypted: (password: string) => Promise<FileOperationResult>;
     exportMonthlyRevenueByMonths: (
       request: string[] | { monthKeys: string[]; patientQuery?: string }
     ) => Promise<FileOperationResult>;
@@ -261,6 +265,13 @@ interface ElectronAPI {
   reminders: {
     listRules: () => Promise<ReminderRule[]>;
     processDue: () => Promise<ReminderProcessingResult>;
+    ensureDefaults: () => Promise<ReminderRule[]>;
+    updateRule: (id: number, input: UpdateReminderRuleInput) => Promise<ReminderRule>;
+  };
+
+  commercial: {
+    getSnapshot: () => Promise<CommercialAccessSnapshot>;
+    setSnapshot: (snapshot: CommercialAccessSnapshot) => Promise<CommercialAccessSnapshot>;
   };
 }
 
@@ -374,6 +385,10 @@ const electronAPI: ElectronAPI = {
   data: {
     export: () => ipcRenderer.invoke('data:export'),
     import: () => ipcRenderer.invoke('data:import'),
+    exportEncrypted: (password: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.DATA_EXPORT_ENCRYPTED, password),
+    importEncrypted: (password: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.DATA_IMPORT_ENCRYPTED, password),
     exportMonthlyRevenueByMonths: (
       request: string[] | { monthKeys: string[]; patientQuery?: string }
     ) => ipcRenderer.invoke('data:exportMonthlyRevenueByMonths', request),
@@ -457,6 +472,15 @@ const electronAPI: ElectronAPI = {
   reminders: {
     listRules: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_LIST_RULES),
     processDue: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_PROCESS_DUE),
+    ensureDefaults: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_ENSURE_DEFAULTS),
+    updateRule: (id: number, input: UpdateReminderRuleInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_UPDATE_RULE, id, input),
+  },
+
+  commercial: {
+    getSnapshot: () => ipcRenderer.invoke(IPC_CHANNELS.COMMERCIAL_GET_SNAPSHOT),
+    setSnapshot: (snapshot: CommercialAccessSnapshot) =>
+      ipcRenderer.invoke(IPC_CHANNELS.COMMERCIAL_SET_SNAPSHOT, snapshot),
   },
 
   // Lifecycle events

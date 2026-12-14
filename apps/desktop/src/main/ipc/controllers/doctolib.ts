@@ -6,7 +6,11 @@ import fs from 'node:fs';
 
 import { dialog } from 'electron';
 
-import { PaymentStatus, paymentFieldsForReimport } from '../../../shared/types';
+import {
+  CommercialFeatureKey,
+  PaymentStatus,
+  paymentFieldsForReimport,
+} from '../../../shared/types';
 import type {
   ImportResult,
   Patient,
@@ -27,7 +31,7 @@ import {
   type ExistingAppointmentIdentity,
   type ImportedAppointmentIdentity,
 } from '../../adapters/import';
-import { ensureUnlocked } from '../../adapters/security';
+import { ensureEntitled, ensureUnlocked } from '../../adapters/security';
 import { IPC_CHANNELS } from '../../config/constants';
 import { persistence } from '../../persistence';
 import { getErrorMessage } from '../../utils/errors';
@@ -57,6 +61,7 @@ export function registerDoctolibHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.DOCTOLIB_IMPORT_PATIENTS, async () => {
     try {
       ensureUnlocked();
+      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       logger.info('Starting Doctolib patients import');
 
       const result = await dialog.showOpenDialog({
@@ -215,6 +220,7 @@ export function registerDoctolibHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.DOCTOLIB_IMPORT_APPOINTMENTS, async () => {
     try {
       ensureUnlocked();
+      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       logger.info('Starting Doctolib appointments import');
 
       const result = await dialog.showOpenDialog({
@@ -556,6 +562,7 @@ export function registerDoctolibHandlers(): void {
     async (_event, patient: Patient, existingPatientId: number | null, shouldMerge: boolean) => {
       try {
         ensureUnlocked();
+        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         if (shouldMerge && existingPatientId) {
           // Merge: update existing patient
           const existingPatient = persistence.getPatientById(existingPatientId);
@@ -634,6 +641,7 @@ export function registerDoctolibHandlers(): void {
     async (_event, csvContent: string, expectedType: 'patients' | 'appointments') => {
       try {
         ensureUnlocked();
+        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         logger.info('Validating CSV type', { expectedType });
 
         if (!csvContent || csvContent.trim().length === 0) {
@@ -685,6 +693,7 @@ export function registerDoctolibHandlers(): void {
       };
       try {
         ensureUnlocked();
+        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         await persistence.ensureInitialized();
 
         // Destructive operation: require explicit options (no delete-everything default).
@@ -807,6 +816,7 @@ export function registerDoctolibHandlers(): void {
     async (_event, ids: unknown) => {
       try {
         ensureUnlocked();
+        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         if (!Array.isArray(ids)) {
           return { success: false, error: 'Invalid appointment ids' };
         }

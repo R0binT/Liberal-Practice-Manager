@@ -6,11 +6,13 @@
   "scripts": {
     "start": "expo start",
     "android": "powershell -ExecutionPolicy Bypass -File ./run-android.ps1",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "test": "jest --config ../../jest.config.cjs --testPathPatterns=packages/mobile"
   },
   "dependencies": {
     "@practice-manager/application": "*",
     "@practice-manager/shared": "*",
+    "@react-native-async-storage/async-storage": "1.23.1",
     "@react-navigation/native": "^7.0.14",
     "date-fns": "^4.1.0",
     "expo": "~52.0.0",

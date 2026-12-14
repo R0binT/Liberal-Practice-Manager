@@ -12,6 +12,13 @@ export {
   collectAllInvoices,
   collectAllQuotes,
 } from './lib/collect-paged-results';
+export {
+  decryptLpmBackupUtf8,
+  encryptLpmBackupUtf8,
+  isLpmBackupPayload,
+  LPM_BACKUP_FILE_EXTENSION,
+  LpmBackupPasswordError,
+} from './lib/lpm-encrypted-backup';
 export type {
   AppDataSnapshot,
   AuditLogInsert,

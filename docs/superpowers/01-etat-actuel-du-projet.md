@@ -52,14 +52,14 @@ Application de gestion de cabinet libéral (patients, RDV, facturation, devis, G
 | Facturation / devis | ✅ Mature | Confirmé | PDF, historique ; vues monolithiques |
 | Email | ✅ Mature | Confirmé | OAuth main process |
 | GDPR | ✅ Mature | Confirmé | Audit sans PII |
-| Import Doctolib | 🟡 WIP | Probable | Gros diff non commité ; IPC sans entitlement Pro |
-| Sauvegarde export | 🟡 | Confirmé | **JSON plaintext** sur disque (PHI en clair dans le fichier) |
+| Import Doctolib | 🟡 | Probable | Matching WIP ; `ensureEntitled(ADVANCED_SYNC)` main |
+| Sauvegarde export | ✅ / 🟡 | Confirmé | JSON plaintext + warning ; **`.lpm-backup` chiffré** |
 | Sécurité session | ✅ | Confirmé | Lockscreen, SQLCipher, keytar |
-| Sécurité Pro | 🔴 | Confirmé | Gating renderer ; IPC Pro non gardé |
-| Sync backend | 🟡 | Confirmé | Adapters + tables ; flag `VITE_ENABLE_BACKEND_SYNC` |
-| Rappels | 🟡 Backend / 🔴 UI | Confirmé | Tick 60s dans `main.ts` ; **zéro écran renderer** |
+| Sécurité Pro | ✅ | Confirmé | `ensureEntitled` main + meta licence ; offline-dev rejeté en prod |
+| Sync backend | 🟡 | Confirmé | Handshake v1 + meta ; flag `VITE_ENABLE_BACKEND_SYNC` ; ADR 0019 |
+| Rappels | ✅ | Confirmé | Moteur + écran `/reminders` (règles 24h/2h) |
 | Shell UI MUI | ✅ Récent | Confirmé | Dashboard drawer |
-| Commercial | 🟡 | Confirmé | Checkout partiel ; copy « upgrade later » |
+| Commercial | 🟡 | Confirmé | Activation + persist main ; checkout partiel |
 
 ---
 
@@ -68,11 +68,11 @@ Application de gestion de cabinet libéral (patients, RDV, facturation, devis, G
 | Domaine | État | Notes |
 |---|---|---|
 | Patients / sessions | ✅ | Use-cases OK |
-| Factures / devis write | 🔴 | `notImplemented` |
-| Import snapshot | ✅ | Plaintext DB |
-| GDPR / email / sync | 🔴 | Stubs ou UI seule |
-| Schéma | 🔴 | DDL inline, pas `SCHEMA_MIGRATIONS` shared |
-| Tests | 🔴 | Aucun |
+| Factures / devis write | 🟡 | UI read-only + erreurs explicites |
+| Import snapshot | ✅ | Plaintext DB + warning ADR 0007 |
+| GDPR / email / sync | 🟡 | Sync handshake stub mobile ; GDPR/email stubs |
+| Schéma | 🟡 | Bootstrap via `SCHEMA_SQL` / `SCHEMA_MIGRATIONS` shared |
+| Tests | 🟡 | Premiers tests Jest mobile |
 
 **Verdict mobile :** démo / consultation, **pas** produit autonome.
 
@@ -84,8 +84,8 @@ Application de gestion de cabinet libéral (patients, RDV, facturation, devis, G
 Renderer ──electronAPI──► IPC controllers ──► Use-cases ──► PersistencePort
                               │
                     ensureUnlocked (PHI)     ← présent ~partout
-                    trustedRenderer          ← ~26/82 handlers invoke
-                    ensureEntitled (Pro)     ← ABSENT
+                    trustedRenderer          ← handlers invoke (destructifs/shell durcis)
+                    ensureEntitled (Pro)     ← sync/calendar/doctolib/email/exports
 ```
 
 ### Forces (validées)

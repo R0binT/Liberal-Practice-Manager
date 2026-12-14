@@ -21,6 +21,7 @@ describe('pathToView', () => {
     expect(pathToView(APP_ROUTES.monthlyRevenue)).toBe(ViewName.MONTHLY_REVENUE);
     expect(pathToView(APP_ROUTES.practitioner)).toBe(ViewName.PRACTITIONER);
     expect(pathToView(APP_ROUTES.emailConfig)).toBe(ViewName.EMAIL_CONFIG);
+    expect(pathToView(APP_ROUTES.reminders)).toBe(ViewName.REMINDERS);
     expect(pathToView(APP_ROUTES.settings)).toBe(ViewName.SETTINGS);
     expect(pathToView(APP_ROUTES.security)).toBe(ViewName.SECURITY);
     expect(pathToView(APP_ROUTES.backupRestore)).toBe(ViewName.BACKUP_RESTORE);
@@ -51,6 +52,7 @@ describe('pathForView', () => {
       [ViewName.MONTHLY_REVENUE]: APP_ROUTES.monthlyRevenue,
       [ViewName.PRACTITIONER]: APP_ROUTES.practitioner,
       [ViewName.EMAIL_CONFIG]: APP_ROUTES.emailConfig,
+      [ViewName.REMINDERS]: APP_ROUTES.reminders,
       [ViewName.SETTINGS]: APP_ROUTES.settings,
       [ViewName.SECURITY]: APP_ROUTES.security,
       [ViewName.BACKUP_RESTORE]: APP_ROUTES.backupRestore,

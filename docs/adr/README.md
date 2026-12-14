@@ -59,6 +59,7 @@ Chaque ADR documente un choix technique important, son contexte, les alternative
 | [0015](./0015-strategie-tests.md) | Stratégie de tests | Accepté | 2026-07-11 |
 | [0016](./0016-serveur-licences-postgres-stripe.md) | Serveur de licences (Postgres + Stripe) | Accepté | 2026-07-11 |
 | [0018](./0018-conventions-structure-renderer-mobile.md) | Conventions structure renderer (desktop) et mobile | Accepté | 2026-07-11 |
+| [0019](./0019-sync-device-binding.md) | Sync 1.0 — liaison appareil et handshake versionné | Accepté | 2026-12-12 |
 
 ## Liens utiles
 

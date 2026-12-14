@@ -31,7 +31,7 @@ Les clés sont définies dans `CommercialFeatureKey` (`@practice-manager/shared`
 ### Enforcement (obligatoire à deux niveaux)
 
 1. **UI** — routes verrouillées, badges Pro, navigation désactivée (`commercial-access-outlet.tsx`).
-2. **Runtime** — gardes sur les actions IPC / use-cases Pro (sync, import Doctolib, exports…) — pas seulement l'état disabled du bouton.
+2. **Runtime (main)** — `ensureEntitled(CommercialFeatureKey.…)` dans les controllers IPC Pro (`sync`, `calendar`, `doctolib`, `email`, exports). Le snapshot licence est persisté en meta SQLite (`commercial:licenseSnapshot`) via `commercial:setSnapshot` / `getSnapshot`, pas seulement `localStorage` renderer. `offline-dev-key` est rejeté si `app.isPackaged` / build production.
 
 ### Activation licence
 

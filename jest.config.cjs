@@ -6,8 +6,12 @@ module.exports = {
     '<rootDir>/apps/desktop/src',
     '<rootDir>/packages/application/src',
     '<rootDir>/packages/shared/src',
+    '<rootDir>/packages/mobile/src',
   ],
   testMatch: ['**/__tests__/**/*.test.ts'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/packages/mobile/src/$1',
+  },
   transform: {
     'commercial-access\\.ts$': '<rootDir>/scripts/jest-import-meta-transform.cjs',
     '^.+\\.tsx?$': 'ts-jest',

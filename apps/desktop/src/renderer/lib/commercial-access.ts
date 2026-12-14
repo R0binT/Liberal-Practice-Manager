@@ -12,6 +12,8 @@ const COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY = 'commercial-access-preview';
 const COMMERCIAL_LICENSE_STATE_STORAGE_KEY = 'commercial-license-state';
 export const COMMERCIAL_ACCESS_CHANGED_EVENT = 'commercial-access-changed';
 const IS_COMMERCIAL_PREVIEW_ALLOWED = import.meta.env.DEV;
+/** Packaged / production builds must never accept offline-dev Pro unlock (P-SEC-002). */
+const IS_OFFLINE_DEV_LICENSE_ALLOWED = import.meta.env.DEV;
 const LICENSE_SERVER_BASE_URL =
   (import.meta.env.VITE_LICENSE_SERVER_BASE_URL as string | undefined) ?? '';
 const OFFLINE_GRACE_PERIOD_MS = 72 * 60 * 60 * 1000;
@@ -147,7 +149,7 @@ const readProductionCommercialAccessSnapshot = (): CommercialAccessSnapshot | nu
       return null;
     }
     if (parsed.verificationSource === 'offline-dev-key') {
-      return parsed;
+      return IS_OFFLINE_DEV_LICENSE_ALLOWED ? parsed : null;
     }
     if (parsed.verificationSource !== 'license-server') {
       return null;
@@ -231,8 +233,19 @@ const fetchJson = async <T>(input: RequestInfo | URL, init?: RequestInit): Promi
   return (await response.json()) as T;
 };
 
+const persistSnapshotToMain = (snapshot: CommercialAccessSnapshot): void => {
+  const api = window.electronAPI?.commercial;
+  if (!api?.setSnapshot) {
+    return;
+  }
+  void api.setSnapshot(snapshot).catch(error => {
+    console.error('Failed to persist commercial snapshot to main process:', error);
+  });
+};
+
 const saveLicenseSnapshot = (snapshot: CommercialAccessSnapshot): void => {
   localStorage.setItem(getLicenseStorageKey(), JSON.stringify(snapshot));
+  persistSnapshotToMain(snapshot);
   window.dispatchEvent(new CustomEvent(COMMERCIAL_ACCESS_CHANGED_EVENT));
 };
 
@@ -275,6 +288,7 @@ const buildOfflineDevProSnapshot = (): CommercialAccessSnapshot => {
 export const activateLicense = async (licenseKey: string): Promise<CommercialAccessSnapshot> => {
   const trimmedKey = licenseKey.trim();
   if (
+    IS_OFFLINE_DEV_LICENSE_ALLOWED &&
     OFFLINE_DEV_LICENSE_KEY.length > 0 &&
     trimmedKey.length > 0 &&
     utf8TimingSafeEqual(trimmedKey, OFFLINE_DEV_LICENSE_KEY)
@@ -315,6 +329,7 @@ export const verifyLicense = async (): Promise<CommercialAccessSnapshot | null> 
   }
   const existing = parseCommercialAccessSnapshot(JSON.parse(raw));
   if (
+    IS_OFFLINE_DEV_LICENSE_ALLOWED &&
     existing?.verificationSource === 'offline-dev-key' &&
     existing.licenseToken === OFFLINE_DEV_LICENSE_TOKEN
   ) {
@@ -324,6 +339,9 @@ export const verifyLicense = async (): Promise<CommercialAccessSnapshot | null> 
     };
     saveLicenseSnapshot(snapshot);
     return snapshot;
+  }
+  if (existing?.verificationSource === 'offline-dev-key' && !IS_OFFLINE_DEV_LICENSE_ALLOWED) {
+    return null;
   }
   const baseUrl = requireLicenseBaseUrl();
   if (!existing?.licenseToken) {
@@ -356,5 +374,6 @@ export const writeCommercialAccessSnapshot = (snapshot: CommercialAccessSnapshot
   }
   const normalizedSnapshot = normalizeCommercialAccessSnapshot(snapshot);
   localStorage.setItem(COMMERCIAL_ACCESS_PREVIEW_STORAGE_KEY, JSON.stringify(normalizedSnapshot));
+  persistSnapshotToMain(normalizedSnapshot);
   window.dispatchEvent(new CustomEvent(COMMERCIAL_ACCESS_CHANGED_EVENT));
 };

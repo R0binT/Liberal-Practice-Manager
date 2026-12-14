@@ -15,6 +15,7 @@ import {
 import type { Quote } from '@practice-manager/shared';
 
 import { listQuotesPage } from '@/application-client/quotes-gateway';
+import ReadOnlyFeatureBanner from '@/components/read-only-feature-banner';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { getListCardStyle, getSearchFieldStyle } from '../../theme-styles';
@@ -101,6 +102,7 @@ export default function QuotesScreen(): ReactElement {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <ReadOnlyFeatureBanner message={t('mobile.screens.quotes.readOnlyNotice')} />
       <TextInput
         value={searchInput}
         onChangeText={setSearchInput}

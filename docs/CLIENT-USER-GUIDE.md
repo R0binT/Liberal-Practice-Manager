@@ -214,6 +214,8 @@ L'ecran actuel propose:
 - un dossier de factures: choisir le repertoire des PDF, puis `Importer les factures manquantes` pour creer dans l'application les factures presentes dans le dossier mais absentes de l'historique,
 - import Doctolib CSV (patients puis rendez-vous).
 
+**Avertissement important :** l'export JSON actuel n'est **pas chiffre**. Le fichier contient des donnees de sante (PHI) en clair. Traitez-le comme un document sensible (USB chiffre, dossier protege, pas de cloud non securise).
+
 Routine recommandee:
 
 - exporter regulierement,

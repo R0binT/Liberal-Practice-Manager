@@ -3,6 +3,21 @@
     "ok": "OK"
   },
   "mobile": {
+    "unlock": {
+      "appTitle": "Gestionnaire cabinet libéral",
+      "biometricSubtitle": "Confirmez avec Face ID, empreinte ou code appareil",
+      "biometricPrompt": "Déverrouiller",
+      "devicePasscode": "Code appareil",
+      "retry": "Réessayer",
+      "retryA11y": "Réessayer le déverrouillage",
+      "passphraseTitle": "Phrase secrète app",
+      "passphraseSubtitle": "Étape supplémentaire uniquement — elle ne chiffre pas la base locale.",
+      "passphrasePlaceholder": "Phrase secrète",
+      "passphraseA11y": "Phrase secrète optionnelle",
+      "passphraseSubmit": "Continuer",
+      "passphraseSubmitA11y": "Continuer avec la phrase secrète",
+      "passphraseMismatch": "Phrase secrète incorrecte."
+    },
     "gate": {
       "welcome": "Bienvenue",
       "title": "Cabinet libéral",
@@ -32,6 +47,8 @@
       "heroKicker": "Application",
       "versionPrefix": "Version",
       "languageHint": "La langue s’applique à toute l’interface mobile : verrouillage, menu, écrans principaux et messages.",
+      "localDbSecurityTitle": "Données locales non chiffrées",
+      "localDbSecurityBody": "Les données patients et de facturation sur cet appareil sont stockées en clair dans SQLite (sandbox). Utilisez le verrouillage appareil, la phrase secrète optionnelle (Sécurité) et le coffre chiffré du bureau pour les usages sensibles.",
       "sectionLicense": "Licence",
       "currentOffer": "Offre actuelle :",
       "tierFree": "Gratuit",

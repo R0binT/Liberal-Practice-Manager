@@ -1,21 +1,22 @@
-import type {
-  RemoteSyncChange,
-  SyncChangeRecord,
-  SyncConfig,
-  SyncStatus,
-  TriggerSyncResult,
-} from '../../../shared/types';
+import {
+  SYNC_META_KEYS,
+  SYNC_PROTOCOL_VERSION,
+  type RemoteSyncChange,
+  type SyncChangeRecord,
+  type SyncConfig,
+  type SyncStatus,
+  type TriggerSyncResult,
+} from '@practice-manager/shared';
+
 import { decryptText, encryptText } from '../security/crypto';
 
-import { resolveConflict, type SyncConflict } from './conflict-resolution';
+import {
+  countUnresolvedConflicts,
+  resolveConflict,
+  type SyncConflict,
+} from './conflict-resolution';
 import { HttpSyncClient } from './http-sync-client';
 
-const META_SYNC_ENDPOINT = 'sync:endpointUrl';
-const META_SYNC_DEVICE_ID = 'sync:deviceId';
-const META_SYNC_AUTH_TOKEN = 'sync:authToken';
-const META_SYNC_PROVIDER = 'sync:provider';
-const META_SYNC_LAST_SYNC_AT = 'sync:lastSyncAt';
-const META_SYNC_LAST_ERROR = 'sync:lastError';
 const ENV_SYNC_PROVIDER = 'PRACTICE_MANAGER_SYNC_PROVIDER';
 const ENV_SYNC_ENDPOINT_URL = 'PRACTICE_MANAGER_SYNC_ENDPOINT_URL';
 const ENV_SYNC_DEVICE_ID = 'PRACTICE_MANAGER_SYNC_DEVICE_ID';
@@ -36,6 +37,7 @@ export class SyncService {
   private readonly metaStore: SyncMetaStore;
   private readonly syncClient: HttpSyncClient;
   private readonly remoteChangeApplier: (changes: RemoteSyncChange[]) => number;
+  private syncInProgress = false;
 
   public constructor(
     metaStore: SyncMetaStore,
@@ -47,8 +49,17 @@ export class SyncService {
     this.remoteChangeApplier = remoteChangeApplier;
   }
 
+  private readNegotiatedProtocolVersion(): number | null {
+    const raw = this.metaStore.getMetaValue(SYNC_META_KEYS.negotiatedProtocolVersion);
+    if (raw == null || raw.trim().length === 0) {
+      return null;
+    }
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
   private getAuthToken(): string | undefined {
-    const encryptedToken = this.metaStore.getMetaValue(META_SYNC_AUTH_TOKEN);
+    const encryptedToken = this.metaStore.getMetaValue(SYNC_META_KEYS.authToken);
     if (!encryptedToken) {
       return undefined;
     }
@@ -65,9 +76,9 @@ export class SyncService {
   }
 
   private getStoredConfigOrUndefined(): SyncConfig | undefined {
-    const provider = this.metaStore.getMetaValue(META_SYNC_PROVIDER);
-    const endpointUrl = this.metaStore.getMetaValue(META_SYNC_ENDPOINT);
-    const deviceId = this.metaStore.getMetaValue(META_SYNC_DEVICE_ID);
+    const provider = this.metaStore.getMetaValue(SYNC_META_KEYS.provider);
+    const endpointUrl = this.metaStore.getMetaValue(SYNC_META_KEYS.endpointUrl);
+    const deviceId = this.metaStore.getMetaValue(SYNC_META_KEYS.deviceId);
     const authToken = this.getAuthToken();
     if (provider !== 'http-backend' || !endpointUrl || !deviceId || !authToken) {
       return undefined;
@@ -117,28 +128,55 @@ export class SyncService {
     return { config: undefined, source: 'none' };
   }
 
+  private resolveDisplayState(
+    lastError: string | undefined,
+    unresolvedConflicts: number
+  ): SyncStatus['state'] {
+    if (this.syncInProgress) {
+      return 'syncing';
+    }
+    if (lastError) {
+      return 'error';
+    }
+    if (unresolvedConflicts > 0) {
+      return 'conflict';
+    }
+    return 'idle';
+  }
+
   public getStatus(): SyncStatus {
     const configWithSource = this.getConfigWithSource();
     const config = configWithSource.config;
     const pendingChanges = this.metaStore.getPendingSyncChangesCount();
-    const lastError = this.metaStore.getMetaValue(META_SYNC_LAST_ERROR) ?? undefined;
+    const lastErrorRaw = this.metaStore.getMetaValue(SYNC_META_KEYS.lastError);
+    const lastError =
+      lastErrorRaw != null && lastErrorRaw.trim().length > 0 ? lastErrorRaw : undefined;
+    const unresolvedRaw = this.metaStore.getMetaValue(SYNC_META_KEYS.unresolvedConflictsCount);
+    const unresolvedConflicts =
+      unresolvedRaw != null && unresolvedRaw.trim().length > 0
+        ? Number.parseInt(unresolvedRaw, 10) || 0
+        : 0;
     return {
       isConfigured: config != null,
       provider: config?.provider ?? 'none',
       configSource: configWithSource.source,
-      lastSyncAt: this.metaStore.getMetaValue(META_SYNC_LAST_SYNC_AT) ?? null,
+      lastSyncAt: this.metaStore.getMetaValue(SYNC_META_KEYS.lastSyncAt) ?? null,
+      lastSuccessAt: this.metaStore.getMetaValue(SYNC_META_KEYS.lastSuccessAt) ?? null,
+      lastFailureAt: this.metaStore.getMetaValue(SYNC_META_KEYS.lastFailureAt) ?? null,
       pendingChanges,
-      state: lastError ? 'error' : 'idle',
+      unresolvedConflicts,
+      negotiatedProtocolVersion: this.readNegotiatedProtocolVersion(),
+      state: this.resolveDisplayState(lastError, unresolvedConflicts),
       errorMessage: lastError,
     };
   }
 
   public saveConfig(config: SyncConfig): SyncStatus {
-    this.metaStore.setMetaValue(META_SYNC_PROVIDER, config.provider);
-    this.metaStore.setMetaValue(META_SYNC_ENDPOINT, config.endpointUrl);
-    this.metaStore.setMetaValue(META_SYNC_DEVICE_ID, config.deviceId);
-    this.metaStore.setMetaValue(META_SYNC_AUTH_TOKEN, encryptText(config.authToken));
-    this.metaStore.setMetaValue(META_SYNC_LAST_ERROR, '');
+    this.metaStore.setMetaValue(SYNC_META_KEYS.provider, config.provider);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.endpointUrl, config.endpointUrl);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.deviceId, config.deviceId);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.authToken, encryptText(config.authToken));
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastError, '');
     return this.getStatus();
   }
 
@@ -158,6 +196,36 @@ export class SyncService {
     return resolvedAsSynced;
   }
 
+  private async runHandshake(config: SyncConfig): Promise<void> {
+    const handshake = await this.syncClient.handshake(config, {
+      deviceId: config.deviceId,
+      clientKind: 'desktop',
+      protocolVersion: SYNC_PROTOCOL_VERSION,
+    });
+    if (!handshake.accepted) {
+      throw new Error(handshake.rejectionReason ?? 'Sync handshake rejected');
+    }
+    this.metaStore.setMetaValue(
+      SYNC_META_KEYS.negotiatedProtocolVersion,
+      String(handshake.protocolVersion)
+    );
+  }
+
+  private recordSyncSuccess(now: string, unresolvedConflicts: number): void {
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastSyncAt, now);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastSuccessAt, now);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastError, '');
+    this.metaStore.setMetaValue(
+      SYNC_META_KEYS.unresolvedConflictsCount,
+      String(unresolvedConflicts)
+    );
+  }
+
+  private recordSyncFailure(message: string, now: string): void {
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastFailureAt, now);
+    this.metaStore.setMetaValue(SYNC_META_KEYS.lastError, message);
+  }
+
   public async triggerSync(): Promise<TriggerSyncResult> {
     const config = this.getConfigOrUndefined();
     if (!config) {
@@ -165,30 +233,34 @@ export class SyncService {
     }
     const pendingChanges = this.metaStore.listPendingSyncChanges(500);
     let pulledChangesCount = 0;
+    let unresolvedConflicts = 0;
+    this.syncInProgress = true;
     try {
+      await this.runHandshake(config);
       if (pendingChanges.length === 0) {
         const pullResult = await this.syncClient.pullChanges(config, this.getStatus().lastSyncAt);
         pulledChangesCount = this.applyRemoteChanges(pullResult.changes);
         const now = new Date().toISOString();
-        this.metaStore.setMetaValue(META_SYNC_LAST_SYNC_AT, now);
-        this.metaStore.setMetaValue(META_SYNC_LAST_ERROR, '');
+        this.recordSyncSuccess(now, 0);
         return {
           success: true,
           syncedAt: now,
           pushedChanges: 0,
           pulledChanges: pulledChangesCount,
           remainingPending: 0,
+          unresolvedConflicts: 0,
         };
       }
       const response = await this.syncClient.pushChanges(config, pendingChanges);
-      const conflictAcceptedIds = this.splitConflicts(pendingChanges, response.conflicts ?? []);
+      const conflictList = response.conflicts ?? [];
+      unresolvedConflicts = countUnresolvedConflicts(pendingChanges, conflictList);
+      const conflictAcceptedIds = this.splitConflicts(pendingChanges, conflictList);
       const syncedIds = [...new Set([...response.acceptedChangeIds, ...conflictAcceptedIds])];
       this.metaStore.markSyncChangesSynced(syncedIds);
       const pullResult = await this.syncClient.pullChanges(config, this.getStatus().lastSyncAt);
       pulledChangesCount = this.applyRemoteChanges(pullResult.changes);
       const now = new Date().toISOString();
-      this.metaStore.setMetaValue(META_SYNC_LAST_SYNC_AT, now);
-      this.metaStore.setMetaValue(META_SYNC_LAST_ERROR, '');
+      this.recordSyncSuccess(now, unresolvedConflicts);
       const remainingPending = this.metaStore.getPendingSyncChangesCount();
       return {
         success: true,
@@ -196,17 +268,26 @@ export class SyncService {
         pushedChanges: syncedIds.length,
         pulledChanges: pulledChangesCount,
         remainingPending,
+        unresolvedConflicts,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown sync error';
+      const now = new Date().toISOString();
       const attemptedIds = new Set(pendingChanges.map(change => change.id));
       const stillPendingIds = this.metaStore
         .listPendingSyncChanges(500)
         .map(change => change.id)
         .filter(changeId => attemptedIds.has(changeId));
       this.metaStore.markSyncChangesFailed(stillPendingIds, message);
-      this.metaStore.setMetaValue(META_SYNC_LAST_ERROR, message);
-      return { success: false, syncedAt: null, error: message };
+      this.recordSyncFailure(message, now);
+      return {
+        success: false,
+        syncedAt: null,
+        error: message,
+        unresolvedConflicts,
+      };
+    } finally {
+      this.syncInProgress = false;
     }
   }
 

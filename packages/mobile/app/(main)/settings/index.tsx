@@ -133,6 +133,21 @@ export default function SettingsScreen(): ReactElement {
           {t('mobile.settings.versionPrefix')} {appVersion}
         </Text>
       </View>
+      <View
+        style={[
+          getListCardStyle(theme, false),
+          styles.securityNotice,
+          { borderColor: theme.colors.danger, backgroundColor: theme.colors.surfaceMuted },
+        ]}
+        accessibilityRole="alert"
+      >
+        <Text style={[styles.securityNoticeTitle, { color: theme.colors.danger }]}>
+          {t('mobile.settings.localDbSecurityTitle')}
+        </Text>
+        <Text style={[styles.body, { color: theme.colors.textSecondary, marginBottom: 0 }]}>
+          {t('mobile.settings.localDbSecurityBody')}
+        </Text>
+      </View>
       <Text style={[styles.sectionLabel, { color: theme.colors.textTertiary }]}>
         {t('settings.appearance.title')}
       </Text>
@@ -452,5 +467,15 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  securityNotice: {
+    marginBottom: 20,
+    padding: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  securityNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 8,
   },
 });

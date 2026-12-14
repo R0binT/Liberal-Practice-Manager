@@ -11,6 +11,12 @@ export const exportAppData = async (): Promise<FileOperationResult> =>
 export const importAppData = async (): Promise<FileOperationResult> =>
   window.electronAPI.data.import();
 
+export const exportEncryptedAppData = async (password: string): Promise<FileOperationResult> =>
+  window.electronAPI.data.exportEncrypted(password);
+
+export const importEncryptedAppData = async (password: string): Promise<FileOperationResult> =>
+  window.electronAPI.data.importEncrypted(password);
+
 export const exportMonthlyRevenueByMonths = async (
   request: string[] | { monthKeys: string[]; patientQuery?: string }
 ): Promise<FileOperationResult> => window.electronAPI.data.exportMonthlyRevenueByMonths(request);

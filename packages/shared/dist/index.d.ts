@@ -301,6 +301,7 @@ declare const ViewName: {
     readonly SECURITY: "security";
     readonly BACKUP_RESTORE: "backup-restore";
     readonly EMAIL_CONFIG: "email-config";
+    readonly REMINDERS: "reminders";
     readonly MONTHLY_REVENUE: "monthly-revenue";
     readonly GDPR: "gdpr";
 };
@@ -498,9 +499,29 @@ interface RopaActivity {
     securityMeasures: string;
 }
 
+/** Wire contract for Sync 1.0 handshake, push, and pull payloads. */
+declare const SYNC_PROTOCOL_VERSION: 1;
+type SyncClientKind = 'desktop' | 'mobile';
 type SyncProvider = 'none' | 'http-backend';
 type SyncEntityType = 'patient' | 'billing_session' | 'invoice' | 'quote' | 'practitioner';
 type SyncOperation = 'create' | 'update' | 'delete';
+interface SyncHandshakeRequest {
+    readonly deviceId: string;
+    readonly clientKind: SyncClientKind;
+    readonly protocolVersion: number;
+}
+interface SyncHandshakeResponse {
+    readonly protocolVersion: number;
+    readonly serverTime: string;
+    readonly accepted: boolean;
+    readonly capabilities?: readonly string[];
+    readonly rejectionReason?: string;
+}
+interface SyncConflict {
+    readonly changeId: number;
+    readonly serverUpdatedAt?: string;
+}
+type SyncConflictResolution = 'keep_local' | 'accept_remote';
 interface SyncChangeRecord {
     readonly id: number;
     readonly entityType: SyncEntityType;
@@ -524,8 +545,12 @@ interface SyncStatus {
     readonly provider: SyncProvider;
     readonly configSource: 'none' | 'stored' | 'env';
     readonly lastSyncAt: string | null;
+    readonly lastSuccessAt: string | null;
+    readonly lastFailureAt: string | null;
     readonly pendingChanges: number;
-    readonly state: 'idle' | 'syncing' | 'error';
+    readonly unresolvedConflicts: number;
+    readonly negotiatedProtocolVersion: number | null;
+    readonly state: 'idle' | 'syncing' | 'error' | 'conflict';
     readonly errorMessage?: string;
 }
 interface SyncConfig {
@@ -541,6 +566,7 @@ interface TriggerSyncResult {
     readonly pushedChanges?: number;
     readonly pulledChanges?: number;
     readonly remainingPending?: number;
+    readonly unresolvedConflicts?: number;
 }
 
 declare const CommercialFeatureKey: {
@@ -645,6 +671,29 @@ interface ReminderProcessingResult {
     readonly failedCount: number;
 }
 
+/**
+ * Meta table keys for Sync 1.0 (desktop + mobile).
+ * Values are stored in SQLite `meta` via PersistencePort / adapters.
+ */
+declare const SYNC_META_KEYS: {
+    readonly provider: "sync:provider";
+    readonly endpointUrl: "sync:endpointUrl";
+    readonly deviceId: "sync:deviceId";
+    readonly authToken: "sync:authToken";
+    readonly lastSyncAt: "sync:lastSyncAt";
+    readonly lastSuccessAt: "sync:lastSuccessAt";
+    readonly lastFailureAt: "sync:lastFailureAt";
+    readonly lastError: "sync:lastError";
+    readonly negotiatedProtocolVersion: "sync:negotiatedProtocolVersion";
+    readonly unresolvedConflictsCount: "sync:unresolvedConflictsCount";
+};
+type SyncMetaKey = (typeof SYNC_META_KEYS)[keyof typeof SYNC_META_KEYS];
+
+/**
+ * Normalizes a handshake HTTP JSON body into {@link SyncHandshakeResponse}.
+ */
+declare const normalizeSyncHandshakeResponse: (raw: unknown) => SyncHandshakeResponse;
+
 type SessionAttendancePayment = {
     readonly cancelled?: boolean;
     readonly noShow?: boolean;
@@ -653,17 +702,25 @@ type SessionAttendancePayment = {
     readonly paidAt?: string;
 };
 /**
- * Revenue and invoice totals count a session that took place, or a no-show the
- * user marked as paid. Cancelled sessions and unpaid absences stay out.
+ * Revenue counts a session that took place. Cancelled sessions, postponed
+ * slots stored as cancelled, and absences stay out, even if a previous import
+ * left them marked paid.
  */
 declare const isSessionCountedInRevenue: (session: SessionAttendancePayment) => boolean;
-/** A cancelled session is unpaid and is not also a no-show. */
+/**
+ * A cancelled session, an absence, or a slot moved to another day is unpaid.
+ * Same-day edits keep a payment the user already recorded.
+ */
+declare const normalizeSessionPayment: <T extends SessionAttendancePayment & {
+    readonly date?: string;
+}>(session: T, previousDate?: string) => T;
+/** A cancelled session or an absence is unpaid. A cancellation is not also a no-show. */
 declare const withCancelledSessionUnpaid: <T extends SessionAttendancePayment>(session: T) => T;
 /**
- * Re-importing an absence must not wipe a payment the user set on the form.
- * A cancellation still clears payment.
+ * Re-importing a cancellation or an absence clears payment.
+ * A visit that still took place keeps the payment fields from the file.
  */
-declare const paymentFieldsForReimport: (existing: SessionAttendancePayment | undefined, incoming: SessionAttendancePayment) => Pick<SessionAttendancePayment, "paymentStatus" | "paymentMethod" | "paidAt">;
+declare const paymentFieldsForReimport: (_existing: SessionAttendancePayment | undefined, incoming: SessionAttendancePayment) => Pick<SessionAttendancePayment, "paymentStatus" | "paymentMethod" | "paidAt">;
 
 /**
  * Cross-platform constants (Electron main, renderer, mobile).
@@ -687,4 +744,4 @@ declare const SCHEMA_MIGRATIONS: string[];
 declare const POSTGRES_SCHEMA_SQL = "\nCREATE TABLE IF NOT EXISTS patients (\n  id SERIAL PRIMARY KEY,\n  first_name TEXT NOT NULL,\n  last_name TEXT NOT NULL,\n  date_of_birth TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  social_security_number TEXT,\n  doctolib_id TEXT,\n  notes TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS billing_sessions (\n  id SERIAL PRIMARY KEY,\n  patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,\n  date TEXT NOT NULL,\n  duration INTEGER NOT NULL,\n  price DOUBLE PRECISION NOT NULL,\n  quantity INTEGER,\n  notes TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  cancelled SMALLINT DEFAULT 0,\n  no_show SMALLINT DEFAULT 0,\n  doctolib_appointment_id TEXT,\n  import_keep INTEGER NOT NULL DEFAULT 0,\n  created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS practitioner (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  name TEXT,\n  title TEXT,\n  address TEXT,\n  city TEXT,\n  postal_code TEXT,\n  phone TEXT,\n  email TEXT,\n  siret TEXT,\n  adeli TEXT,\n  signature_path TEXT,\n  updated_at TEXT\n);\n\nCREATE TABLE IF NOT EXISTS invoices (\n  id SERIAL PRIMARY KEY,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  recipient_top_info_segments TEXT,\n  sessions TEXT NOT NULL,\n  total_amount DOUBLE PRECISION NOT NULL,\n  total_duration INTEGER NOT NULL,\n  period_start TEXT,\n  period_end TEXT,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  payment_status TEXT,\n  payment_method TEXT,\n  paid_at TEXT,\n  invoice_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS quotes (\n  id SERIAL PRIMARY KEY,\n  patient_id INTEGER,\n  patient_name TEXT,\n  manual_recipient TEXT,\n  sessions TEXT NOT NULL,\n  total_amount DOUBLE PRECISION NOT NULL,\n  total_duration INTEGER NOT NULL,\n  created_at TEXT NOT NULL,\n  saved_path TEXT,\n  quote_validity_days INTEGER,\n  payment_conditions TEXT,\n  quote_identifier TEXT\n);\n\nCREATE TABLE IF NOT EXISTS meta (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS audit_log (\n  id SERIAL PRIMARY KEY,\n  timestamp TEXT NOT NULL,\n  action TEXT NOT NULL,\n  entity_type TEXT NOT NULL,\n  entity_id INTEGER,\n  details TEXT,\n  created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS sync_changes (\n  id SERIAL PRIMARY KEY,\n  entity_type TEXT NOT NULL,\n  entity_id TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  payload TEXT,\n  base_updated_at TEXT,\n  occurred_at TEXT NOT NULL,\n  status TEXT NOT NULL DEFAULT 'pending',\n  attempt_count INTEGER NOT NULL DEFAULT 0,\n  last_error TEXT\n);\n\nCREATE TABLE IF NOT EXISTS calendar_event_mappings (\n  id SERIAL PRIMARY KEY,\n  appointment_id INTEGER NOT NULL,\n  provider TEXT NOT NULL,\n  remote_event_id TEXT NOT NULL,\n  synced_at TEXT NOT NULL,\n  UNIQUE(appointment_id, provider)\n);\n\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_patient_id ON billing_sessions(patient_id);\nCREATE INDEX IF NOT EXISTS idx_billing_sessions_date ON billing_sessions(date);\nCREATE INDEX IF NOT EXISTS idx_invoices_created_at ON invoices(created_at);\nCREATE INDEX IF NOT EXISTS idx_quotes_created_at ON quotes(created_at);\nCREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);\nCREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity_type, entity_id);\nCREATE INDEX IF NOT EXISTS idx_sync_changes_status_occurred ON sync_changes(status, occurred_at);\nCREATE TABLE IF NOT EXISTS reminder_rules (\n  id SERIAL PRIMARY KEY,\n  is_enabled SMALLINT NOT NULL DEFAULT 1,\n  minutes_before_appointment INTEGER NOT NULL,\n  channel TEXT NOT NULL,\n  template_kind TEXT NOT NULL DEFAULT 'generic',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS reminder_delivery_log (\n  id SERIAL PRIMARY KEY,\n  appointment_id INTEGER NOT NULL,\n  reminder_rule_id INTEGER NOT NULL,\n  channel TEXT NOT NULL,\n  recipient TEXT NOT NULL,\n  scheduled_for TEXT NOT NULL,\n  sent_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  error_message TEXT,\n  created_at TEXT NOT NULL,\n  UNIQUE(appointment_id, reminder_rule_id, scheduled_for)\n);\n\nCREATE INDEX IF NOT EXISTS idx_calendar_event_mappings_appointment_provider\n  ON calendar_event_mappings(appointment_id, provider);\nCREATE INDEX IF NOT EXISTS idx_reminder_rules_enabled_offset\n  ON reminder_rules(is_enabled, minutes_before_appointment);\nCREATE INDEX IF NOT EXISTS idx_reminder_delivery_log_appointment_rule\n  ON reminder_delivery_log(appointment_id, reminder_rule_id, scheduled_for);\n";
 declare const POSTGRES_SCHEMA_MIGRATIONS: readonly string[];
 
-export { type ApiResponse, type AuditAction, type AuditEntityType, type AuditLogEntry, type AuditLogFilters, type BillingInfo, type BillingSession, type BillingSessionListPageResult, type BillingSessionListQuery, type BillingSessionWithPatient, type CalendarProvider, type CalendarSyncConfig, type CalendarSyncResult, type CalendarSyncStatus, type CommercialAccessSnapshot, CommercialFeatureKey, CommercialPaymentModel, CommercialTier, type ConnectEmailInput, type CreateBillingSessionInput, type CreateInvoiceInput, type CreatePatientInput, type CreateQuoteInput, type CreateReminderRuleInput, DB_FILENAME, DEFAULT_RECIPIENT_DISPLAY_FIELDS, DEFAULT_RETENTION_SETTINGS, type DpiaData, type DueReminderTask, type EmailAuthType, type EmailConfigStatus, type EmailConnectionConfig, type EmailProvider, type EmailResult, type EmailTemplates, type FileOperationResult, type ImportResult, type Invoice, type InvoiceListPageResult, type InvoiceListQuery, MIN_APP_PASSWORD_LENGTH, type ManualRecipientInfo, type MissingAppointmentFromImport, type MonthlyRevenueListPageResult, type MonthlyRevenueListQuery, type MonthlyRevenueMonthSummary, type MonthlyRevenueMonthTotals, type MonthlyRevenuePatientSummary, type PDFGenerationResult, POSTGRES_SCHEMA_MIGRATIONS, POSTGRES_SCHEMA_SQL, type Patient, type PatientDataExport, type PatientImportMatch, type PatientListPageResult, type PatientListQuery, type PatientListSortBy, PaymentMethod, PaymentStatus, type Practitioner, type PractitionerInfo, type Quote, type QuoteListPageResult, type QuoteListQuery, type RecipientDisplayFields, type RecipientTopInfoSegment, type RecordReminderDeliveryInput, ReminderChannel, type ReminderDeliveryLogEntry, type ReminderDeliveryStatus, type ReminderProcessingResult, type ReminderRule, type ReminderTemplateKind, type RemoteSyncChange, type RetentionPreview, type RetentionSettings, type RopaActivity, type RopaData, SCHEMA_MIGRATIONS, SCHEMA_SQL, type SendEmailInput, type SessionAttendancePayment, type SyncChangeRecord, type SyncConfig, type SyncEntityType, type SyncOperation, type SyncProvider, type SyncStatus, type TriggerSyncResult, type UpdateBillingSessionInput, type UpdateInvoiceInput, type UpdatePatientInput, type UpdatePractitionerInput, type UpdateQuoteInput, type UpdateReminderRuleInput, VIEW_FEATURE_REQUIREMENTS, ViewName, isSessionCountedInRevenue, paymentFieldsForReimport, withCancelledSessionUnpaid };
+export { type ApiResponse, type AuditAction, type AuditEntityType, type AuditLogEntry, type AuditLogFilters, type BillingInfo, type BillingSession, type BillingSessionListPageResult, type BillingSessionListQuery, type BillingSessionWithPatient, type CalendarProvider, type CalendarSyncConfig, type CalendarSyncResult, type CalendarSyncStatus, type CommercialAccessSnapshot, CommercialFeatureKey, CommercialPaymentModel, CommercialTier, type ConnectEmailInput, type CreateBillingSessionInput, type CreateInvoiceInput, type CreatePatientInput, type CreateQuoteInput, type CreateReminderRuleInput, DB_FILENAME, DEFAULT_RECIPIENT_DISPLAY_FIELDS, DEFAULT_RETENTION_SETTINGS, type DpiaData, type DueReminderTask, type EmailAuthType, type EmailConfigStatus, type EmailConnectionConfig, type EmailProvider, type EmailResult, type EmailTemplates, type FileOperationResult, type ImportResult, type Invoice, type InvoiceListPageResult, type InvoiceListQuery, MIN_APP_PASSWORD_LENGTH, type ManualRecipientInfo, type MissingAppointmentFromImport, type MonthlyRevenueListPageResult, type MonthlyRevenueListQuery, type MonthlyRevenueMonthSummary, type MonthlyRevenueMonthTotals, type MonthlyRevenuePatientSummary, type PDFGenerationResult, POSTGRES_SCHEMA_MIGRATIONS, POSTGRES_SCHEMA_SQL, type Patient, type PatientDataExport, type PatientImportMatch, type PatientListPageResult, type PatientListQuery, type PatientListSortBy, PaymentMethod, PaymentStatus, type Practitioner, type PractitionerInfo, type Quote, type QuoteListPageResult, type QuoteListQuery, type RecipientDisplayFields, type RecipientTopInfoSegment, type RecordReminderDeliveryInput, ReminderChannel, type ReminderDeliveryLogEntry, type ReminderDeliveryStatus, type ReminderProcessingResult, type ReminderRule, type ReminderTemplateKind, type RemoteSyncChange, type RetentionPreview, type RetentionSettings, type RopaActivity, type RopaData, SCHEMA_MIGRATIONS, SCHEMA_SQL, SYNC_META_KEYS, SYNC_PROTOCOL_VERSION, type SendEmailInput, type SessionAttendancePayment, type SyncChangeRecord, type SyncClientKind, type SyncConfig, type SyncConflict, type SyncConflictResolution, type SyncEntityType, type SyncHandshakeRequest, type SyncHandshakeResponse, type SyncMetaKey, type SyncOperation, type SyncProvider, type SyncStatus, type TriggerSyncResult, type UpdateBillingSessionInput, type UpdateInvoiceInput, type UpdatePatientInput, type UpdatePractitionerInput, type UpdateQuoteInput, type UpdateReminderRuleInput, VIEW_FEATURE_REQUIREMENTS, ViewName, isSessionCountedInRevenue, normalizeSessionPayment, normalizeSyncHandshakeResponse, paymentFieldsForReimport, withCancelledSessionUnpaid };

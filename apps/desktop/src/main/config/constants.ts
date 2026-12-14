@@ -85,6 +85,8 @@ export const IPC_CHANNELS = {
 
   // Data
   DATA_EXPORT: 'data:export',
+  DATA_EXPORT_ENCRYPTED: 'data:exportEncrypted',
+  DATA_IMPORT_ENCRYPTED: 'data:importEncrypted',
   DATA_IMPORT: 'data:import',
   DATA_EXPORT_MONTHLY_REVENUE_BY_MONTHS: 'data:exportMonthlyRevenueByMonths',
   INVOICE_FOLDER_GET: 'invoiceFolder:get',
@@ -136,11 +138,17 @@ export const IPC_CHANNELS = {
   // Reminders
   REMINDERS_LIST_RULES: 'reminders:listRules',
   REMINDERS_PROCESS_DUE: 'reminders:processDue',
+  REMINDERS_ENSURE_DEFAULTS: 'reminders:ensureDefaults',
+  REMINDERS_UPDATE_RULE: 'reminders:updateRule',
 
   // Sync
   SYNC_GET_STATUS: 'sync:getStatus',
   SYNC_SAVE_CONFIG: 'sync:saveConfig',
   SYNC_TRIGGER: 'sync:trigger',
+
+  // Commercial license (main-owned entitlement)
+  COMMERCIAL_GET_SNAPSHOT: 'commercial:getSnapshot',
+  COMMERCIAL_SET_SNAPSHOT: 'commercial:setSnapshot',
 } as const;
 
 const CSP_COMMON_DIRECTIVES = [

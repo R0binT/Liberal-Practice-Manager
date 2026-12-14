@@ -312,9 +312,11 @@ const PatientDetailView: React.FC<PatientDetailViewProps> = ({
                           <Badge variant="cancelled">{t('appointments.cancelled')}</Badge>
                         )}
                         {isNoShow && <Badge variant="unpaid">{t('appointments.noShow')}</Badge>}
-                        {!isCancelled && appointment.paymentStatus === PaymentStatus.PAID && (
-                          <Badge variant="paid">{t('invoices.paid')}</Badge>
-                        )}
+                        {!isCancelled &&
+                          !isNoShow &&
+                          appointment.paymentStatus === PaymentStatus.PAID && (
+                            <Badge variant="paid">{t('invoices.paid')}</Badge>
+                          )}
                       </Box>
                       <Box sx={pageLayoutSx.appointmentDetails}>
                         {t('common.duration')}: {appointment.duration} {t('invoices.min')} |{' '}

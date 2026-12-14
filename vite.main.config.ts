@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
   define: {
     'process.env.GOOGLE_CLIENT_ID': JSON.stringify(env.GOOGLE_CLIENT_ID || ''),
     'process.env.GOOGLE_CLIENT_SECRET': JSON.stringify(env.GOOGLE_CLIENT_SECRET || ''),
+    'process.env.MICROSOFT_CLIENT_ID': JSON.stringify(env.MICROSOFT_CLIENT_ID || ''),
+    'process.env.MICROSOFT_CLIENT_SECRET': JSON.stringify(env.MICROSOFT_CLIENT_SECRET || ''),
   },
   build: {
     // Optimize main process build

@@ -33,7 +33,10 @@ import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/t
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
 import { getResolvedEmailTemplate, splitFullName } from '../utils/emailTemplates';
-import { parseRecipientTopInfoHtml } from '../utils/parseRecipientTopInfoHtml';
+import {
+  parseRecipientTopInfoHtml,
+  sanitizeRecipientTopInfoHtml,
+} from '../utils/parseRecipientTopInfoHtml';
 
 import EmailComposeModal from './EmailComposeModal';
 import { EmptyState, SearchableSelect, RichTextEditor } from './shared';
@@ -750,7 +753,9 @@ const QuotesView: React.FC = () => {
                     {recipientTopInfo.trim() && (
                       <Box
                         sx={pageLayoutSx.invoicePreviewRecipientTopInfo}
-                        dangerouslySetInnerHTML={{ __html: recipientTopInfo }}
+                        dangerouslySetInnerHTML={{
+                          __html: sanitizeRecipientTopInfoHtml(recipientTopInfo),
+                        }}
                       />
                     )}
                     {recipientMode === 'patient' && selectedPatient ? (

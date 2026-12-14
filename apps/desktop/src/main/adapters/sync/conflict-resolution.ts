@@ -1,11 +1,7 @@
-import type { SyncChangeRecord } from '../../../shared/types';
+import type { SyncChangeRecord, SyncConflict, SyncConflictResolution } from '../../../shared/types';
 
-export interface SyncConflict {
-  readonly changeId: number;
-  readonly serverUpdatedAt?: string;
-}
-
-export type ConflictResolution = 'keep_local' | 'accept_remote';
+export type { SyncConflict };
+export type ConflictResolution = SyncConflictResolution;
 
 export function resolveConflict(
   change: SyncChangeRecord,
@@ -20,4 +16,22 @@ export function resolveConflict(
     return 'keep_local';
   }
   return localTime > serverTime ? 'keep_local' : 'accept_remote';
+}
+
+export function countUnresolvedConflicts(
+  changes: readonly SyncChangeRecord[],
+  conflicts: readonly SyncConflict[]
+): number {
+  const changeById = new Map(changes.map(change => [change.id, change]));
+  let unresolved = 0;
+  for (const conflict of conflicts) {
+    const local = changeById.get(conflict.changeId);
+    if (!local) {
+      continue;
+    }
+    if (resolveConflict(local, conflict) === 'keep_local') {
+      unresolved += 1;
+    }
+  }
+  return unresolved;
 }

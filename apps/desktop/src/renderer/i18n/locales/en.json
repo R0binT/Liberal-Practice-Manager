@@ -68,9 +68,10 @@
     "monthlyRevenue": "Monthly Revenue",
     "profile": "My Profile",
     "emailConfig": "Email & Calendar Sync",
+    "reminders": "Appointment reminders",
     "settings": "Settings",
     "security": "Security",
-    "backupRestore": "Sauvegarde et Restauration",
+    "backupRestore": "Backup and Restore",
     "gdpr": "GDPR",
     "group": {
       "patients": "Patients & Appointments",
@@ -466,7 +467,7 @@
   "settings": {
     "title": "Settings",
     "securityPageTitle": "Security",
-    "backupRestorePageTitle": "Sauvegarde et Restauration",
+    "backupRestorePageTitle": "Backup and Restore",
     "appearance": {
       "title": "Appearance",
       "darkMode": "Dark Mode",
@@ -537,10 +538,26 @@
       "exportError": "Export error: {{error}}",
       "importSuccess": "Data imported successfully!",
       "importError": "Import error: {{error}}",
+      "exportPlaintextWarning": "Warning: the JSON export is not encrypted. It contains health data (PHI). Store it only on a secure medium and do not share it.",
       "importWarning": "Note: Import will update existing data and create new ones. Existing data will not be deleted.",
       "importConfirmTitle": "Import Confirmation",
       "importConfirmMessage": "Import will update existing data (patients, appointments, practitioner information) and create new ones. Existing data will not be deleted. Do you want to continue?",
       "importConfirm": "Yes, import",
+      "encrypted": {
+        "title": "Encrypted backup (.lpm-backup)",
+        "description": "Export or import a password-protected backup (scrypt + AES-256-GCM). Prefer this over plaintext JSON when storing copies outside the app.",
+        "export": "Export encrypted backup",
+        "import": "Import encrypted backup",
+        "exportPassword": "Backup password",
+        "exportPasswordConfirm": "Confirm backup password",
+        "importPassword": "Backup password",
+        "passwordRequired": "Enter a backup password.",
+        "passwordMismatch": "Passwords do not match.",
+        "wrongPassword": "Incorrect backup password.",
+        "invalidFile": "This file is not a valid .lpm-backup.",
+        "exportError": "Encrypted export failed: {{error}}",
+        "importError": "Encrypted import failed: {{error}}"
+      },
       "invoiceFolder": {
         "title": "Invoice folder",
         "description": "Choose the folder where invoice PDFs are stored. Import adds the files that are in this folder but not yet in the app history.",
@@ -607,8 +624,18 @@
       "configuredNo": "No",
       "provider": "Provider",
       "lastSyncAt": "Last sync time",
+      "lastSuccessAt": "Last successful sync",
+      "lastFailureAt": "Last failed sync",
+      "unresolvedConflicts": "Unresolved conflicts",
+      "protocolVersion": "Negotiated protocol version",
       "pendingChanges": "Pending changes",
       "state": "Sync state",
+      "stateValues": {
+        "idle": "Idle",
+        "syncing": "Syncing",
+        "error": "Error",
+        "conflict": "Conflict"
+      },
       "notAvailable": "Not available",
       "lastResult": "Last sync result",
       "endpointUrl": "Endpoint URL",
@@ -626,8 +653,8 @@
       "triggerSuccess": "Synchronization completed",
       "triggerError": "Synchronization failed: {{error}}",
       "missingConfigFields": "Endpoint URL, Device ID, and Auth token are required.",
-      "resultSuccess": "Sync result: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}.",
-      "resultWithPendingWarning": "Sync completed with pending changes: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}.",
+      "resultSuccess": "Sync result: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}, conflicts {{conflicts}}.",
+      "resultWithPendingWarning": "Sync completed with pending changes: pushed {{pushed}}, pulled {{pulled}}, remaining {{remaining}}, unresolved conflicts {{conflicts}}.",
       "resultError": "Sync failed: {{error}}",
       "unresolvedPendingWarning": "Some changes are still pending after sync. Check conflicts or connectivity."
     },
@@ -971,6 +998,28 @@
     "osUnlockNotAvailable": "System unlock is not available on this device.",
     "osUnlockKeyMissing": "System unlock data is missing (new PC or cleared keychain). Use your app password, then disable and re-enable system unlock in Settings."
   },
+  "reminders": {
+    "title": "Appointment reminders",
+    "description": "Email reminders before appointments (e.g. 24 h and 2 h). The app checks every minute in the background when unlocked.",
+    "rulesTitle": "Reminder rules",
+    "rulesDescription": "Enable or disable rules. Patients must have an email address and email must be configured.",
+    "backgroundProcessing": "Automatic processing runs about every {{minutes}} minute(s) while the app is unlocked.",
+    "empty": "No reminder rules yet.",
+    "createDefaults": "Create default rules (24 h and 2 h)",
+    "defaultsCreated": "Default reminder rules created.",
+    "ensureDefaultsError": "Could not create default reminder rules.",
+    "loadError": "Could not load reminder rules.",
+    "updateError": "Could not update the reminder rule.",
+    "processNow": "Process due reminders now",
+    "refresh": "Refresh",
+    "processSuccess": "Processed {{scanned}} task(s): {{sent}} sent, {{failed}} failed.",
+    "processError": "Could not process due reminders.",
+    "lastRun": "Last run: {{scanned}} scanned, {{sent}} sent, {{failed}} failed.",
+    "channelEmail": "Channel: email",
+    "offsetDays": "{{count}} day(s) before",
+    "offsetHours": "{{count}} hour(s) before",
+    "offsetMinutes": "{{count}} minute(s) before"
+  },
   "commercialAccess": {
     "title": "Commercial access",
     "description": "Prepare free and paid access without locking billing provider yet.",
@@ -980,8 +1029,8 @@
     "proFeatureLabel": "Pro feature",
     "proBadge": "PRO",
     "lockedTitle": "This feature is part of the paid plan",
-    "lockedDescription": "You are in the free scope for now. Upgrade flow will be connected later.",
+    "lockedDescription": "This feature needs a Pro license. Open Settings → Commercial access to enter your license key.",
     "openSettings": "Open settings",
-    "upgradeCtaDescription": "This area is reserved for paid users."
+    "upgradeCtaDescription": "Pro feature: go to Settings → Commercial access to activate your license."
   }
 }

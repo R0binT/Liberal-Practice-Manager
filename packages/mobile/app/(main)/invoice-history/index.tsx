@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import type { Invoice } from '@practice-manager/shared';
 
 import { listInvoicesPage } from '@/application-client/invoices-gateway';
+import ReadOnlyFeatureBanner from '@/components/read-only-feature-banner';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { getListCardStyle, getSearchFieldStyle } from '../../theme-styles';
@@ -101,6 +102,7 @@ export default function InvoiceHistoryScreen(): ReactElement {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <ReadOnlyFeatureBanner message={t('mobile.screens.invoiceHistory.readOnlyNotice')} />
       <Text style={[styles.hint, { color: theme.colors.textSecondary }]}>
         {t('mobile.screens.invoiceHistory.intro')}
       </Text>

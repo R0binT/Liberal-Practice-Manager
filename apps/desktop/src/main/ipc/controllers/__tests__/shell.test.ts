@@ -8,11 +8,31 @@ jest.mock('../../guards/trustedRenderer', () => {
 });
 
 jest.mock('electron', () => ({
+  app: {
+    getPath: (name: string): string => {
+      if (name === 'documents') {
+        return 'C:\\Users\\Docs';
+      }
+      if (name === 'downloads') {
+        return 'C:\\Users\\Downloads';
+      }
+      if (name === 'temp') {
+        return 'C:\\Users\\Temp';
+      }
+      return 'C:\\Users\\AppData';
+    },
+  },
   shell: { showItemInFolder: jest.fn() },
 }));
 
 jest.mock('../pdf', () => ({
   focusMainWindow: jest.fn(),
+}));
+
+jest.mock('../../../persistence', () => ({
+  persistence: {
+    getMetaValue: jest.fn(() => undefined),
+  },
 }));
 
 jest.mock('../../../utils/logger', () => ({
@@ -38,9 +58,15 @@ describe('shell IPC handlers', () => {
     expect(focusMainWindowMock).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the file in its folder', async () => {
-    await invokeHandler(IPC_CHANNELS.SHELL_SHOW_ITEM_IN_FOLDER, 'C:\\docs\\a.pdf');
-    expect(showItemInFolder).toHaveBeenCalledWith('C:\\docs\\a.pdf');
+  it('shows the file in its folder when path is under documents', async () => {
+    await invokeHandler(IPC_CHANNELS.SHELL_SHOW_ITEM_IN_FOLDER, 'C:\\Users\\Docs\\a.pdf');
+    expect(showItemInFolder).toHaveBeenCalledWith('C:\\Users\\Docs\\a.pdf');
+  });
+
+  it('rejects paths outside allowed roots', async () => {
+    await expect(
+      invokeHandler(IPC_CHANNELS.SHELL_SHOW_ITEM_IN_FOLDER, 'C:\\Windows\\System32\\x.dll')
+    ).rejects.toThrow('SHELL_PATH_NOT_ALLOWED');
   });
 
   it('looks up handlers and uses the default sender', async () => {
@@ -56,7 +82,7 @@ describe('shell IPC handlers', () => {
       throw new Error('no folder');
     });
     await expect(
-      invokeHandler(IPC_CHANNELS.SHELL_SHOW_ITEM_IN_FOLDER, 'C:\\docs\\a.pdf')
+      invokeHandler(IPC_CHANNELS.SHELL_SHOW_ITEM_IN_FOLDER, 'C:\\Users\\Docs\\a.pdf')
     ).rejects.toThrow('no folder');
   });
 });

@@ -5,6 +5,7 @@
 import { PaymentMethod, PaymentStatus } from '../types/billing';
 import {
   isSessionCountedInRevenue,
+  normalizeSessionPayment,
   paymentFieldsForReimport,
   withCancelledSessionUnpaid,
   type SessionAttendancePayment,
@@ -25,13 +26,13 @@ describe('isSessionCountedInRevenue', () => {
     expect(isSessionCountedInRevenue({ cancelled: false, noShow: false })).toBe(true);
   });
 
-  it('counts a paid no-show and excludes an unpaid no-show', () => {
+  it('excludes a no-show even when it is marked paid', () => {
     expect(
       isSessionCountedInRevenue({
         noShow: true,
         paymentStatus: PaymentStatus.PAID,
       })
-    ).toBe(true);
+    ).toBe(false);
     expect(
       isSessionCountedInRevenue({
         noShow: true,
@@ -72,6 +73,54 @@ describe('withCancelledSessionUnpaid', () => {
       extra: 1,
     });
   });
+
+  it('clears payment when the session is a no-show', () => {
+    const result = withCancelledSessionUnpaid({
+      cancelled: false,
+      noShow: true,
+      paymentStatus: PaymentStatus.PAID,
+      paymentMethod: PaymentMethod.CASH,
+      paidAt: '2026-01-03',
+    });
+    expect(result).toEqual({
+      cancelled: false,
+      noShow: true,
+      paymentStatus: PaymentStatus.UNPAID,
+      paymentMethod: undefined,
+      paidAt: undefined,
+    });
+  });
+});
+
+describe('normalizeSessionPayment', () => {
+  const paidSession = {
+    date: '2026-04-16T09:00:00.000Z',
+    paymentStatus: PaymentStatus.PAID,
+    paymentMethod: PaymentMethod.CASH,
+    paidAt: '2026-04-16T09:00:00.000Z',
+  };
+
+  it('keeps payment when the appointment stays on the same day', () => {
+    expect(normalizeSessionPayment(paidSession, '2026-04-16T08:00:00.000Z')).toBe(paidSession);
+  });
+
+  it('keeps payment when a date cannot be read', () => {
+    const withoutDate = { ...paidSession, date: undefined };
+    expect(normalizeSessionPayment(paidSession)).toBe(paidSession);
+    expect(normalizeSessionPayment(withoutDate, paidSession.date)).toBe(withoutDate);
+    expect(normalizeSessionPayment(paidSession, 'not-a-date')).toBe(paidSession);
+    const unreadableNextDate = { ...paidSession, date: 'also-not-a-date' };
+    expect(normalizeSessionPayment(unreadableNextDate, paidSession.date)).toBe(unreadableNextDate);
+  });
+
+  it('clears payment when the appointment moves to another day', () => {
+    expect(normalizeSessionPayment(paidSession, '2026-04-15T09:00:00.000Z')).toEqual({
+      ...paidSession,
+      paymentStatus: PaymentStatus.UNPAID,
+      paymentMethod: undefined,
+      paidAt: undefined,
+    });
+  });
 });
 
 describe('paymentFieldsForReimport', () => {
@@ -92,7 +141,7 @@ describe('paymentFieldsForReimport', () => {
     });
   });
 
-  it('keeps an existing paid mark when re-importing a no-show', () => {
+  it('clears payment when the incoming session is a no-show', () => {
     expect(
       paymentFieldsForReimport(
         {
@@ -102,21 +151,21 @@ describe('paymentFieldsForReimport', () => {
         },
         {
           noShow: true,
-          paymentStatus: PaymentStatus.UNPAID,
+          paymentStatus: PaymentStatus.PAID,
           paymentMethod: PaymentMethod.OTHER,
           paidAt: '2026-03-03',
         }
       )
     ).toEqual({
-      paymentStatus: PaymentStatus.PAID,
-      paymentMethod: PaymentMethod.BANK_TRANSFER,
-      paidAt: '2026-02-02',
+      paymentStatus: PaymentStatus.UNPAID,
+      paymentMethod: undefined,
+      paidAt: undefined,
     });
   });
 
   it('uses incoming payment fields otherwise', () => {
     const incoming: SessionAttendancePayment = {
-      noShow: true,
+      noShow: false,
       paymentStatus: PaymentStatus.UNPAID,
       paymentMethod: PaymentMethod.CREDIT_CARD,
       paidAt: '2026-04-04',

@@ -21,12 +21,14 @@ jest.mock('../controllers/email', () => ({ registerEmailHandlers: jest.fn() }));
 jest.mock('../controllers/gdpr', () => ({ registerGdprHandlers: jest.fn() }));
 jest.mock('../controllers/sync', () => ({ registerSyncHandlers: jest.fn() }));
 jest.mock('../controllers/reminders', () => ({ registerReminderHandlers: jest.fn() }));
+jest.mock('../controllers/commercial', () => ({ registerCommercialHandlers: jest.fn() }));
 
 import type { BrowserWindow } from 'electron';
 
 import { registerAuthHandlers } from '../controllers/auth';
 import { registerBillingHandlers } from '../controllers/billing';
 import { registerCalendarHandlers } from '../controllers/calendar';
+import { registerCommercialHandlers } from '../controllers/commercial';
 import { registerDataHandlers } from '../controllers/data';
 import { registerDoctolibHandlers } from '../controllers/doctolib';
 import { registerEmailHandlers } from '../controllers/email';
@@ -64,6 +66,7 @@ describe('registerAllHandlers', () => {
     expect(asMock(registerGdprHandlers)).toHaveBeenCalledTimes(1);
     expect(asMock(registerSyncHandlers)).toHaveBeenCalledTimes(1);
     expect(asMock(registerReminderHandlers)).toHaveBeenCalledTimes(1);
+    expect(asMock(registerCommercialHandlers)).toHaveBeenCalledTimes(1);
   });
 
   it('forwards the main window to PDF handlers', () => {

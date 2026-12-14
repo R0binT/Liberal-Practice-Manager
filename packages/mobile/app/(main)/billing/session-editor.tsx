@@ -91,9 +91,14 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
     setPriceText(String(s.price));
     setQuantityText(s.quantity != null ? String(s.quantity) : '');
     setNotes(s.notes ?? '');
-    setPaymentStatus(s.paymentStatus === PaymentStatus.PAID ? PaymentStatus.PAID : PaymentStatus.UNPAID);
-    setPaymentMethod(s.paymentMethod);
-    setPaidAt(s.paidAt);
+    const attendanceBlocksPayment = s.cancelled === true || s.noShow === true;
+    setPaymentStatus(
+      !attendanceBlocksPayment && s.paymentStatus === PaymentStatus.PAID
+        ? PaymentStatus.PAID
+        : PaymentStatus.UNPAID
+    );
+    setPaymentMethod(attendanceBlocksPayment ? undefined : s.paymentMethod);
+    setPaidAt(attendanceBlocksPayment ? undefined : s.paidAt);
     setCancelled(s.cancelled === true);
     setNoShow(s.noShow === true);
   }, [props.initialSession]);
@@ -146,7 +151,7 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
       return;
     }
     const quantity = parseOptionalInt(quantityText);
-    const nextPaymentStatus = cancelled ? PaymentStatus.UNPAID : paymentStatus;
+    const nextPaymentStatus = cancelled || noShow ? PaymentStatus.UNPAID : paymentStatus;
     let nextPaidAt = paidAt;
     let nextPaymentMethod = paymentMethod;
     if (nextPaymentStatus === PaymentStatus.UNPAID) {
@@ -322,7 +327,12 @@ export const BillingSessionEditor = (props: BillingSessionEditorProps): ReactEle
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setPaymentStatus(PaymentStatus.PAID)}
+            onPress={() => {
+              if (cancelled || noShow) {
+                return;
+              }
+              setPaymentStatus(PaymentStatus.PAID);
+            }}
             style={[
               styles.chip,
               {

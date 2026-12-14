@@ -25,6 +25,8 @@ export const getRouteTitleKey = (pathname: string): string => {
       return 'navigation.profile';
     case ViewName.EMAIL_CONFIG:
       return 'navigation.emailConfig';
+    case ViewName.REMINDERS:
+      return 'navigation.reminders';
     case ViewName.SETTINGS:
       return 'navigation.settings';
     case ViewName.SECURITY:

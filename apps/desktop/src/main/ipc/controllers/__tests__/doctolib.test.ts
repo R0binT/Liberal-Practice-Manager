@@ -32,6 +32,7 @@ jest.mock('../../../adapters/import', () => ({
 
 jest.mock('../../../adapters/security', () => ({
   ensureUnlocked: jest.fn(),
+  ensureEntitled: jest.fn(),
 }));
 
 jest.mock('../../../persistence', () => ({

@@ -107,6 +107,14 @@ export const getPractitionerUseCases = async (): Promise<PractitionerUseCases> =
   return practitionerUseCases;
 };
 
+export const getMobilePersistence = async (): Promise<MobileSqlitePersistence> => {
+  await getPatientUseCases();
+  if (persistence == null) {
+    throw new Error('Mobile persistence not initialized');
+  }
+  return persistence;
+};
+
 /**
  * For tests or rare teardown; normal app lifetime keeps the DB open.
  */

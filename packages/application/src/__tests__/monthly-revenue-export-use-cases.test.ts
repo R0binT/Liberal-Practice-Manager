@@ -45,7 +45,7 @@ describe('MonthlyRevenueExportUseCases', () => {
     expect(actual).toEqual({ ok: false, error: 'No appointments found for selected months' });
   });
 
-  test('counts a paid absence and skips an unpaid absence', () => {
+  test('skips cancelled sessions and absences, paid or not', () => {
     const persistence: Pick<PersistencePort, 'listBillingSessionsPage' | 'listInvoicesPage'> = {
       listBillingSessionsPage: jest.fn().mockReturnValue({
         sessions: [
@@ -59,12 +59,7 @@ describe('MonthlyRevenueExportUseCases', () => {
     };
     const useCases = new MonthlyRevenueExportUseCases(persistence as PersistencePort);
     const actual = useCases.buildExportPlan(['2026-04'], '');
-    expect(actual.ok).toBe(true);
-    if (!actual.ok) {
-      return;
-    }
-    const grandTotal = actual.summaryRows.find(row => row.kind === 'grand_total');
-    expect(grandTotal).toEqual({ kind: 'grand_total', appointments: 1, amount: '40.00' });
+    expect(actual).toEqual({ ok: false, error: 'No appointments found for selected months' });
   });
 
   test('builds summary and detail rows across pages, filters, and payment methods', () => {

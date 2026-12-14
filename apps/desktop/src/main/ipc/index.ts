@@ -7,6 +7,7 @@ import { BrowserWindow } from 'electron';
 import { registerAuthHandlers } from './controllers/auth';
 import { registerBillingHandlers } from './controllers/billing';
 import { registerCalendarHandlers } from './controllers/calendar';
+import { registerCommercialHandlers } from './controllers/commercial';
 import { registerDataHandlers } from './controllers/data';
 import { registerDoctolibHandlers } from './controllers/doctolib';
 import { registerEmailHandlers } from './controllers/email';
@@ -41,6 +42,7 @@ export function registerAllHandlers(): void {
   registerGdprHandlers();
   registerSyncHandlers();
   registerReminderHandlers();
+  registerCommercialHandlers();
 }
 
 /**

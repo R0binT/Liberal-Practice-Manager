@@ -15,23 +15,15 @@
 
 ## 1. Sécurité & données
 
-### P-SEC-001 🔴 · C — Aucun enforcement Pro dans le main process
+### P-SEC-001 ✅ · C — Enforcement Pro dans le main process (corrigé)
 
-**Constat :** Zéro `ensureEntitled` / `CommercialFeature` dans `apps/desktop/src/main/`. Handlers `sync:*`, `calendar:*`, `doctolib:*` appelables en tier Free si session déverrouillée.
-
-**Écart ADR :** [0008](../adr/0008-gating-commercial-free-pro.md).
-
-**Fix cible :** Vérifier entitlement **dans le main** (idéalement via token licence signé + meta chiffrée, pas snapshot localStorage seul).
+**Statut :** `ensureEntitled` + meta `commercial:licenseSnapshot` ; sync/calendar/doctolib/email/exports gardés. ADR 0008 aligné.
 
 ---
 
-### P-SEC-002 🔴 · C — Clé dev / offline-dev-key utilisable en build packagé
+### P-SEC-002 ✅ · C — offline-dev-key rejeté hors DEV (corrigé)
 
-**Constat :** `activateLicense()` accepte `VITE_OFFLINE_DEV_LICENSE_KEY` **sans** `app.isPackaged` check. `readProductionCommercialAccessSnapshot()` accepte `verificationSource: 'offline-dev-key'`.
-
-**Fichiers :** `commercial-access.ts` L152–154, L278–287.
-
-**Fix rapide (Phase 0.0) :** `if (app.isPackaged) reject offline-dev-key`.
+**Statut :** Renderer : `import.meta.env.DEV` only ; main : `app.isPackaged` reject.
 
 ---
 

@@ -1,3 +1,5 @@
+import type { UpdateReminderRuleInput } from '@practice-manager/shared';
+
 import { ensureUnlocked } from '../../adapters/security';
 import { reminderUseCases } from '../../composition/reminder-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
@@ -28,4 +30,29 @@ export function registerReminderHandlers(): void {
       rethrowIpcError(error);
     }
   });
+
+  handleFromTrustedRenderer(IPC_CHANNELS.REMINDERS_ENSURE_DEFAULTS, async () => {
+    try {
+      ensureUnlocked();
+      await persistence.ensureInitialized();
+      return reminderUseCases.ensureDefaultReminderRules();
+    } catch (error) {
+      logger.error('Failed to ensure default reminder rules', error);
+      rethrowIpcError(error);
+    }
+  });
+
+  handleFromTrustedRenderer(
+    IPC_CHANNELS.REMINDERS_UPDATE_RULE,
+    async (_event, id: number, input: UpdateReminderRuleInput) => {
+      try {
+        ensureUnlocked();
+        await persistence.ensureInitialized();
+        return reminderUseCases.updateReminderRule(id, input);
+      } catch (error) {
+        logger.error('Failed to update reminder rule', error);
+        rethrowIpcError(error);
+      }
+    }
+  );
 }

@@ -1,7 +1,9 @@
 import {
   ReminderChannel,
+  type CreateReminderRuleInput,
   type ReminderProcessingResult,
   type ReminderRule,
+  type UpdateReminderRuleInput,
 } from '@practice-manager/shared';
 
 import type { PersistencePort } from '../persistence-port';
@@ -26,6 +28,37 @@ export class ReminderUseCases {
 
   public listReminderRules(): ReminderRule[] {
     this.audit.log('read', 'system', undefined, 'Retrieved reminder rules');
+    return this.persistence.listReminderRules();
+  }
+
+  public updateReminderRule(id: number, input: UpdateReminderRuleInput): ReminderRule {
+    this.audit.log('update', 'system', id, 'Updated reminder rule');
+    return this.persistence.updateReminderRule(id, input);
+  }
+
+  public ensureDefaultReminderRules(): ReminderRule[] {
+    const existing = this.persistence.listReminderRules();
+    if (existing.length > 0) {
+      return existing;
+    }
+    const defaults: readonly CreateReminderRuleInput[] = [
+      {
+        isEnabled: true,
+        minutesBeforeAppointment: 24 * 60,
+        channel: ReminderChannel.EMAIL,
+        templateKind: 'generic',
+      },
+      {
+        isEnabled: true,
+        minutesBeforeAppointment: 2 * 60,
+        channel: ReminderChannel.EMAIL,
+        templateKind: 'generic',
+      },
+    ];
+    for (const rule of defaults) {
+      this.persistence.createReminderRule(rule);
+    }
+    this.audit.log('create', 'system', undefined, 'Ensured default reminder rules');
     return this.persistence.listReminderRules();
   }
 

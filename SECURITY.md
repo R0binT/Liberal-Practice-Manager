@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-We release security updates for the current major version. Check [Releases](https://github.com/your-org/liberal-practice-manager/releases) for the latest (replace with your repo URL).
+We release security updates for the current major version. Check the repository Releases page for the latest build.
 
 ## Reporting a vulnerability
 

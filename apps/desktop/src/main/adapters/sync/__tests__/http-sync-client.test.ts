@@ -48,6 +48,26 @@ describe('HttpSyncClient', () => {
       json: async () => body,
     }) as Response;
 
+  it('performs handshake against /sync/handshake', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({
+        protocolVersion: 1,
+        serverTime: '2026-03-19T10:00:00.000Z',
+        accepted: true,
+        capabilities: ['push', 'pull'],
+      })
+    );
+    const client = new HttpSyncClient(new LocalSyncReplayGuard(), () => 'handshake-req');
+    const response = await client.handshake(secureConfig, {
+      deviceId: secureConfig.deviceId,
+      clientKind: 'desktop',
+      protocolVersion: 1,
+    });
+    expect(response.accepted).toBe(true);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('/sync/handshake');
+    fetchSpy.mockRestore();
+  });
+
   it('signs push and pull with the default request id factory', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = String(input);

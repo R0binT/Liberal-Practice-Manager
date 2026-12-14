@@ -19,6 +19,7 @@ export const ViewName = {
   SECURITY: 'security',
   BACKUP_RESTORE: 'backup-restore',
   EMAIL_CONFIG: 'email-config',
+  REMINDERS: 'reminders',
   MONTHLY_REVENUE: 'monthly-revenue',
   GDPR: 'gdpr',
 } as const;

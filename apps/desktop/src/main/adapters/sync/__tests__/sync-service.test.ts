@@ -68,6 +68,25 @@ describe('SyncService', () => {
   };
   const nowIso = '2026-03-19T10:00:00.000Z';
 
+  const mockAcceptedHandshake = async () => ({
+    protocolVersion: 1,
+    serverTime: nowIso,
+    accepted: true,
+  });
+
+  const createSyncClientStub = (
+    overrides: Partial<{
+      handshake: jest.Mock;
+      pushChanges: jest.Mock;
+      pullChanges: jest.Mock;
+    }> = {}
+  ) => ({
+    handshake: jest.fn(mockAcceptedHandshake),
+    pushChanges: jest.fn(),
+    pullChanges: jest.fn(async () => ({ changes: [] })),
+    ...overrides,
+  });
+
   function createPendingChange(baseUpdatedAt?: string): SyncChangeRecord {
     return {
       id: 1,
@@ -82,13 +101,7 @@ describe('SyncService', () => {
 
   it('returns failure when not configured', async () => {
     const store = new InMemoryStore();
-    const service = new SyncService(
-      store as never,
-      {
-        pushChanges: jest.fn(),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
-    );
+    const service = new SyncService(store as never, createSyncClientStub() as never);
     const result = await service.triggerSync();
     expect(result.success).toBe(false);
     expect(result.error).toContain('not configured');
@@ -108,10 +121,7 @@ describe('SyncService', () => {
       const pullChanges = jest.fn(async () => ({ changes: [] }));
       const service = new SyncService(
         store as never,
-        {
-          pushChanges: jest.fn(),
-          pullChanges,
-        } as never
+        createSyncClientStub({ pullChanges }) as never
       );
       const status = service.getStatus();
       expect(status.isConfigured).toBe(true);
@@ -149,10 +159,7 @@ describe('SyncService', () => {
       const pullChanges = jest.fn(async () => ({ changes: [] }));
       const service = new SyncService(
         store as never,
-        {
-          pushChanges: jest.fn(),
-          pullChanges,
-        } as never
+        createSyncClientStub({ pullChanges }) as never
       );
       service.saveConfig(config);
       const status = service.getStatus();
@@ -181,13 +188,7 @@ describe('SyncService', () => {
     process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-device';
     process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = 'env-token';
     const store = new InMemoryStore();
-    const service = new SyncService(
-      store as never,
-      {
-        pushChanges: jest.fn(),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
-    );
+    const service = new SyncService(store as never, createSyncClientStub() as never);
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
@@ -199,13 +200,7 @@ describe('SyncService', () => {
     process.env.PRACTICE_MANAGER_SYNC_ENDPOINT_URL = 'https://env-sync.example.test';
     process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = 'env-device';
     const store = new InMemoryStore();
-    const service = new SyncService(
-      store as never,
-      {
-        pushChanges: jest.fn(),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
-    );
+    const service = new SyncService(store as never, createSyncClientStub() as never);
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
@@ -218,13 +213,7 @@ describe('SyncService', () => {
     process.env.PRACTICE_MANAGER_SYNC_DEVICE_ID = '   ';
     process.env.PRACTICE_MANAGER_SYNC_AUTH_TOKEN = '   ';
     const store = new InMemoryStore();
-    const service = new SyncService(
-      store as never,
-      {
-        pushChanges: jest.fn(),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
-    );
+    const service = new SyncService(store as never, createSyncClientStub() as never);
     const status = service.getStatus();
     expect(status.isConfigured).toBe(false);
     expect(status.provider).toBe('none');
@@ -235,38 +224,38 @@ describe('SyncService', () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => ({
           acceptedChangeIds: [],
           conflicts: [{ changeId: 1, serverUpdatedAt: '2026-03-19T09:30:00.000Z' }],
         })),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
     expect(result.success).toBe(true);
     expect(result.pushedChanges).toBe(1);
     expect(result.remainingPending).toBe(0);
+    expect(result.unresolvedConflicts).toBe(0);
   });
 
   it('push conflict resolved as keep_local leaves change pending', async () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T10:00:00.000Z')]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => ({
           acceptedChangeIds: [],
           conflicts: [{ changeId: 1, serverUpdatedAt: '2026-03-19T09:30:00.000Z' }],
         })),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
     expect(result.success).toBe(true);
     expect(result.pushedChanges).toBe(0);
     expect(result.remainingPending).toBe(1);
+    expect(result.unresolvedConflicts).toBe(1);
   });
 
   it('applies pulled remote changes through remoteChangeApplier', async () => {
@@ -284,10 +273,9 @@ describe('SyncService', () => {
     const remoteChangeApplier = jest.fn(() => 1);
     const service = new SyncService(
       store as never,
-      {
-        pushChanges: jest.fn(),
+      createSyncClientStub({
         pullChanges: jest.fn(async () => ({ changes: remoteChanges })),
-      } as never,
+      }) as never,
       remoteChangeApplier
     );
     service.saveConfig(config);
@@ -311,12 +299,11 @@ describe('SyncService', () => {
     ]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => {
           throw new Error('push unavailable');
         }),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
@@ -334,7 +321,7 @@ describe('SyncService', () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => ({
           acceptedChangeIds: [1],
           conflicts: [],
@@ -342,7 +329,7 @@ describe('SyncService', () => {
         pullChanges: jest.fn(async () => {
           throw new Error('pull unavailable');
         }),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
@@ -359,13 +346,7 @@ describe('SyncService', () => {
   it('reports an error state when the last sync error is stored', () => {
     const store = new InMemoryStore();
     store.setMetaValue('sync:lastError', 'previous failure');
-    const service = new SyncService(
-      store as never,
-      {
-        pushChanges: jest.fn(),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
-    );
+    const service = new SyncService(store as never, createSyncClientStub() as never);
     const status = service.getStatus();
     expect(status.state).toBe('error');
     expect(status.errorMessage).toBe('previous failure');
@@ -375,13 +356,12 @@ describe('SyncService', () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => ({
           acceptedChangeIds: [],
           conflicts: [{ changeId: 404, serverUpdatedAt: '2026-03-19T12:00:00.000Z' }],
         })),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
@@ -394,12 +374,11 @@ describe('SyncService', () => {
     const store = new InMemoryStore([createPendingChange('2026-03-19T09:00:00.000Z')]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async () => ({
           acceptedChangeIds: [1],
         })),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
@@ -412,12 +391,11 @@ describe('SyncService', () => {
     const store = new InMemoryStore([createPendingChange()]);
     const service = new SyncService(
       store as never,
-      {
+      createSyncClientStub({
         pushChanges: jest.fn(async (): Promise<never> => {
           throw 'upstream unavailable';
         }),
-        pullChanges: jest.fn(async () => ({ changes: [] })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
@@ -430,8 +408,7 @@ describe('SyncService', () => {
     const store = new InMemoryStore();
     const service = new SyncService(
       store as never,
-      {
-        pushChanges: jest.fn(),
+      createSyncClientStub({
         pullChanges: jest.fn(async () => ({
           changes: [
             {
@@ -443,11 +420,51 @@ describe('SyncService', () => {
             },
           ],
         })),
-      } as never
+      }) as never
     );
     service.saveConfig(config);
     const result = await service.triggerSync();
     expect(result.success).toBe(true);
     expect(result.pulledChanges).toBe(0);
+  });
+
+  it('records last success and clears error after a successful sync', async () => {
+    const store = new InMemoryStore();
+    const service = new SyncService(store as never, createSyncClientStub() as never);
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(true);
+    expect(store.getMetaValue('sync:lastSuccessAt')).toBeTruthy();
+    expect(store.getMetaValue('sync:lastError')).toBe('');
+    expect(store.getMetaValue('sync:negotiatedProtocolVersion')).toBe('1');
+  });
+
+  it('records last failure when handshake is rejected', async () => {
+    const store = new InMemoryStore();
+    const service = new SyncService(
+      store as never,
+      createSyncClientStub({
+        handshake: jest.fn(async () => ({
+          protocolVersion: 1,
+          serverTime: nowIso,
+          accepted: false,
+          rejectionReason: 'device not bound',
+        })),
+      }) as never
+    );
+    service.saveConfig(config);
+    const result = await service.triggerSync();
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('device not bound');
+    expect(store.getMetaValue('sync:lastFailureAt')).toBeTruthy();
+  });
+
+  it('reports conflict state when unresolved conflicts are stored', () => {
+    const store = new InMemoryStore();
+    store.setMetaValue('sync:unresolvedConflictsCount', '2');
+    const service = new SyncService(store as never, createSyncClientStub() as never);
+    const status = service.getStatus();
+    expect(status.state).toBe('conflict');
+    expect(status.unresolvedConflicts).toBe(2);
   });
 });

@@ -14,6 +14,7 @@ export const APP_ROUTES = {
   monthlyRevenue: '/monthly-revenue',
   practitioner: '/practitioner',
   emailConfig: '/email-config',
+  reminders: '/reminders',
   settings: '/settings',
   security: '/security',
   backupRestore: '/backup-restore',
@@ -43,6 +44,7 @@ export const pathToView = (pathname: string): ViewName => {
     [APP_ROUTES.monthlyRevenue]: ViewName.MONTHLY_REVENUE,
     [APP_ROUTES.practitioner]: ViewName.PRACTITIONER,
     [APP_ROUTES.emailConfig]: ViewName.EMAIL_CONFIG,
+    [APP_ROUTES.reminders]: ViewName.REMINDERS,
     [APP_ROUTES.settings]: ViewName.SETTINGS,
     [APP_ROUTES.security]: ViewName.SECURITY,
     [APP_ROUTES.backupRestore]: ViewName.BACKUP_RESTORE,
@@ -72,6 +74,8 @@ export const pathForView = (view: ViewName): string => {
       return APP_ROUTES.practitioner;
     case ViewName.EMAIL_CONFIG:
       return APP_ROUTES.emailConfig;
+    case ViewName.REMINDERS:
+      return APP_ROUTES.reminders;
     case ViewName.SETTINGS:
       return APP_ROUTES.settings;
     case ViewName.SECURITY:

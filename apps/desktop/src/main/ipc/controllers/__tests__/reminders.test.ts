@@ -15,6 +15,8 @@ jest.mock('../../../composition/reminder-use-cases-instance', () => ({
   reminderUseCases: {
     listReminderRules: jest.fn(),
     processDueReminders: jest.fn(),
+    ensureDefaultReminderRules: jest.fn(),
+    updateReminderRule: jest.fn(),
   },
 }));
 
@@ -42,13 +44,17 @@ const ensureUnlockedMock = mockedFn(ensureUnlocked);
 const ensureInitialized = mockedFn(persistence.ensureInitialized);
 const listReminderRules = mockedFn(reminderUseCases.listReminderRules);
 const processDueReminders = mockedFn(reminderUseCases.processDueReminders);
+const ensureDefaultReminderRules = mockedFn(reminderUseCases.ensureDefaultReminderRules);
+const updateReminderRule = mockedFn(reminderUseCases.updateReminderRule);
 
 describe('reminder IPC handlers', () => {
   beforeEach(() => {
     ensureUnlockedMock.mockImplementation(() => undefined);
     ensureInitialized.mockResolvedValue(undefined);
     listReminderRules.mockReturnValue([{ id: 1 }]);
-    processDueReminders.mockResolvedValue({ processed: 2 });
+    processDueReminders.mockResolvedValue({ scannedTasks: 2, sentCount: 1, failedCount: 0 });
+    ensureDefaultReminderRules.mockReturnValue([{ id: 1 }]);
+    updateReminderRule.mockReturnValue({ id: 1, isEnabled: false });
   });
 
   it('lists reminder rules', async () => {
@@ -64,7 +70,9 @@ describe('reminder IPC handlers', () => {
 
   it('processes due reminders', async () => {
     await expect(invokeHandler(IPC_CHANNELS.REMINDERS_PROCESS_DUE)).resolves.toEqual({
-      processed: 2,
+      scannedTasks: 2,
+      sentCount: 1,
+      failedCount: 0,
     });
     const processedAt = processDueReminders.mock.calls[0]?.[0];
     expect(typeof processedAt).toBe('string');
@@ -73,5 +81,18 @@ describe('reminder IPC handlers', () => {
   it('rethrows when processing due reminders fails', async () => {
     processDueReminders.mockRejectedValue(new Error('due failed'));
     await expect(invokeHandler(IPC_CHANNELS.REMINDERS_PROCESS_DUE)).rejects.toThrow('due failed');
+  });
+
+  it('ensures default reminder rules', async () => {
+    await expect(invokeHandler(IPC_CHANNELS.REMINDERS_ENSURE_DEFAULTS)).resolves.toEqual([
+      { id: 1 },
+    ]);
+  });
+
+  it('updates a reminder rule', async () => {
+    await expect(
+      invokeHandler(IPC_CHANNELS.REMINDERS_UPDATE_RULE, 3, { isEnabled: false })
+    ).resolves.toEqual({ id: 1, isEnabled: false });
+    expect(updateReminderRule).toHaveBeenCalledWith(3, { isEnabled: false });
   });
 });

@@ -56,11 +56,25 @@ describe('syncService barrel', () => {
     listPending.mockReturnValue([]);
     pendingCount.mockReturnValue(0);
     applyRemote.mockReturnValue(1);
-    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ changes: [remoteChange] }),
-    } as Response);
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const url = String(input);
+      if (url.includes('/sync/handshake')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            protocolVersion: 1,
+            serverTime: '2026-03-19T10:00:00.000Z',
+            accepted: true,
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ changes: [remoteChange] }),
+      } as Response;
+    });
     try {
       const result = await syncService.triggerSync();
       expect(result.success).toBe(true);
