@@ -1019,18 +1019,5 @@
     "offsetDays": "{{count}} jour(s) avant",
     "offsetHours": "{{count}} heure(s) avant",
     "offsetMinutes": "{{count}} minute(s) avant"
-  },
-  "commercialAccess": {
-    "title": "Acces commercial",
-    "description": "Preparez l'acces gratuit et payant sans choisir le fournisseur de paiement maintenant.",
-    "currentTier": "Niveau de plan actuel",
-    "paymentModel": "Modele de paiement",
-    "futureNote": "L'acces commercial pourra etre synchronise depuis votre backend plus tard. Cle locale de previsualisation : {{key}}.",
-    "proFeatureLabel": "Fonctionnalite Pro",
-    "proBadge": "PRO",
-    "lockedTitle": "Cette fonctionnalite fait partie de l'offre payante",
-    "lockedDescription": "Cette fonctionnalité nécessite une licence Pro. Ouvrez Paramètres → Accès commercial pour saisir votre clé de licence.",
-    "openSettings": "Ouvrir les paramètres",
-    "upgradeCtaDescription": "Fonctionnalité Pro : allez dans Paramètres → Accès commercial pour activer votre licence."
   }
 }

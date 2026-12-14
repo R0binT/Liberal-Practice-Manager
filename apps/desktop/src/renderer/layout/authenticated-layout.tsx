@@ -18,15 +18,9 @@ import {
 import { AppShellProvider, type AppShellContextValue } from '@/contexts/AppShellContext';
 import { useNotification } from '@/hooks/useNotification';
 import { triggerAuthRefresh } from '@/lib/auth-refresh-bridge';
-import {
-  canAccessView,
-  COMMERCIAL_ACCESS_CHANGED_EVENT,
-  readCommercialAccessSnapshot,
-} from '@/lib/commercial-access';
 import { PatientFormPortal } from '@/routes/feature-routes';
 import { APP_ROUTES, pathForView } from '@/routes/path-utils';
 
-import type { CommercialAccessSnapshot } from '../../shared/types';
 import { ViewName } from '../../shared/types/common';
 
 import { DashboardShell } from './dashboard-shell';
@@ -43,9 +37,6 @@ export const AuthenticatedLayout: React.FC = () => {
   // so narrow-mode logic and the visible chrome always agree.
   const isViewportNarrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
-  const [commercialAccess, setCommercialAccess] = useState<CommercialAccessSnapshot>(() =>
-    readCommercialAccessSnapshot()
-  );
   const showPatientEditModalRef = useRef(false);
   const { showError, showInfo } = useNotification();
 
@@ -201,18 +192,6 @@ export const AuthenticatedLayout: React.FC = () => {
     void checkFirstTime();
   }, [checkFirstTime]);
 
-  useEffect(() => {
-    const handleStorage = (): void => {
-      setCommercialAccess(readCommercialAccessSnapshot());
-    };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    };
-  }, []);
-
   const detailMatch = useMatch({ path: '/patients/:patientId', end: true });
   const viewingPatientIdFromRoute = detailMatch?.params.patientId
     ? Number(detailMatch.params.patientId)
@@ -227,17 +206,12 @@ export const AuthenticatedLayout: React.FC = () => {
 
   const navigateToView = useCallback(
     (view: ViewName) => {
-      if (!canAccessView(commercialAccess, view)) {
-        showInfo(t('commercialAccess.upgradeCtaDescription'));
-        navigate(APP_ROUTES.settings);
-        return;
-      }
       navigate(pathForView(view));
       if (isViewportNarrow) {
         setIsMobileDrawerOpen(false);
       }
     },
-    [commercialAccess, isViewportNarrow, navigate, showInfo, t]
+    [isViewportNarrow, navigate]
   );
 
   const openPatientModal = useCallback((patientId: number | null) => {
@@ -288,7 +262,6 @@ export const AuthenticatedLayout: React.FC = () => {
 
   const shellValue: AppShellContextValue = useMemo(
     () => ({
-      commercialAccess,
       navigateToView,
       navigateToPatientDetail,
       openPatientModal,
@@ -306,7 +279,6 @@ export const AuthenticatedLayout: React.FC = () => {
       setMobileDrawerOpen: setIsMobileDrawerOpen,
     }),
     [
-      commercialAccess,
       navigateToView,
       navigateToPatientDetail,
       openPatientModal,

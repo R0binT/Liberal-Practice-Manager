@@ -18,8 +18,7 @@ import { app, dialog } from 'electron';
 
 // Lazy load ExcelJS - it's a heavy library, only load when needed
 let ExcelJS: typeof import('exceljs') | null = null;
-import { CommercialFeatureKey } from '../../../shared/types';
-import { ensureEntitled, ensureUnlocked } from '../../adapters/security';
+import { ensureUnlocked } from '../../adapters/security';
 import { dataBackupUseCases } from '../../composition/data-backup-use-cases-instance';
 import { monthlyRevenueExportUseCases } from '../../composition/monthly-revenue-export-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
@@ -81,7 +80,6 @@ export function registerDataHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.DATA_EXPORT, async () => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_EXPORTS);
       await persistence.ensureInitialized();
       logger.info('Starting data export');
       const data = dataBackupUseCases.exportFullSnapshot();
@@ -155,7 +153,6 @@ export function registerDataHandlers(): void {
     async (_event, password: string) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_EXPORTS);
         await persistence.ensureInitialized();
         logger.info('Starting encrypted data export');
         const data = dataBackupUseCases.exportFullSnapshot();
@@ -247,7 +244,6 @@ export function registerDataHandlers(): void {
     async (_event, request: MonthlyRevenueExportRequest) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_ANALYTICS);
         await persistence.ensureInitialized();
         const monthKeys = Array.isArray(request) ? request : request.monthKeys;
         const patientQuery = (Array.isArray(request) ? '' : (request.patientQuery ?? ''))

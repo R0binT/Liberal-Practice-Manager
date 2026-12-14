@@ -32,22 +32,9 @@ import {
 import { getSyncStatus, saveSyncConfig, triggerSync } from '@/application-client/sync-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { SettingsDataBackupSection } from '@/components/settings/SettingsDataBackupSection';
-import {
-  activateLicense,
-  canAccessFeature,
-  COMMERCIAL_ACCESS_CHANGED_EVENT,
-  getCommercialAccessStorageKey,
-  readCommercialAccessSnapshot,
-  startCheckout,
-  verifyLicense,
-  writeCommercialAccessSnapshot,
-} from '@/lib/commercial-access';
 import { layoutSx, pageLayoutSx } from '@/lib/layout-sx';
 
 import {
-  CommercialFeatureKey,
-  CommercialPaymentModel,
-  CommercialTier,
   MIN_APP_PASSWORD_LENGTH,
   type MissingAppointmentFromImport,
   type PatientImportMatch,
@@ -69,7 +56,6 @@ import AppointmentsMissingFromImportModal from './AppointmentsMissingFromImportM
 import PatientMergeModal from './PatientMergeModal';
 import { ConfirmDialog, FormSelect } from './shared';
 import Modal from './shared/Modal';
-import ProBadge from './shared/ProBadge';
 
 interface SettingsViewProps {
   onRefreshPatients?: () => void;
@@ -132,31 +118,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   const [changePassword, setChangePassword] = useState('');
   const [changePasswordConfirm, setChangePasswordConfirm] = useState('');
   const [appPasswordFormError, setAppPasswordFormError] = useState('');
-  const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
-  const [licenseKeyInput, setLicenseKeyInput] = useState('');
-  const [licenseEmailInput, setLicenseEmailInput] = useState('');
-  const [isLicenseBusy, setIsLicenseBusy] = useState(false);
-  const canAccessIntegrations = canAccessFeature(
-    commercialAccess,
-    CommercialFeatureKey.ADVANCED_SYNC
-  );
   const isDevelopmentBuild = import.meta.env.DEV;
-  const isCommercialPreviewAllowed = isDevelopmentBuild;
   const showGeneralSections = mode === 'general';
   const showSecuritySections = mode === 'security';
   const showBackupSections = mode === 'backup';
-
-  useEffect(() => {
-    const handleStorage = (): void => {
-      setCommercialAccess(readCommercialAccessSnapshot());
-    };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    };
-  }, []);
 
   useEffect(() => {
     if (!showBackupSections) {
@@ -178,87 +143,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
       cancelled = true;
     };
   }, [showBackupSections]);
-
-  const handleSetCommercialPreviewTier = (tier: 'free' | 'pro'): void => {
-    if (!isCommercialPreviewAllowed) {
-      return;
-    }
-    if (tier === 'free') {
-      writeCommercialAccessSnapshot({
-        tier: CommercialTier.FREE,
-        paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
-        isEnforcementEnabled: true,
-        entitledFeatures: [
-          CommercialFeatureKey.CORE_PATIENTS,
-          CommercialFeatureKey.CORE_APPOINTMENTS,
-        ],
-      });
-      setCommercialAccess(readCommercialAccessSnapshot());
-      return;
-    }
-
-    writeCommercialAccessSnapshot({
-      tier: CommercialTier.PRO,
-      paymentModel: CommercialPaymentModel.NOT_CONFIGURED,
-      isEnforcementEnabled: false,
-      entitledFeatures: Object.values(CommercialFeatureKey),
-    });
-    setCommercialAccess(readCommercialAccessSnapshot());
-  };
-
-  const handleStartCheckout = async (): Promise<void> => {
-    if (!licenseEmailInput.trim()) {
-      showError('Email is required');
-      return;
-    }
-    setIsLicenseBusy(true);
-    try {
-      const checkout = await startCheckout(licenseEmailInput.trim());
-      window.open(checkout.url, '_blank', 'noopener,noreferrer');
-      showSuccess('Checkout opened in browser');
-    } catch (error) {
-      console.error('Failed to start checkout:', error);
-      showError('Unable to create checkout session');
-    } finally {
-      setIsLicenseBusy(false);
-    }
-  };
-
-  const handleActivateLicense = async (): Promise<void> => {
-    if (!licenseKeyInput.trim()) {
-      showError('License key is required');
-      return;
-    }
-    setIsLicenseBusy(true);
-    try {
-      const snapshot = await activateLicense(licenseKeyInput.trim());
-      setCommercialAccess(snapshot);
-      showSuccess('Pro license activated');
-    } catch (error) {
-      console.error('Failed to activate license:', error);
-      showError('Activation failed');
-    } finally {
-      setIsLicenseBusy(false);
-    }
-  };
-
-  const handleVerifyLicense = async (): Promise<void> => {
-    setIsLicenseBusy(true);
-    try {
-      const snapshot = await verifyLicense();
-      if (!snapshot) {
-        showError('No active license token found');
-        return;
-      }
-      setCommercialAccess(snapshot);
-      showSuccess('License verified');
-    } catch (error) {
-      console.error('Failed to verify license:', error);
-      showError('Verification failed');
-    } finally {
-      setIsLicenseBusy(false);
-    }
-  };
 
   useEffect(() => {
     // Load saved preferences
@@ -477,7 +361,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   const handleRefreshSyncStatus = useCallback(async () => {
-    if (!isBackendSyncAvailable || !canAccessIntegrations) {
+    if (!isBackendSyncAvailable) {
       return;
     }
     setIsSyncStatusLoading(true);
@@ -490,7 +374,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
     } finally {
       setIsSyncStatusLoading(false);
     }
-  }, [canAccessIntegrations, isBackendSyncAvailable, showError, t]);
+  }, [isBackendSyncAvailable, showError, t]);
 
   useEffect(() => {
     void handleRefreshSyncStatus();
@@ -498,10 +382,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
   const handleSaveSyncConfig = async () => {
     if (!isBackendSyncAvailable) {
-      return;
-    }
-    if (!canAccessIntegrations) {
-      showError(t('commercialAccess.lockedDescription'));
       return;
     }
     const endpointUrl = syncConfigForm.endpointUrl.trim();
@@ -538,10 +418,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
 
   const handleTriggerSync = async () => {
     if (!isBackendSyncAvailable) {
-      return;
-    }
-    if (!canAccessIntegrations) {
-      showError(t('commercialAccess.lockedDescription'));
       return;
     }
     setIsSyncActionLoading(true);
@@ -660,10 +536,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   const handleDoctolibImportPatients = async () => {
-    if (!canAccessIntegrations) {
-      showError(t('commercialAccess.lockedDescription'));
-      return;
-    }
     try {
       const result = await importDoctolibPatients();
       if (result.cancelled) {
@@ -790,10 +662,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
   };
 
   const handleDoctolibImportAppointments = async () => {
-    if (!canAccessIntegrations) {
-      showError(t('commercialAccess.lockedDescription'));
-      return;
-    }
     try {
       const result = await importDoctolibAppointments();
       if (result.cancelled) {
@@ -1035,108 +903,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                     />
                     <span className="toggle-slider"></span>
                   </label>
-                </Box>
-              </Box>
-            </Box>
-
-            <Box sx={[pageLayoutSx.contentSurface, layoutSx.settingsSection]}>
-              <Typography component="h3" sx={layoutSx.settingsSectionTitle}>
-                {t('commercialAccess.title')}
-              </Typography>
-              <Typography component="p" sx={layoutSx.settingsDescription}>
-                {t('commercialAccess.description')}
-              </Typography>
-              <Box sx={layoutSx.settingsItem}>
-                <Box sx={layoutSx.settingsItemContent}>
-                  <Typography component="span" sx={layoutSx.settingsLabel}>
-                    {t('commercialAccess.currentTier')}
-                  </Typography>
-                  <Typography component="p" sx={layoutSx.settingsDescription}>
-                    {commercialAccess.tier}
-                  </Typography>
-                </Box>
-              </Box>
-              <Box sx={layoutSx.settingsItem}>
-                <Box sx={layoutSx.settingsItemContent}>
-                  <Typography component="span" sx={layoutSx.settingsLabel}>
-                    {t('commercialAccess.paymentModel')}
-                  </Typography>
-                  <Typography component="p" sx={layoutSx.settingsDescription}>
-                    {commercialAccess.paymentModel}
-                  </Typography>
-                </Box>
-              </Box>
-              {isCommercialPreviewAllowed ? (
-                <>
-                  <Typography component="p" sx={{ ...layoutSx.settingsDescription, mt: 1 }}>
-                    {t('commercialAccess.futureNote', { key: getCommercialAccessStorageKey() })}
-                  </Typography>
-                  <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 0.5 }]}>
-                    <Button
-                      type="button"
-                      variant={
-                        commercialAccess.tier === CommercialTier.FREE ? 'contained' : 'outlined'
-                      }
-                      color="primary"
-                      size="small"
-                      onClick={() => handleSetCommercialPreviewTier('free')}
-                    >
-                      {t('commercialAccess.previewAsFree', { defaultValue: 'Preview as Free' })}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={
-                        commercialAccess.tier === CommercialTier.PRO ? 'contained' : 'outlined'
-                      }
-                      color="primary"
-                      size="small"
-                      onClick={() => handleSetCommercialPreviewTier('pro')}
-                    >
-                      {t('commercialAccess.previewAsPro', { defaultValue: 'Preview as Pro' })}
-                    </Button>
-                  </Box>
-                </>
-              ) : null}
-              <Box sx={{ mt: 1, display: 'grid', gap: 1.5 }}>
-                <TextField
-                  id="commercial-license-email"
-                  label="Billing email"
-                  value={licenseEmailInput}
-                  onChange={event => setLicenseEmailInput(event.target.value)}
-                  size="small"
-                />
-                <Button
-                  type="button"
-                  variant="outlined"
-                  onClick={() => void handleStartCheckout()}
-                  disabled={isLicenseBusy}
-                >
-                  Start Pro Checkout
-                </Button>
-                <TextField
-                  id="commercial-license-key"
-                  label="License key"
-                  value={licenseKeyInput}
-                  onChange={event => setLicenseKeyInput(event.target.value)}
-                  size="small"
-                />
-                <Box sx={pageLayoutSx.filterControlsToolbar}>
-                  <Button
-                    type="button"
-                    variant="contained"
-                    onClick={() => void handleActivateLicense()}
-                    disabled={isLicenseBusy}
-                  >
-                    Activate key
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outlined"
-                    onClick={() => void handleVerifyLicense()}
-                    disabled={isLicenseBusy}
-                  >
-                    Verify license
-                  </Button>
                 </Box>
               </Box>
             </Box>
@@ -1708,34 +1474,22 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onRefreshPatients, mode = '
                 <Typography component="p" sx={{ ...layoutSx.settingsDescription, mb: 2 }}>
                   {t('settings.doctolib.description')}
                 </Typography>
-                {!canAccessIntegrations && (
-                  <Box sx={{ mt: 1 }}>
-                    <ProBadge size="default" sx={{ mb: 0.75 }} />
-                    <Typography component="p" sx={layoutSx.settingsDescription}>
-                      {t('commercialAccess.lockedDescription')}
-                    </Typography>
-                  </Box>
-                )}
                 <Box sx={[pageLayoutSx.filterControlsToolbar, { mt: 1.5 }]}>
                   <Button
                     type="button"
                     variant="contained"
                     color="primary"
                     onClick={handleDoctolibImportPatients}
-                    disabled={!canAccessIntegrations}
                   >
                     👥 {t('settings.doctolib.importPatients')}
-                    {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.75 }} /> : null}
                   </Button>
                   <Button
                     type="button"
                     variant="contained"
                     color="primary"
                     onClick={handleDoctolibImportAppointments}
-                    disabled={!canAccessIntegrations}
                   >
                     📅 {t('settings.doctolib.importAppointments')}
-                    {!canAccessIntegrations ? <ProBadge size="compact" sx={{ ml: 0.75 }} /> : null}
                   </Button>
                 </Box>
                 <Typography

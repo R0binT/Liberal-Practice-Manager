@@ -24,7 +24,6 @@ const mainOutletWrapperSx = {
 import Navigation from '@/components/Navigation';
 import { useAppShell } from '@/contexts/AppShellContext';
 import { setTopBarActionsHost } from '@/contexts/TopBarActionsHostContext';
-import { canAccessView } from '@/lib/commercial-access';
 import { getRouteTitleKey } from '@/routes/route-title';
 
 /** Balance: readable wrapped labels without an overly wide rail. */
@@ -35,7 +34,6 @@ export const DashboardShell: React.FC = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const {
-    commercialAccess,
     handleLockSession,
     isSessionLockDisabled,
     isMobileDrawerOpen,
@@ -139,10 +137,7 @@ export const DashboardShell: React.FC = () => {
         </Box>
       </Toolbar>
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
-        <Navigation
-          onNavigate={navigateToView}
-          canAccessView={view => canAccessView(commercialAccess, view)}
-        />
+        <Navigation onNavigate={navigateToView} />
       </Box>
       {!isSessionLockDisabled ? (
         <Box

@@ -29,7 +29,6 @@ jest.mock('../../../adapters/email/oauth2', () => ({
 
 jest.mock('../../../adapters/security', () => ({
   ensureUnlocked: jest.fn(),
-  ensureEntitled: jest.fn(),
 }));
 
 jest.mock('../../../composition/email-patient-contact-use-cases-instance', () => ({

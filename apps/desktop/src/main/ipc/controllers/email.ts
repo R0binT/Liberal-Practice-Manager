@@ -62,7 +62,6 @@ function appendDeliverabilityContext(
   return `${body.trim()}\n\n---\n${contextBlock}`;
 }
 
-import { CommercialFeatureKey } from '../../../shared/types';
 import type {
   ConnectEmailInput,
   EmailConnectionConfig,
@@ -73,7 +72,7 @@ import type {
 import { emailService } from '../../adapters/email/email';
 import { fetchGmailSignature } from '../../adapters/email/gmail-api';
 import { startOAuth2Flow, revokeToken, isOAuth2Configured } from '../../adapters/email/oauth2';
-import { ensureEntitled, ensureUnlocked } from '../../adapters/security';
+import { ensureUnlocked } from '../../adapters/security';
 import { emailPatientContactUseCases } from '../../composition/email-patient-contact-use-cases-instance';
 import { emailPreferencesUseCases } from '../../composition/email-preferences-use-cases-instance';
 import { IPC_CHANNELS } from '../../config/constants';
@@ -106,7 +105,6 @@ export function registerEmailHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_GET_CONFIG, async () => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       await persistence.ensureInitialized();
       logger.debug('Getting email config');
       const { useGmailSignature, customSignaturePlain } =
@@ -140,7 +138,6 @@ export function registerEmailHandlers(): void {
     async (_event, use: boolean) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         await persistence.ensureInitialized();
         emailPreferencesUseCases.setUseGmailSignature(use);
         return { success: true };
@@ -156,7 +153,6 @@ export function registerEmailHandlers(): void {
     async (_event, signature: string) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         await persistence.ensureInitialized();
         emailPreferencesUseCases.setCustomSignaturePlaintext(signature ?? '');
         return { success: true };
@@ -170,7 +166,6 @@ export function registerEmailHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_GET_TEMPLATES, async () => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       await persistence.ensureInitialized();
       logger.debug('Getting email templates');
       return emailPreferencesUseCases.getEmailTemplates();
@@ -185,7 +180,6 @@ export function registerEmailHandlers(): void {
     async (_event, templates: EmailTemplates) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         await persistence.ensureInitialized();
         emailPreferencesUseCases.saveEmailTemplates(templates);
         return { success: true };
@@ -201,7 +195,6 @@ export function registerEmailHandlers(): void {
     async (_event, input: ConnectEmailInput) => {
       try {
         ensureUnlocked();
-        ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
         await persistence.ensureInitialized();
         const provider = input?.provider || 'gmail';
         logger.info('Starting email connection flow', { provider });
@@ -258,7 +251,6 @@ export function registerEmailHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_DISCONNECT, async () => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       await persistence.ensureInitialized();
       logger.info('Disconnecting email account');
       const config = persistence.getEmailOAuth2Config();
@@ -282,7 +274,6 @@ export function registerEmailHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_TEST, async () => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       await persistence.ensureInitialized();
       logger.info('Testing email configuration');
       if (!emailService.isConfigured()) {
@@ -302,7 +293,6 @@ export function registerEmailHandlers(): void {
   handleFromTrustedRenderer(IPC_CHANNELS.EMAIL_SEND, async (_event, input: SendEmailInput) => {
     try {
       ensureUnlocked();
-      ensureEntitled(CommercialFeatureKey.ADVANCED_SYNC);
       await persistence.ensureInitialized();
       logger.info('Sending email', { to: input.to, subject: input.subject });
       if (!emailService.isConfigured()) {

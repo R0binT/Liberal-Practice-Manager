@@ -20,15 +20,11 @@ import {
 import { getNextQuoteIdentifier } from '@/application-client/quotes-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { useDebouncedPatientOptions } from '@/hooks/use-debounced-patient-options';
-import {
-  COMMERCIAL_ACCESS_CHANGED_EVENT,
-  readCommercialAccessSnapshot,
-} from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
 import type { BillingSession, Practitioner } from '../../shared/types';
-import { CommercialFeatureKey, PaymentStatus } from '../../shared/types';
+import { PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useNotificationContext } from '../contexts/NotificationContext';
@@ -40,7 +36,6 @@ import {
 
 import EmailComposeModal from './EmailComposeModal';
 import { EmptyState, SearchableSelect, RichTextEditor } from './shared';
-import ProBadge from './shared/ProBadge';
 
 // Extended session type for quotes with quantity
 interface QuoteSession extends BillingSession {
@@ -86,22 +81,6 @@ const QuotesView: React.FC = () => {
     documentType?: 'quote';
     documentIdentifier?: string;
   } | null>(null);
-  const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
-  const canAccessIntegrations = commercialAccess.entitledFeatures.includes(
-    CommercialFeatureKey.ADVANCED_SYNC
-  );
-
-  useEffect(() => {
-    const handleStorage = (): void => {
-      setCommercialAccess(readCommercialAccessSnapshot());
-    };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    };
-  }, []);
 
   const loadPreviewQuoteIdentifier = async () => {
     try {
@@ -866,14 +845,6 @@ const QuotesView: React.FC = () => {
             )}
           </Box>
           <Box sx={layoutSx.uiSectionDividerTop}>
-            {!canAccessIntegrations && (
-              <Box sx={{ mb: 1 }}>
-                <ProBadge size="default" sx={{ mb: 0.75 }} />
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {t('commercialAccess.lockedDescription')}
-                </Typography>
-              </Box>
-            )}
             <FormControlLabel
               sx={{
                 mb: 2,
@@ -882,15 +853,14 @@ const QuotesView: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                 },
-                opacity: canAccessIntegrations ? 1 : 0.65,
-                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
+                opacity: 1,
+                cursor: 'pointer',
               }}
               control={
                 <Checkbox
                   size="small"
                   checked={sendByEmail}
                   onChange={e => setSendByEmail(e.target.checked)}
-                  disabled={!canAccessIntegrations}
                 />
               }
               label={
@@ -898,7 +868,6 @@ const QuotesView: React.FC = () => {
                   <Typography component="span" variant="body2" color="text.primary">
                     {t('email.sendAfterSave')}
                   </Typography>
-                  {!canAccessIntegrations ? <ProBadge size="compact" /> : null}
                 </Box>
               }
             />

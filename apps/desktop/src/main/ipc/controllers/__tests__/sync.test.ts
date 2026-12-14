@@ -9,7 +9,6 @@ jest.mock('../../guards/trustedRenderer', () => {
 
 jest.mock('../../../adapters/security', () => ({
   ensureUnlocked: jest.fn(),
-  ensureEntitled: jest.fn(),
 }));
 
 jest.mock('../../../adapters/sync', () => ({

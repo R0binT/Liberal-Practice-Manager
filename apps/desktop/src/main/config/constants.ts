@@ -145,10 +145,6 @@ export const IPC_CHANNELS = {
   SYNC_GET_STATUS: 'sync:getStatus',
   SYNC_SAVE_CONFIG: 'sync:saveConfig',
   SYNC_TRIGGER: 'sync:trigger',
-
-  // Commercial license (main-owned entitlement)
-  COMMERCIAL_GET_SNAPSHOT: 'commercial:getSnapshot',
-  COMMERCIAL_SET_SNAPSHOT: 'commercial:setSnapshot',
 } as const;
 
 const CSP_COMMON_DIRECTIVES = [

@@ -22,15 +22,11 @@ import {
 } from '@/application-client/practitioner-client';
 import { FeaturePageLayout } from '@/components/layout/FeaturePageLayout';
 import { useDebouncedPatientOptions } from '@/hooks/use-debounced-patient-options';
-import {
-  COMMERCIAL_ACCESS_CHANGED_EVENT,
-  readCommercialAccessSnapshot,
-} from '@/lib/commercial-access';
 import { layoutSx } from '@/lib/layout-sx';
 import { pageLayoutSx } from '@/lib/page-layout-sx';
 
 import type { Patient, BillingSession, Practitioner } from '../../shared/types';
-import { CommercialFeatureKey, PaymentMethod, PaymentStatus } from '../../shared/types';
+import { PaymentMethod, PaymentStatus } from '../../shared/types';
 import type { ManualRecipientInfo, RecipientDisplayFields } from '../../shared/types/pdf';
 import { DEFAULT_RECIPIENT_DISPLAY_FIELDS } from '../../shared/types/pdf';
 import { useAppShell } from '../contexts/AppShellContext';
@@ -46,7 +42,6 @@ import CreateAppointmentModal from './CreateAppointmentModal';
 import EditAppointmentModal from './EditAppointmentModal';
 import EmailComposeModal from './EmailComposeModal';
 import { Badge, DatePicker, EmptyState, RichTextEditor, SearchableSelect } from './shared';
-import ProBadge from './shared/ProBadge';
 
 interface AppointmentInvoiceInfo {
   invoiceId: number;
@@ -212,22 +207,6 @@ const BillingView: React.FC = () => {
     documentType?: 'invoice';
     documentIdentifier?: string;
   } | null>(null);
-  const [commercialAccess, setCommercialAccess] = useState(() => readCommercialAccessSnapshot());
-  const canAccessIntegrations = commercialAccess.entitledFeatures.includes(
-    CommercialFeatureKey.ADVANCED_SYNC
-  );
-
-  useEffect(() => {
-    const handleStorage = (): void => {
-      setCommercialAccess(readCommercialAccessSnapshot());
-    };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(COMMERCIAL_ACCESS_CHANGED_EVENT, handleStorage);
-    };
-  }, []);
 
   const loadPractitioner = async () => {
     try {
@@ -1526,14 +1505,6 @@ const BillingView: React.FC = () => {
             )}
           </Box>
           <Box sx={layoutSx.uiSectionDividerTop}>
-            {!canAccessIntegrations && (
-              <Box sx={{ mb: 1 }}>
-                <ProBadge size="default" sx={{ mb: 0.75 }} />
-                <Typography component="p" sx={layoutSx.settingsDescription}>
-                  {t('commercialAccess.lockedDescription')}
-                </Typography>
-              </Box>
-            )}
             <FormControlLabel
               sx={{
                 mb: 2,
@@ -1542,15 +1513,14 @@ const BillingView: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                 },
-                opacity: canAccessIntegrations ? 1 : 0.65,
-                cursor: canAccessIntegrations ? 'pointer' : 'not-allowed',
+                opacity: 1,
+                cursor: 'pointer',
               }}
               control={
                 <Checkbox
                   size="small"
                   checked={sendByEmail}
                   onChange={e => setSendByEmail(e.target.checked)}
-                  disabled={!canAccessIntegrations}
                 />
               }
               label={
@@ -1558,7 +1528,6 @@ const BillingView: React.FC = () => {
                   <Typography component="span" variant="body2" color="text.primary">
                     {t('email.sendAfterSave')}
                   </Typography>
-                  {!canAccessIntegrations ? <ProBadge size="compact" /> : null}
                 </Box>
               }
             />

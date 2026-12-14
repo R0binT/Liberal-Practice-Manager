@@ -14,13 +14,6 @@ export function ensureUnlocked(): void {
 }
 
 export {
-  COMMERCIAL_FEATURE_REQUIRED_USER_MESSAGE,
-  ensureEntitled,
-  isCommercialFeatureRequiredError,
-  persistMainCommercialAccessSnapshot,
-  readMainCommercialAccessSnapshot,
-} from './entitlement';
-export {
   decryptOptionalText,
   decryptText,
   encryptDeterministicText,

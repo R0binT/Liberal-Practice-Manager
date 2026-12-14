@@ -47,7 +47,6 @@ import type {
   ReminderRule,
   ReminderProcessingResult,
   UpdateReminderRuleInput,
-  CommercialAccessSnapshot,
 } from '../shared/types';
 import type {
   AuditLogEntry,
@@ -268,11 +267,6 @@ interface ElectronAPI {
     ensureDefaults: () => Promise<ReminderRule[]>;
     updateRule: (id: number, input: UpdateReminderRuleInput) => Promise<ReminderRule>;
   };
-
-  commercial: {
-    getSnapshot: () => Promise<CommercialAccessSnapshot>;
-    setSnapshot: (snapshot: CommercialAccessSnapshot) => Promise<CommercialAccessSnapshot>;
-  };
 }
 
 // Expose protected methods that allow the renderer process to use
@@ -475,12 +469,6 @@ const electronAPI: ElectronAPI = {
     ensureDefaults: () => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_ENSURE_DEFAULTS),
     updateRule: (id: number, input: UpdateReminderRuleInput) =>
       ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_UPDATE_RULE, id, input),
-  },
-
-  commercial: {
-    getSnapshot: () => ipcRenderer.invoke(IPC_CHANNELS.COMMERCIAL_GET_SNAPSHOT),
-    setSnapshot: (snapshot: CommercialAccessSnapshot) =>
-      ipcRenderer.invoke(IPC_CHANNELS.COMMERCIAL_SET_SNAPSHOT, snapshot),
   },
 
   // Lifecycle events

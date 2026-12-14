@@ -28,11 +28,8 @@ import { pathToView } from '@/routes/path-utils';
 
 import { ViewName } from '../../shared/types/common';
 
-import ProBadge from './shared/ProBadge';
-
 interface NavigationProps {
   onNavigate: (view: ViewName) => void;
-  canAccessView: (view: ViewName) => boolean;
 }
 
 interface NavGroup {
@@ -77,7 +74,7 @@ const getViewIcon = (view: ViewName): NavIconComponent => {
   }
 };
 
-const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) => {
+const Navigation: React.FC<NavigationProps> = ({ onNavigate }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const currentView = pathToView(pathname);
@@ -205,7 +202,6 @@ const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) =>
               {group.views.map(view => {
                 const isItemActive = currentView === view;
                 const viewLabel = getViewLabel(view);
-                const hasAccess = canAccessView(view);
                 const Icon = getViewIcon(view);
                 return (
                   <ListItemButton
@@ -213,31 +209,18 @@ const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) =>
                     data-testid={`nav-${view}`}
                     selected={isItemActive}
                     onClick={() => {
-                      if (!hasAccess) {
-                        return;
-                      }
                       onNavigate(view);
                     }}
                     onKeyDown={e => {
-                      if (!hasAccess) {
-                        return;
-                      }
                       handleNavigationKeyDown(e, view);
                     }}
                     aria-current={isItemActive ? 'page' : undefined}
-                    aria-disabled={!hasAccess}
-                    disabled={!hasAccess}
                     aria-label={viewLabel}
                     sx={{
                       py: 1,
-                      opacity: hasAccess ? 1 : 0.55,
-                      color: hasAccess ? 'text.primary' : 'text.disabled',
+                      color: 'text.primary',
                       '& .MuiListItemIcon-root': {
-                        color: isItemActive
-                          ? 'primary.main'
-                          : hasAccess
-                            ? 'text.secondary'
-                            : 'text.disabled',
+                        color: isItemActive ? 'primary.main' : 'text.secondary',
                       },
                       '&.Mui-selected .MuiListItemIcon-root': {
                         color: 'primary.main',
@@ -273,12 +256,6 @@ const Navigation: React.FC<NavigationProps> = ({ onNavigate, canAccessView }) =>
                           >
                             {viewLabel}
                           </Box>
-                          {!hasAccess ? (
-                            <ProBadge
-                              size="compact"
-                              sx={{ flexShrink: 0, pointerEvents: 'none' }}
-                            />
-                          ) : null}
                         </Box>
                       }
                       primaryTypographyProps={{

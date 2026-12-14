@@ -1019,18 +1019,5 @@
     "offsetDays": "{{count}} day(s) before",
     "offsetHours": "{{count}} hour(s) before",
     "offsetMinutes": "{{count}} minute(s) before"
-  },
-  "commercialAccess": {
-    "title": "Commercial access",
-    "description": "Prepare free and paid access without locking billing provider yet.",
-    "currentTier": "Current plan tier",
-    "paymentModel": "Payment model",
-    "futureNote": "Monetization access can be synced from your backend later. Local preview key: {{key}}.",
-    "proFeatureLabel": "Pro feature",
-    "proBadge": "PRO",
-    "lockedTitle": "This feature is part of the paid plan",
-    "lockedDescription": "This feature needs a Pro license. Open Settings → Commercial access to enter your license key.",
-    "openSettings": "Open settings",
-    "upgradeCtaDescription": "Pro feature: go to Settings → Commercial access to activate your license."
   }
 }

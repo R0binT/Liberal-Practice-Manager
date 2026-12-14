@@ -1,8 +1,8 @@
-import { createHashRouter, Navigate } from 'react-router-dom';
+import React from 'react';
+import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
 
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { AuthenticatedLayout } from '@/layout/authenticated-layout';
-import { CommercialAccessOutlet } from '@/routes/commercial-access-outlet';
 import {
   AppointmentsRoute,
   BackupRestoreRoute,
@@ -21,6 +21,12 @@ import {
   SettingsRoute,
 } from '@/routes/feature-routes';
 
+const FeatureErrorBoundary: React.FC = () => (
+  <AppErrorBoundary>
+    <Outlet />
+  </AppErrorBoundary>
+);
+
 export const appRouter = createHashRouter([
   {
     path: '/',
@@ -28,11 +34,7 @@ export const appRouter = createHashRouter([
     children: [
       { index: true, element: <Navigate to="patients" replace /> },
       {
-        element: (
-          <AppErrorBoundary>
-            <CommercialAccessOutlet />
-          </AppErrorBoundary>
-        ),
+        element: <FeatureErrorBoundary />,
         children: [
           { path: 'patients', element: <PatientsRoute /> },
           { path: 'patients/:patientId', element: <PatientDetailRoute /> },
