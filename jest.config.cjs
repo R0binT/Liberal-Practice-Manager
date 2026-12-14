@@ -13,7 +13,6 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/packages/mobile/src/$1',
   },
   transform: {
-    'commercial-access\\.ts$': '<rootDir>/scripts/jest-import-meta-transform.cjs',
     '^.+\\.tsx?$': 'ts-jest',
   },
   collectCoverageFrom: [
@@ -43,7 +42,6 @@ module.exports = {
     'packages/shared/src/billing-session-rules.ts',
     'packages/shared/src/constants.ts',
     'apps/desktop/src/renderer/lib/utils.ts',
-    'apps/desktop/src/renderer/lib/commercial-access.ts',
     'apps/desktop/src/renderer/lib/dark-mode-dom.ts',
     'apps/desktop/src/renderer/lib/auth-refresh-bridge.ts',
     'apps/desktop/src/renderer/routes/path-utils.ts',

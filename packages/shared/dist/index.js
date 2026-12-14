@@ -20,9 +20,6 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var index_exports = {};
 __export(index_exports, {
-  CommercialFeatureKey: () => CommercialFeatureKey,
-  CommercialPaymentModel: () => CommercialPaymentModel,
-  CommercialTier: () => CommercialTier,
   DB_FILENAME: () => DB_FILENAME,
   DEFAULT_RECIPIENT_DISPLAY_FIELDS: () => DEFAULT_RECIPIENT_DISPLAY_FIELDS,
   DEFAULT_RETENTION_SETTINGS: () => DEFAULT_RETENTION_SETTINGS,
@@ -36,7 +33,6 @@ __export(index_exports, {
   SCHEMA_SQL: () => SCHEMA_SQL,
   SYNC_META_KEYS: () => SYNC_META_KEYS,
   SYNC_PROTOCOL_VERSION: () => SYNC_PROTOCOL_VERSION,
-  VIEW_FEATURE_REQUIREMENTS: () => VIEW_FEATURE_REQUIREMENTS,
   ViewName: () => ViewName,
   isSessionCountedInRevenue: () => isSessionCountedInRevenue,
   normalizeSessionPayment: () => normalizeSessionPayment,
@@ -102,33 +98,6 @@ var DEFAULT_RECIPIENT_DISPLAY_FIELDS = {
 
 // src/types/sync.ts
 var SYNC_PROTOCOL_VERSION = 1;
-
-// src/types/commercial-access.ts
-var CommercialFeatureKey = {
-  CORE_PATIENTS: "core-patients",
-  CORE_APPOINTMENTS: "core-appointments",
-  ADVANCED_BILLING_HISTORY: "advanced-billing-history",
-  ADVANCED_QUOTES_HISTORY: "advanced-quotes-history",
-  ADVANCED_ANALYTICS: "advanced-analytics",
-  ADVANCED_EXPORTS: "advanced-exports",
-  ADVANCED_SYNC: "advanced-sync"
-};
-var CommercialTier = {
-  FREE: "free",
-  PRO: "pro"
-};
-var CommercialPaymentModel = {
-  NOT_CONFIGURED: "not-configured",
-  SUBSCRIPTION: "subscription",
-  LIFETIME: "lifetime"
-};
-var VIEW_FEATURE_REQUIREMENTS = {
-  "quotes-history": CommercialFeatureKey.ADVANCED_QUOTES_HISTORY,
-  "invoice-history": CommercialFeatureKey.ADVANCED_BILLING_HISTORY,
-  "monthly-revenue": CommercialFeatureKey.ADVANCED_ANALYTICS,
-  "email-config": CommercialFeatureKey.ADVANCED_SYNC,
-  reminders: CommercialFeatureKey.ADVANCED_SYNC
-};
 
 // src/types/reminders.ts
 var ReminderChannel = {
@@ -652,9 +621,6 @@ var POSTGRES_SCHEMA_MIGRATIONS = [
 ];
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  CommercialFeatureKey,
-  CommercialPaymentModel,
-  CommercialTier,
   DB_FILENAME,
   DEFAULT_RECIPIENT_DISPLAY_FIELDS,
   DEFAULT_RETENTION_SETTINGS,
@@ -668,7 +634,6 @@ var POSTGRES_SCHEMA_MIGRATIONS = [
   SCHEMA_SQL,
   SYNC_META_KEYS,
   SYNC_PROTOCOL_VERSION,
-  VIEW_FEATURE_REQUIREMENTS,
   ViewName,
   isSessionCountedInRevenue,
   normalizeSessionPayment,

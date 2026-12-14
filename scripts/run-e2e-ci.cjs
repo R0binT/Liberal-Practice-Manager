@@ -19,23 +19,6 @@ const repoRoot = path.resolve(__dirname, '..');
 const userDataDir = path.join(repoRoot, '.cache', 'lpm-e2e-session');
 const debugPort = Number.parseInt(process.env.SCREENSHOTS_DEBUG_PORT ?? '9222', 10);
 
-const COMMERCIAL_PREVIEW_KEY = 'commercial-access-preview';
-const commercialPreviewJson = JSON.stringify({
-  tier: 'pro',
-  paymentModel: 'not-configured',
-  isEnforcementEnabled: false,
-  entitledFeatures: [
-    'core-patients',
-    'core-appointments',
-    'advanced-billing-history',
-    'advanced-quotes-history',
-    'advanced-analytics',
-    'advanced-exports',
-    'advanced-sync',
-  ],
-  verificationSource: 'local-preview',
-});
-
 function rimraf(dir) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
@@ -297,13 +280,9 @@ async function main() {
     const page = await waitForRendererPage(browser, 120000);
 
     await page.waitForSelector('[data-testid="nav-patients"]', { timeout: 120000 });
-    await page.evaluate(
-      ([key, json]) => {
-        localStorage.setItem(key, json);
-        localStorage.setItem('app-language', 'en');
-      },
-      [COMMERCIAL_PREVIEW_KEY, commercialPreviewJson]
-    );
+    await page.evaluate(() => {
+      localStorage.setItem('app-language', 'en');
+    });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="nav-patients"]', { timeout: 120000 });
 
