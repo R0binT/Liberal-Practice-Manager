@@ -48,6 +48,50 @@
         outline: 2px solid #3498db;
         outline-offset: 2px;
       }
+      .product-frame {
+        border: 1px solid rgba(44, 62, 80, 0.12);
+        border-radius: 1rem;
+        background: linear-gradient(180deg, #ffffff 0%, #f3f5f8 100%);
+        box-shadow:
+          0 1px 2px rgba(44, 62, 80, 0.06),
+          0 24px 48px -20px rgba(44, 62, 80, 0.28);
+        overflow: hidden;
+      }
+      .product-frame__chrome {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.7rem 0.9rem;
+        border-bottom: 1px solid rgba(44, 62, 80, 0.08);
+        background: rgba(255, 255, 255, 0.9);
+      }
+      .product-frame__dot {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 999px;
+        background: #d7dde5;
+      }
+      .product-frame__dot:nth-child(1) { background: #ff6b6b; }
+      .product-frame__dot:nth-child(2) { background: #f7c948; }
+      .product-frame__dot:nth-child(3) { background: #51cf66; }
+      .product-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .hero-shot {
+        margin-top: 3rem;
+        transform: translateY(0);
+        animation: heroRise 900ms ease-out both;
+      }
+      @keyframes heroRise {
+        from { opacity: 0; transform: translateY(1.25rem); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hero-shot { animation: none; }
+      }
+
     </style>
     <script type="application/ld+json">
       {
@@ -107,6 +151,9 @@
           >
             <a href="#features" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
               <span data-i18n="nav_features">Features</span>
+            </a>
+            <a href="#product-tour" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
+              <span data-i18n="nav_tour">Product</span>
             </a>
             <a href="#why-local" class="rounded-md hover:text-brand-dark focus:outline-none focus-visible:text-brand-dark">
               <span data-i18n="nav_privacy">Privacy</span>
@@ -188,10 +235,12 @@
                 <span data-i18n="hero_cta_release">Download the latest version</span>
               </a>
               <a
-                href="https://github.com/R0binT/Liberal-practice-manager/releases"
+                href="https://github.com/R0binT/Liberal-practice-manager"
                 class="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-ink hover:border-brand/40 hover:bg-mist/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                rel="noopener noreferrer"
+                target="_blank"
               >
-                <span data-i18n="hero_cta_primary">Download</span>
+                <span data-i18n="hero_cta_source">View source on GitHub</span>
               </a>
             </div>
             <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-slate-500" role="list">
@@ -208,9 +257,143 @@
                 <span data-i18n="hero_bullet_3">Import patients and appointments from Doctolib</span>
               </li>
             </ul>
+
+            <figure class="hero-shot product-frame mx-auto max-w-5xl" aria-labelledby="hero-shot-caption">
+              <div class="product-frame__chrome" aria-hidden="true">
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+              </div>
+              <img
+                src="assets/shot-patients.png"
+                width="1600"
+                height="1000"
+                alt=""
+                data-i18n-alt="shot_patients_alt"
+                loading="eager"
+                decoding="async"
+              />
+              <figcaption id="hero-shot-caption" class="sr-only" data-i18n="shot_patients_caption">
+                Patients list in Liberal Practice Manager
+              </figcaption>
+            </figure>
+
           </div>
         </div>
       </section>
+
+      
+      <section id="product-tour" class="border-b border-slate-200/60 bg-white py-16 sm:py-20" aria-labelledby="tour-heading">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-2xl text-center">
+            <p class="text-sm font-semibold uppercase tracking-wider text-brand-dark" data-i18n="tour_kicker">
+              Inside the app
+            </p>
+            <h2 id="tour-heading" class="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl" data-i18n="tour_title">
+              See how daily practice admin looks
+            </h2>
+            <p class="mt-4 text-lg text-slate-600" data-i18n="tour_sub">
+              Real screens from the desktop app — patients, calendar, billing, and privacy tools.
+            </p>
+          </div>
+
+          <div class="mt-14 space-y-16 lg:space-y-20">
+            <article class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <div>
+                <h3 class="font-display text-2xl font-semibold text-ink" data-i18n="tour_1_title">Find patients in seconds</h3>
+                <p class="mt-3 text-slate-600" data-i18n="tour_1_body">
+                  Search, sort, and open a record without jumping between spreadsheets or browser tabs.
+                </p>
+              </div>
+              <figure class="product-frame">
+                <div class="product-frame__chrome" aria-hidden="true">
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                </div>
+                <img src="assets/shot-navigation.png" width="1600" height="1000" alt="" data-i18n-alt="shot_nav_alt" loading="lazy" decoding="async" />
+              </figure>
+            </article>
+
+            <article class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <figure class="product-frame lg:order-1 order-2">
+                <div class="product-frame__chrome" aria-hidden="true">
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                </div>
+                <img src="assets/shot-calendar.png" width="1600" height="1000" alt="" data-i18n-alt="shot_calendar_alt" loading="lazy" decoding="async" />
+              </figure>
+              <div class="lg:order-2 order-1">
+                <h3 class="font-display text-2xl font-semibold text-ink" data-i18n="tour_2_title">Plan the week on a clear calendar</h3>
+                <p class="mt-3 text-slate-600" data-i18n="tour_2_body">
+                  See appointments at a glance, then follow up on sessions that still need billing.
+                </p>
+              </div>
+            </article>
+
+            <article class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <div>
+                <h3 class="font-display text-2xl font-semibold text-ink" data-i18n="tour_3_title">Turn sessions into invoices</h3>
+                <p class="mt-3 text-slate-600" data-i18n="tour_3_body">
+                  Build invoices from selected appointments, export PDFs, and keep payment status visible.
+                </p>
+              </div>
+              <figure class="product-frame">
+                <div class="product-frame__chrome" aria-hidden="true">
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                </div>
+                <img src="assets/shot-billing.png" width="1600" height="1000" alt="" data-i18n-alt="shot_billing_alt" loading="lazy" decoding="async" />
+              </figure>
+            </article>
+
+            <article class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <figure class="product-frame lg:order-1 order-2">
+                <div class="product-frame__chrome" aria-hidden="true">
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                  <span class="product-frame__dot"></span>
+                </div>
+                <img src="assets/shot-gdpr.png" width="1600" height="1000" alt="" data-i18n-alt="shot_gdpr_alt" loading="lazy" decoding="async" />
+              </figure>
+              <div class="lg:order-2 order-1">
+                <h3 class="font-display text-2xl font-semibold text-ink" data-i18n="tour_4_title">Privacy tools built in</h3>
+                <p class="mt-3 text-slate-600" data-i18n="tour_4_body">
+                  Audit access, export patient data, and erase records when needed — without leaving the app.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <div class="mt-14 grid gap-4 sm:grid-cols-2">
+            <figure class="product-frame">
+              <div class="product-frame__chrome" aria-hidden="true">
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+              </div>
+              <img src="assets/shot-unlock.png" width="1600" height="1000" alt="" data-i18n-alt="shot_unlock_alt" loading="lazy" decoding="async" />
+              <figcaption class="px-4 py-3 text-sm text-slate-600" data-i18n="shot_unlock_caption">
+                Local unlock screen — your data stays on your computer
+              </figcaption>
+            </figure>
+            <figure class="product-frame">
+              <div class="product-frame__chrome" aria-hidden="true">
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+                <span class="product-frame__dot"></span>
+              </div>
+              <img src="assets/shot-patients.png" width="1600" height="1000" alt="" data-i18n-alt="shot_patients_alt" loading="lazy" decoding="async" />
+              <figcaption class="px-4 py-3 text-sm text-slate-600" data-i18n="shot_patients_caption">
+                Patient list with search, sort, and quick actions
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
 
       <section id="features" class="border-b border-slate-200/60 bg-white py-16 sm:py-20" aria-labelledby="features-heading">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -528,6 +711,27 @@
             lang_group_aria: "Language",
             logo_alt: "Liberal Practice Manager logo",
             nav_features: "What you can do",
+            nav_tour: "Product",
+            hero_cta_source: "View source on GitHub",
+            tour_kicker: "Inside the app",
+            tour_title: "See how daily practice admin looks",
+            tour_sub: "Real screens from the desktop app — patients, calendar, billing, and privacy tools.",
+            tour_1_title: "Find patients in seconds",
+            tour_1_body: "Search, sort, and open a record without jumping between spreadsheets or browser tabs.",
+            tour_2_title: "Plan the week on a clear calendar",
+            tour_2_body: "See appointments at a glance, then follow up on sessions that still need billing.",
+            tour_3_title: "Turn sessions into invoices",
+            tour_3_body: "Build invoices from selected appointments, export PDFs, and keep payment status visible.",
+            tour_4_title: "Privacy tools built in",
+            tour_4_body: "Audit access, export patient data, and erase records when needed — without leaving the app.",
+            shot_patients_alt: "Screenshot of the patients list in Liberal Practice Manager",
+            shot_patients_caption: "Patient list with search, sort, and quick actions",
+            shot_nav_alt: "Screenshot of main navigation and patients view",
+            shot_calendar_alt: "Screenshot of the appointments calendar",
+            shot_billing_alt: "Screenshot of the billing screen",
+            shot_gdpr_alt: "Screenshot of GDPR and privacy tools",
+            shot_unlock_alt: "Screenshot of the local unlock screen",
+            shot_unlock_caption: "Local unlock screen — your data stays on your computer",
             nav_privacy: "Privacy",
             nav_download: "Download",
             nav_faq: "FAQ",
@@ -637,6 +841,27 @@
             lang_group_aria: "Langue",
             logo_alt: "Logo Liberal Practice Manager",
             nav_features: "Ce que vous pouvez faire",
+            nav_tour: "Produit",
+            hero_cta_source: "Voir le code sur GitHub",
+            tour_kicker: "Dans l’application",
+            tour_title: "Voyez l’administratif du cabinet au quotidien",
+            tour_sub: "Captures réelles de l’app bureau — patients, agenda, facturation et confidentialité.",
+            tour_1_title: "Retrouvez un patient en quelques secondes",
+            tour_1_body: "Recherchez, triez et ouvrez une fiche sans jongler entre tableurs ou onglets.",
+            tour_2_title: "Planifiez la semaine sur un agenda clair",
+            tour_2_body: "Visualisez les rendez-vous d’un coup d’œil, puis suivez les séances à facturer.",
+            tour_3_title: "Transformez les séances en factures",
+            tour_3_body: "Créez des factures à partir des rendez-vous sélectionnés, exportez en PDF et suivez les paiements.",
+            tour_4_title: "Des outils de confidentialité intégrés",
+            tour_4_body: "Journal d’accès, export et effacement des données patients — sans quitter l’application.",
+            shot_patients_alt: "Capture d’écran de la liste des patients dans Liberal Practice Manager",
+            shot_patients_caption: "Liste des patients avec recherche, tri et actions rapides",
+            shot_nav_alt: "Capture d’écran de la navigation et de la vue Patients",
+            shot_calendar_alt: "Capture d’écran du calendrier des rendez-vous",
+            shot_billing_alt: "Capture d’écran de l’écran de facturation",
+            shot_gdpr_alt: "Capture d’écran des outils RGPD et confidentialité",
+            shot_unlock_alt: "Capture d’écran de l’écran de déverrouillage local",
+            shot_unlock_caption: "Écran de déverrouillage local — vos données restent sur votre ordinateur",
             nav_privacy: "Confidentialité",
             nav_download: "Télécharger",
             nav_faq: "FAQ",
