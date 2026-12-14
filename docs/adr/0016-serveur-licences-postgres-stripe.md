@@ -1,9 +1,10 @@
 # ADR 0016 — Serveur de licences (Postgres + Stripe)
 
-- **Statut :** Accepté
+- **Statut :** Superseded
 - **Date :** 2026-07-11
+- **Superseded :** 2026-12-14 — product is MIT open source; `packages/license-server` removed; no paid license activation.
 - **Décideurs :** Équipe Liberal Practice Manager
-- **Tags :** `licensing`, `commercial`, `infra`
+- **Tags :** `licensing`, `commercial`, `infra`, `superseded`
 
 ## Contexte
 

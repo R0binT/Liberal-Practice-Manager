@@ -1,9 +1,10 @@
 # ADR 0008 — Gating commercial Free / Pro
 
-- **Statut :** Accepté
+- **Statut :** Superseded
 - **Date :** 2026-07-11
+- **Superseded :** 2026-12-14 — product is MIT open source; no Free/Pro tiers or license gating.
 - **Décideurs :** Équipe Liberal Practice Manager
-- **Tags :** `commercial`, `licensing`, `produit`
+- **Tags :** `commercial`, `licensing`, `produit`, `superseded`
 
 ## Contexte
 

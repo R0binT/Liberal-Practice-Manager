@@ -171,15 +171,14 @@ En cas d'echec d'envoi, verifiez d'abord la connexion fournisseur et les paramet
 
 ---
 
-## 10. Parametres et acces commercial (`Parametres`)
+## 10. Parametres (`Parametres`)
 
 ![Ecran Parametres](./user-guide/screenshots/ug-06-settings.png)
 
 Dans l'UI actuelle, cette page inclut notamment:
 
 - l'apparence (`Mode sombre`),
-- les controles d'acces commercial (preview Free/Pro),
-- des champs de licence et email de facturation (selon environnement).
+- les preferences de configuration produit (selon environnement).
 
 Ce menu est un espace de configuration produit, pas de saisie patient.
 
