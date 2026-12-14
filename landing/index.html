@@ -223,7 +223,7 @@
               Patients, calendar, billing — with your data on your computer, not in the cloud.
             </h1>
             <p class="mt-6 text-lg leading-relaxed text-slate-600 sm:text-xl" data-i18n="hero_body">
-              Manage patients and appointments, invoicing and quotes, PDFs, email (with optional calendar sync), and GDPR tools — everything stored locally on your computer.
+              Import Doctolib export files (patients and appointments), then manage invoicing, quotes, PDFs, email, and GDPR tools — all stored locally on your computer.
             </p>
             <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
@@ -243,18 +243,22 @@
                 <span data-i18n="hero_cta_source">View source on GitHub</span>
               </a>
             </div>
-            <ul class="mt-10 flex flex-wrap gap-x-8 gap-y-2 text-sm text-slate-500" role="list">
+            <p class="mt-8 inline-flex max-w-xl items-start gap-2 rounded-xl border border-brand/25 bg-brand/5 px-4 py-3 text-sm font-semibold text-ink" role="note">
+              <span class="mt-0.5 text-brand" aria-hidden="true">✓</span>
+              <span data-i18n="hero_doctolib_badge">Works with Doctolib CSV export files — import patients, then appointments, in a few steps.</span>
+            </p>
+            <ul class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-slate-500" role="list">
               <li class="flex items-center gap-2">
                 <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
-                <span data-i18n="hero_bullet_1">French &amp; English interface</span>
+                <span data-i18n="hero_bullet_1">Doctolib export import (patients &amp; appointments)</span>
               </li>
               <li class="flex items-center gap-2">
                 <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
-                <span data-i18n="hero_bullet_2">Light &amp; dark theme</span>
+                <span data-i18n="hero_bullet_2">French &amp; English interface</span>
               </li>
               <li class="flex items-center gap-2">
                 <span class="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true"></span>
-                <span data-i18n="hero_bullet_3">Import patients and appointments from Doctolib</span>
+                <span data-i18n="hero_bullet_3">Light &amp; dark theme</span>
               </li>
             </ul>
           </div>
@@ -431,6 +435,33 @@
               One app on your computer: fewer browser tabs, fewer subscriptions, and a single place for your records.
             </p>
           </div>
+
+          <aside id="doctolib-highlight" class="mb-10 rounded-2xl border-2 border-brand/30 bg-gradient-to-br from-brand/10 via-white to-mist/40 p-6 sm:p-8" aria-labelledby="doctolib-heading">
+            <p class="text-sm font-semibold uppercase tracking-wider text-brand-dark" data-i18n="doctolib_kicker">
+              Doctolib exports
+            </p>
+            <h3 id="doctolib-heading" class="mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl" data-i18n="doctolib_title">
+              Start from your Doctolib export files
+            </h3>
+            <p class="mt-3 max-w-3xl text-slate-600" data-i18n="doctolib_body">
+              Export patients and appointments from Doctolib as CSV, then import them into Liberal Practice Manager. The app matches existing patients when possible so you can keep billing and follow-up in one local place.
+            </p>
+            <ul class="mt-5 grid gap-3 sm:grid-cols-3" role="list">
+              <li class="rounded-xl border border-slate-200 bg-white/90 p-4 text-sm text-slate-700">
+                <span class="font-semibold text-ink" data-i18n="doctolib_step_1_title">1. Export from Doctolib</span>
+                <span class="mt-1 block" data-i18n="doctolib_step_1_body">Download the patient and appointment CSV files from Doctolib.</span>
+              </li>
+              <li class="rounded-xl border border-slate-200 bg-white/90 p-4 text-sm text-slate-700">
+                <span class="font-semibold text-ink" data-i18n="doctolib_step_2_title">2. Import in the app</span>
+                <span class="mt-1 block" data-i18n="doctolib_step_2_body">Import patients first, then appointments, from Settings / data tools.</span>
+              </li>
+              <li class="rounded-xl border border-slate-200 bg-white/90 p-4 text-sm text-slate-700">
+                <span class="font-semibold text-ink" data-i18n="doctolib_step_3_title">3. Bill locally</span>
+                <span class="mt-1 block" data-i18n="doctolib_step_3_body">Create invoices, quotes, and PDFs without leaving your computer.</span>
+              </li>
+            </ul>
+          </aside>
+
           <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
               <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_1_title">Patients &amp; appointments</h3>
@@ -465,7 +496,7 @@
             <article class="rounded-2xl border border-slate-200/80 bg-paper p-6 shadow-sm">
               <h3 class="font-display text-xl font-semibold text-ink" data-i18n="feat_6_title">Practice profile &amp; settings</h3>
               <p class="mt-2 text-slate-600" data-i18n="feat_6_body">
-                Practitioner profile (identity, contact details, professional information, signature for PDFs). Language (French / English), light or dark theme, backup and restore as a file, and Doctolib import. Data stays in a local database on your computer.
+                Practitioner profile, language, theme, and encrypted backups. Doctolib CSV import is highlighted above — data stays in a local database on your computer.
               </p>
             </article>
           </div>
@@ -741,16 +772,18 @@
             hero_kicker: "Made for independent practitioners",
             hero_title: "Keep your patients, appointments, and billing in one simple app.",
             hero_body:
-              "No complicated setup. Track appointments, create invoices, and stay organized. Your data stays on your own computer.",
+              "Import Doctolib export files (patients and appointments), then manage invoicing, quotes, PDFs, email, and GDPR tools — all stored locally on your computer.",
+            hero_doctolib_badge:
+              "Works with Doctolib CSV export files — import patients, then appointments, in a few steps.",
             hero_cta_release: "Try it for free",
             hero_cta_primary: "Download",
-            hero_bullet_1: "French & English interface",
-            hero_bullet_2: "Light & dark theme",
-            hero_bullet_3: "Import patients and appointments from Doctolib",
+            hero_bullet_1: "Doctolib export import (patients & appointments)",
+            hero_bullet_2: "French & English interface",
+            hero_bullet_3: "Light & dark theme",
             proof_kicker: "Simple and practical",
             proof_title: "Built to reduce daily admin stress",
-            proof_metric_1_title: "All your admin in one place",
-            proof_metric_1_body: "Patients, appointments, quotes, and invoices are grouped in one app.",
+            proof_metric_1_title: "Bring Doctolib data with you",
+            proof_metric_1_body: "Import Doctolib CSV exports for patients and appointments, then bill and follow up locally.",
             proof_metric_2_title: "You keep control of patient data",
             proof_metric_2_body: "Information stays on your computer for daily use, not on an external cloud.",
             proof_metric_3_title: "Easy to use, even if you are not technical",
@@ -760,7 +793,7 @@
               "One clear app instead of many tools, tabs, and spreadsheets.",
             feat_1_title: "Patients and appointments",
             feat_1_body:
-              "Keep patient details and notes in one place. Quickly find people, avoid duplicates, and track appointments in list or calendar view.",
+              "Keep patient details and notes in one place — including after a Doctolib CSV import. Find people quickly, avoid duplicates, and track appointments in list or calendar view.",
             feat_2_title: "Invoices and income",
             feat_2_body:
               "Create invoices in a few clicks, export PDFs, and track paid or unpaid sessions. See your income month by month.",
@@ -775,7 +808,17 @@
               "Access logs, patient data export, and data deletion tools help you manage privacy responsibilities more easily.",
             feat_6_title: "Practice profile and settings",
             feat_6_body:
-              "Set your profile once, switch language anytime, choose light or dark mode, and make simple backups.",
+              "Set your profile once, switch language anytime, choose light or dark mode, import Doctolib CSV exports, and make simple backups.",
+            doctolib_kicker: "Doctolib exports",
+            doctolib_title: "Start from your Doctolib export files",
+            doctolib_body:
+              "Export patients and appointments from Doctolib as CSV, then import them into Liberal Practice Manager. The app matches existing patients when possible so you can keep billing and follow-up in one local place.",
+            doctolib_step_1_title: "1. Export from Doctolib",
+            doctolib_step_1_body: "Download the patient and appointment CSV files from Doctolib.",
+            doctolib_step_2_title: "2. Import in the app",
+            doctolib_step_2_body: "Import patients first, then appointments, from Settings / data tools.",
+            doctolib_step_3_title: "3. Bill locally",
+            doctolib_step_3_body: "Create invoices, quotes, and PDFs without leaving your computer.",
             workflow_title: "How it helps each week",
             workflow_step_1_title: "Plan your week",
             workflow_step_1_body: "Add appointments and quickly see what is paid or unpaid.",
@@ -871,16 +914,18 @@
             hero_kicker: "Conçue pour les praticiens en libéral",
             hero_title: "Gardez patients, rendez-vous et facturation dans une application simple.",
             hero_body:
-              "Sans mise en place compliquée. Suivez vos rendez-vous, créez vos factures et restez organisé. Vos données restent sur votre ordinateur.",
+              "Importez les fichiers d’export Doctolib (patients et rendez-vous), puis gérez facturation, devis, PDF, e-mail et RGPD — le tout en local sur votre ordinateur.",
+            hero_doctolib_badge:
+              "Compatible avec les exports CSV Doctolib — importez d’abord les patients, puis les rendez-vous.",
             hero_cta_release: "Essayer gratuitement",
             hero_cta_primary: "Télécharger",
-            hero_bullet_1: "Interface français & anglais",
-            hero_bullet_2: "Thème clair & sombre",
-            hero_bullet_3: "Import patients et rendez-vous depuis Doctolib",
+            hero_bullet_1: "Import des exports Doctolib (patients & rendez-vous)",
+            hero_bullet_2: "Interface français & anglais",
+            hero_bullet_3: "Thème clair & sombre",
             proof_kicker: "Simple et pratique",
             proof_title: "Conçue pour réduire le stress administratif",
-            proof_metric_1_title: "Tout votre administratif au même endroit",
-            proof_metric_1_body: "Patients, rendez-vous, devis et factures sont regroupés dans une seule application.",
+            proof_metric_1_title: "Reprenez vos données Doctolib",
+            proof_metric_1_body: "Importez les exports CSV Doctolib (patients et rendez-vous), puis facturez et suivez en local.",
             proof_metric_2_title: "Vous gardez le contrôle des données patients",
             proof_metric_2_body: "Les informations restent sur votre ordinateur au quotidien, pas sur un cloud externe.",
             proof_metric_3_title: "Simple à utiliser, même sans profil technique",
@@ -890,7 +935,7 @@
               "Une application claire au lieu de plusieurs outils, onglets et tableurs.",
             feat_1_title: "Patients et rendez-vous",
             feat_1_body:
-              "Gardez les informations patients et vos notes au même endroit. Retrouvez vite une fiche, évitez les doublons, et suivez les rendez-vous en liste ou calendrier.",
+              "Gardez les informations patients et vos notes au même endroit — y compris après un import CSV Doctolib. Retrouvez vite une fiche, évitez les doublons, et suivez les rendez-vous en liste ou calendrier.",
             feat_2_title: "Factures et revenus",
             feat_2_body:
               "Créez des factures en quelques clics, exportez en PDF, et suivez les paiements. Visualisez vos revenus mois par mois.",
@@ -905,7 +950,17 @@
               "Journal des accès, export des données patients et suppression des données pour gérer plus facilement vos obligations de confidentialité.",
             feat_6_title: "Profil et paramètres du cabinet",
             feat_6_body:
-              "Configurez votre profil une fois, changez de langue à tout moment, choisissez le thème clair/sombre, et faites des sauvegardes simplement.",
+              "Configurez votre profil, la langue, le thème, importez les exports CSV Doctolib, et faites des sauvegardes simples.",
+            doctolib_kicker: "Exports Doctolib",
+            doctolib_title: "Partez de vos fichiers d’export Doctolib",
+            doctolib_body:
+              "Exportez patients et rendez-vous depuis Doctolib en CSV, puis importez-les dans Liberal Practice Manager. L’application rapproche les patients existants quand c’est possible, pour facturer et suivre en un seul endroit local.",
+            doctolib_step_1_title: "1. Exportez depuis Doctolib",
+            doctolib_step_1_body: "Téléchargez les fichiers CSV patients et rendez-vous depuis Doctolib.",
+            doctolib_step_2_title: "2. Importez dans l’app",
+            doctolib_step_2_body: "Importez d’abord les patients, puis les rendez-vous, depuis les outils de données.",
+            doctolib_step_3_title: "3. Facturez en local",
+            doctolib_step_3_body: "Créez factures, devis et PDF sans quitter votre ordinateur.",
             workflow_title: "Comment l’application vous aide chaque semaine",
             workflow_step_1_title: "Planifier la semaine",
             workflow_step_1_body: "Ajoutez les rendez-vous et voyez rapidement ce qui est payé ou non.",
