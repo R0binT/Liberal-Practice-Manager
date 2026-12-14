@@ -1,19 +1,8 @@
 import Constants from 'expo-constants';
-import { CommercialTier } from '@practice-manager/shared';
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useMemo, type ReactElement } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useCommercialAccess } from '@/contexts/commercial-access-context';
 import {
   type AppLanguageCode,
   type ColorSchemePreference,
@@ -26,13 +15,8 @@ export default function SettingsScreen(): ReactElement {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const { colorSchemePreference, setColorSchemePreference, language, setLanguage } = usePreferences();
-  const { snapshot, activateLicense, verifyLicense, clearLicense, setPreviewFree, setPreviewPro } =
-    useCommercialAccess();
-  const [licenseKey, setLicenseKey] = useState('');
-  const [isLicenseBusy, setIsLicenseBusy] = useState(false);
   const appVersion =
     Constants.expoConfig?.version ?? Constants.nativeAppVersion ?? '—';
-  const isDev = __DEV__;
   const appearanceOptions = useMemo(
     (): readonly { value: ColorSchemePreference; label: string }[] => [
       { value: 'system', label: t('mobile.appearance.system') },
@@ -48,77 +32,6 @@ export default function SettingsScreen(): ReactElement {
     ],
     [t]
   );
-  const handleActivate = useCallback(async (): Promise<void> => {
-    if (!licenseKey.trim()) {
-      Alert.alert(
-        t('mobile.settings.alerts.licenseTitle'),
-        t('mobile.settings.alerts.enterKey')
-      );
-      return;
-    }
-    setIsLicenseBusy(true);
-    try {
-      await activateLicense(licenseKey.trim());
-      setLicenseKey('');
-      Alert.alert(
-        t('mobile.settings.alerts.licenseTitle'),
-        t('mobile.settings.alerts.activationOk')
-      );
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : t('mobile.settings.alerts.activationFailed');
-      Alert.alert(t('mobile.settings.alerts.errorTitle'), message);
-    } finally {
-      setIsLicenseBusy(false);
-    }
-  }, [activateLicense, licenseKey, t]);
-  const handleVerify = useCallback(async (): Promise<void> => {
-    setIsLicenseBusy(true);
-    try {
-      await verifyLicense();
-      Alert.alert(
-        t('mobile.settings.alerts.licenseTitle'),
-        t('mobile.settings.alerts.verificationOk')
-      );
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : t('mobile.settings.alerts.verificationFailed');
-      Alert.alert(t('mobile.settings.alerts.errorTitle'), message);
-    } finally {
-      setIsLicenseBusy(false);
-    }
-  }, [t, verifyLicense]);
-  const handleClearLicense = useCallback(async (): Promise<void> => {
-    Alert.alert(
-      t('mobile.settings.alerts.resetLicenseTitle'),
-      t('mobile.settings.alerts.resetLicenseMessage'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('mobile.settings.alerts.delete'),
-          style: 'destructive',
-          onPress: () => {
-            void (async (): Promise<void> => {
-              try {
-                await clearLicense();
-                Alert.alert(
-                  t('mobile.settings.alerts.licenseTitle'),
-                  t('mobile.settings.alerts.clearOk')
-                );
-              } catch (error) {
-                const message = error instanceof Error
-                  ? error.message
-                  : t('mobile.settings.alerts.errorGeneric');
-                Alert.alert(t('mobile.settings.alerts.errorTitle'), message);
-              }
-            })();
-          },
-        },
-      ]
-    );
-  }, [clearLicense, t]);
   return (
     <ScrollView
       style={[styles.root, { backgroundColor: theme.colors.background }]}
@@ -227,138 +140,6 @@ export default function SettingsScreen(): ReactElement {
           {t('mobile.settings.languageHint')}
         </Text>
       </View>
-      <Text style={[styles.sectionLabel, { color: theme.colors.textTertiary }]}>
-        {t('mobile.settings.sectionLicense')}
-      </Text>
-      <View style={[getListCardStyle(theme, false), styles.card]}>
-        <Text style={[styles.body, { color: theme.colors.textSecondary }]}>
-          {t('mobile.settings.currentOffer')}{' '}
-          <Text style={{ color: theme.colors.text, fontWeight: '600' }}>
-            {snapshot.tier === CommercialTier.PRO
-              ? t('mobile.settings.tierPro')
-              : t('mobile.settings.tierFree')}
-          </Text>
-          {snapshot.verificationSource === 'offline-dev-key'
-            ? t('mobile.settings.devKeySuffix')
-            : ''}
-        </Text>
-        <TextInput
-          value={licenseKey}
-          onChangeText={setLicenseKey}
-          placeholder={t('mobile.settings.licensePlaceholder')}
-          placeholderTextColor={theme.colors.textTertiary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={[
-            styles.input,
-            {
-              backgroundColor: theme.colors.surfaceMuted,
-              borderColor: theme.colors.borderSubtle,
-              color: theme.colors.text,
-            },
-          ]}
-          accessibilityLabel={t('mobile.settings.licenseKeyA11y')}
-        />
-        <View style={styles.rowButtons}>
-          <Pressable
-            onPress={() => void handleActivate()}
-            disabled={isLicenseBusy}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              {
-                backgroundColor: theme.colors.primary,
-                opacity: isLicenseBusy ? 0.65 : pressed ? 0.92 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t('mobile.settings.activateA11y')}
-          >
-            {isLicenseBusy ? (
-              <ActivityIndicator color={theme.colors.primaryText} />
-            ) : (
-              <Text style={[styles.primaryBtnText, { color: theme.colors.primaryText }]}>
-                {t('mobile.settings.activate')}
-              </Text>
-            )}
-          </Pressable>
-          <Pressable
-            onPress={() => void handleVerify()}
-            disabled={isLicenseBusy}
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              {
-                borderColor: theme.colors.primary,
-                backgroundColor: pressed ? theme.colors.primarySurface : theme.colors.surfaceMuted,
-                opacity: isLicenseBusy ? 0.65 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t('mobile.settings.verifyA11y')}
-          >
-            <Text style={[styles.secondaryBtnText, { color: theme.colors.primary }]}>
-              {t('mobile.settings.verify')}
-            </Text>
-          </Pressable>
-        </View>
-        <Pressable
-          onPress={() => void handleClearLicense()}
-          style={({ pressed }) => [styles.linkBtn, { opacity: pressed ? 0.7 : 1 }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('mobile.settings.clearLicenseA11y')}
-        >
-          <Text style={[styles.linkText, { color: theme.colors.danger }]}>
-            {t('mobile.settings.clearLicenseLocal')}
-          </Text>
-        </Pressable>
-      </View>
-      {isDev ? (
-        <>
-          <Text style={[styles.sectionLabel, { color: theme.colors.textTertiary }]}>
-            {t('mobile.settings.sectionDev')}
-          </Text>
-          <View style={[getListCardStyle(theme, false), styles.card]}>
-            <Text style={[styles.body, { color: theme.colors.textSecondary }]}>
-              {t('mobile.settings.devPreviewHint')}
-            </Text>
-            <View style={styles.rowButtons}>
-              <Pressable
-                onPress={() => void setPreviewFree()}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  {
-                    flex: 1,
-                    borderColor: theme.colors.border,
-                    backgroundColor: pressed ? theme.colors.surfaceAlt : theme.colors.surfaceMuted,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t('mobile.settings.previewFreeA11y')}
-              >
-                <Text style={[styles.secondaryBtnText, { color: theme.colors.text }]}>
-                  {t('mobile.settings.previewFree')}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void setPreviewPro()}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  {
-                    flex: 1,
-                    borderColor: theme.colors.primary,
-                    backgroundColor: pressed ? theme.colors.primarySurface : theme.colors.surfaceMuted,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t('mobile.settings.previewProA11y')}
-              >
-                <Text style={[styles.secondaryBtnText, { color: theme.colors.primary }]}>
-                  {t('mobile.settings.previewPro')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </>
-      ) : null}
     </ScrollView>
   );
 }
@@ -425,48 +206,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     marginBottom: 12,
-  },
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  rowButtons: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 12,
-  },
-  primaryBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  primaryBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  secondaryBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  secondaryBtnText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  linkBtn: {
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  linkText: {
-    fontSize: 15,
-    fontWeight: '600',
   },
   securityNotice: {
     marginBottom: 20,

@@ -2,14 +2,12 @@ import type { DrawerContentComponentProps } from '@react-navigation/drawer';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import { type ReactElement, useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCommercialAccess } from '@/contexts/commercial-access-context';
 import { useSessionGate } from '@/contexts/session-gate-context';
 import { useAppTheme } from '@/hooks/use-app-theme';
-import ProBadge from '@/components/pro-badge';
 
 type NavItem = Readonly<{
   readonly path: string;
@@ -69,20 +67,7 @@ const AppDrawerContent = (props: DrawerContentComponentProps): ReactElement => {
   const { lockApp } = useSessionGate();
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
-  const { canAccessPath } = useCommercialAccess();
   const handleNavigate = (path: string): void => {
-    if (!canAccessPath(path)) {
-      Alert.alert(
-        t('mobile.drawer.proTitle'),
-        t('mobile.drawer.proMessage'),
-        [
-          { text: t('common.ok'), style: 'cancel' },
-          { text: t('mobile.drawer.settingsButton'), onPress: () => router.push('/settings' as Href) },
-        ]
-      );
-      props.navigation.closeDrawer();
-      return;
-    }
     router.push(path as Href);
     props.navigation.closeDrawer();
   };
@@ -134,7 +119,6 @@ const AppDrawerContent = (props: DrawerContentComponentProps): ReactElement => {
             const isActive =
               pathname === item.path ||
               (item.path.length > 1 && pathname.startsWith(`${item.path}/`));
-            const hasAccess = canAccessPath(item.path);
             return (
               <Pressable
                 key={item.path}
@@ -148,18 +132,17 @@ const AppDrawerContent = (props: DrawerContentComponentProps): ReactElement => {
                         ? theme.colors.primarySurface
                         : 'transparent',
                     borderColor: isActive ? theme.colors.primary : 'transparent',
-                    opacity: hasAccess ? 1 : 0.55,
                   },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
-                accessibilityState={{ selected: isActive, disabled: !hasAccess }}
+                accessibilityState={{ selected: isActive }}
               >
                 <Text
                   style={[
                     styles.rowLabel,
                     {
-                      color: hasAccess ? theme.colors.text : theme.colors.textSecondary,
+                      color: theme.colors.text,
                       fontWeight: isActive ? '600' : '500',
                     },
                   ]}
@@ -167,14 +150,7 @@ const AppDrawerContent = (props: DrawerContentComponentProps): ReactElement => {
                 >
                   {item.label}
                 </Text>
-                <View style={styles.rowEnd}>
-                  {!hasAccess ? (
-                    <View style={styles.proBadgeWrap}>
-                      <ProBadge compact />
-                    </View>
-                  ) : null}
-                  <Text style={[styles.chevron, { color: theme.colors.textTertiary }]}>›</Text>
-                </View>
+                <Text style={[styles.chevron, { color: theme.colors.textTertiary }]}>›</Text>
               </Pressable>
             );
           })}
@@ -275,13 +251,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingRight: 8,
     lineHeight: 20,
-  },
-  rowEnd: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  proBadgeWrap: {
-    marginRight: 8,
   },
   chevron: {
     fontSize: 22,

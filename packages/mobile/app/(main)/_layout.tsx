@@ -1,10 +1,9 @@
 import { Drawer } from 'expo-router/drawer';
-import { Redirect, usePathname, useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { Redirect } from 'expo-router';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AppDrawerContent from '@/components/app-drawer-content';
-import { useCommercialAccess } from '@/contexts/commercial-access-context';
 import { useSessionGate } from '@/contexts/session-gate-context';
 import { useAppTheme } from '@/hooks/use-app-theme';
 import { buildDrawerScreenHeaderOptions } from '../stack-screen-options';
@@ -44,17 +43,6 @@ export default function MainDrawerLayout() {
   );
   const { isAppUnlocked } = useSessionGate();
   const theme = useAppTheme();
-  const pathname = usePathname();
-  const router = useRouter();
-  const { isHydrated, canAccessPath } = useCommercialAccess();
-  useEffect(() => {
-    if (!isAppUnlocked || !isHydrated) {
-      return;
-    }
-    if (!canAccessPath(pathname)) {
-      router.replace('/patients');
-    }
-  }, [canAccessPath, isAppUnlocked, isHydrated, pathname, router]);
   if (!isAppUnlocked) {
     return <Redirect href="/" />;
   }
